@@ -25,6 +25,8 @@
         --regulation <규제사전.xlsx 또는 정규화 regulation.json> --cert <인증 xlsx|csv> --ingredient <성분 xlsx|csv> --phrase <문구 xlsx|csv> --out <dir>
     # 2) 번역(실제 모델 — GEMINI_API_KEY 필요, 과금). --fake는 가짜 모델로 연결만 확인한다
     python docs/ai-experiments/tools/translate_probe.py translate --out <dir> --variant v1 [--prompt <프롬프트.md>] [--only <case>] [--repeat 2]
+    #    용어집 반영 전후 비교: 같은 요청에서 용어 목록만 비운 번역을 다른 variant로 함께 둔다
+    python docs/ai-experiments/tools/translate_probe.py translate --out <dir> --variant no-glossary --no-glossary
     # 3) 번역문 규칙 검사(모델 호출 없음) + 표현 지시 반영 여부 문자열 확인
     python docs/ai-experiments/tools/translate_probe.py check --out <dir>
     # 4) 검수 화면(변형별 번역문 나란히)
@@ -432,13 +434,17 @@ def cmd_translate(a) -> None:
         item = _read(f)
         if a.only and item["case"] not in a.only:
             continue
+        req = item["request"]
+        if a.no_glossary:  # 비교용 — 용어 목록만 비운다(정상 0건 공급과 같은 모양). 표현 지시 · 묶음은 그대로다
+            req = {**req, "glossary": {"status": "ok", "version": "probe-no-glossary", "reason": None, "terms": []}}
         for _ in range(a.repeat):
             llm = Recorder(ex.FakeTranslate(None) if a.fake else tr.default_assistant(cfg))
-            rep = translation.run_translate(item["request"], cfg, llm=llm).model_dump(mode="json")
+            rep = translation.run_translate(req, cfg, llm=llm).model_dump(mode="json")
             n = len(list((a.out / "runs").glob(f"{a.variant}__{item['case']}__*.json"))) + 1
             call = llm.calls[0] if llm.calls else None
             _write(a.out / "runs" / f"{a.variant}__{item['case']}__{n}.json",
-                   {"variant": a.variant, "case": item["case"], "run": n, "fake_model": a.fake, "prompt_path": cfg["translate"]["prompt_path"],
+                   {"variant": a.variant, "case": item["case"], "run": n, "fake_model": a.fake, "glossary_supplied": not a.no_glossary,
+                    "prompt_path": cfg["translate"]["prompt_path"],
                     "prompt_sha256": hashlib.sha256(call["prompt"].encode("utf-8")).hexdigest() if call else None,
                     "model_payload": call["payload"] if call else None, "report": rep})
             if call:
@@ -510,7 +516,8 @@ def cmd_page(a) -> None:
         for i in req["instructions"]:
             ins_of.setdefault(i["block_key"], []).append(i)
         terms = req["glossary"]["terms"]
-        heads = "".join(f"<th>{e(r['variant'])} #{r['run']}{' (가짜 모델)' if r['fake_model'] else ''}</th>" for r in rs)
+        heads = "".join(f"<th>{e(r['variant'])} #{r['run']}{' (가짜 모델)' if r['fake_model'] else ''}"
+                        f"{'' if r.get('glossary_supplied', True) else ' — 용어집 없이 번역'}</th>" for r in rs)
         parts.append(f"<h2>{e(case)} — {e(req['regulatory_class'])} · 용어집 분류 {e(str(item['category']))}</h2>"
                      f"<p class='meta'>용어 공급 {e(req['glossary']['status'])} {e(req['glossary']['reason'] or '')} · 강제 {item['enforced']} · 참고 {item['reference']} · "
                      f"표현 지시 {item['instructions']}</p><table><tr><th class='k'>블록</th><th>원문</th>{heads}</tr>")
@@ -571,6 +578,7 @@ def main() -> None:
     ap.add_argument("--repeat", type=int, default=1)
     ap.add_argument("--override", action="append", default=[], help="설정 override '표.키=값'")
     ap.add_argument("--fake", action="store_true", help="가짜 모델(과금 없음 · 연결 확인용)")
+    ap.add_argument("--no-glossary", action="store_true", help="용어 목록을 비우고 번역(용어집 반영 전후 비교용 · 표현 지시는 그대로)")
     a = ap.parse_args()
     if a.cmd == "prepare" and not (a.input_root and a.plan and a.regulation):
         ap.error("prepare에는 --input-root · --plan · --regulation이 필요하다")

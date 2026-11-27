@@ -1,0 +1,584 @@
+"""⑧ 번역 실측 도구 — 운영 번역 입력(규제 묶음 · 용어집 공급 · 표현 지시)을 로컬에서 같은 규칙으로 만들고 실제 모델로 번역한다.
+
+무엇을 보려는 도구인가
+- 실제 번역문이 어떻게 나오는가, 규제사전(표현 지시) · 용어집이 번역문에 반영되는가, 프롬프트를 바꾸면 어떻게 달라지는가.
+- 번역은 운영 인계 함수 `run_translate`, 번역문 규칙 검사는 `run_text_check`를 그대로 부른다.
+
+운영과 같은 부분(AI 소유 코드를 그대로 부른다)
+- 용어 선별: `pipeline.glossary.select`(번역 공급) · `select_by_block`(검사 공급, 강제 용어만).
+- 규제 표현 검출 · 억제: `pipeline.matching.find_matches` · `resolve_overlaps`, 판정값 대응은 묶음 `rules.verdict_map`.
+- 정책 규칙: 운영 원본 `pipeline/data/policy_rules.json`.
+
+운영과 다른 부분 — **이 도구의 입력은 BE DB 적재본이 아니다.** 결과를 운영 동작의 증거로 쓰기 전에 BE 스냅샷과 대조한다.
+- 사전 · 용어집을 파일(xlsx, 용어집은 csv도)에서 직접 읽는다. 읽는 규칙은 BE 적재 코드(`app/dictionary_ingest.py` ·
+  `app/glossary_ingest.py`)의 설명을 따라 이 파일에 다시 적은 것이다(이 PC에서는 그 모듈을 import할 수 없다). 적재 검증 전체를 하지 않는다.
+- 묶음은 작업의 규제 분류마다 따로 만든다(그 분류에 적용되는 행만 — 운영 묶음 검사가 금지 · 허용 행의 같은 영어 패턴을 거부한다).
+- 묶음 변환도 `app/dictionary_bundle.to_ai_bundle`를 부르지 않고 같은 규칙(#71 대체 표현 `;` 구분 등)을 다시 적었다.
+- 표현 지시는 운영에서 N3 채택 판정 기록(audit)에서 만든다. 여기서는 같은 검출 함수를 섹션에 직접 돌려 만든다
+  (금지형 `regulated` + 나뉜 대체 표현 + 자리표시자 없음 + 억제되지 않은 매칭 + 번역 대상 블록).
+- 용어 ID는 DB PK가 아니라 원본 ID(`GL-…`)다. 용어 순서는 인증 → 성분 → 문구 파일 순서다(운영은 DB id 순).
+- 번역 대상은 고정 입력본의 ④ 라벨 · ⑤ 로고 판정으로 정한다(라벨 false · 로고 false · 비공백 원문). 사용자의 섹션 포함 선택은 없다.
+- 현지 사전 부분은 합성 묶음 그대로다(번역은 규제 행만 쓴다). 규제사전의 OTC 종류 열쇠(계약 9.1) 선별은 하지 않는다.
+
+    # 1) 입력 만들기(모델 호출 없음) — 섹션마다 운영 형식의 번역 요청을 만든다
+    python docs/ai-experiments/tools/translate_probe.py prepare --input-root <downstream-input-v1> --plan <plan.json> \
+        --regulation <규제사전.xlsx 또는 정규화 regulation.json> --cert <인증 xlsx|csv> --ingredient <성분 xlsx|csv> --phrase <문구 xlsx|csv> --out <dir>
+    # 2) 번역(실제 모델 — GEMINI_API_KEY 필요, 과금). --fake는 가짜 모델로 연결만 확인한다
+    python docs/ai-experiments/tools/translate_probe.py translate --out <dir> --variant v1 [--prompt <프롬프트.md>] [--only <case>] [--repeat 2]
+    # 3) 번역문 규칙 검사(모델 호출 없음) + 표현 지시 반영 여부 문자열 확인
+    python docs/ai-experiments/tools/translate_probe.py check --out <dir>
+    # 4) 검수 화면(변형별 번역문 나란히)
+    python docs/ai-experiments/tools/translate_probe.py page --out <dir>
+
+plan.json — 상품 그룹별 규제 분류 · 용어집 분류와 대상 섹션. `category`는 용어집 `internal_category` 값 그대로(없으면 common만 조회).
+`sections`를 빼면 그 그룹의 고정 입력본 섹션 전체다.
+    {"groups": {"GS-01": {"regulatory_class": "otc", "category": null}, "GS-02": {"regulatory_class": "cosmetic", "category": null}},
+     "sections": [["GS-01_002", "sec_1_03"], ["GS-02_011", "sec_1_02"]]}
+
+결과는 --out 아래에만 쓴다(git에 올리지 않는다 — 실제 사전 값 · 상품 문구가 들어 있다).
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import html
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+
+from pipeline import glossary as gl  # noqa: E402
+from pipeline.config import load_config  # noqa: E402
+from pipeline.handoff import examples as ex  # noqa: E402
+from pipeline.handoff import translation  # noqa: E402
+from pipeline.handoff.bundle import bundle_content_sha256, check_bundle, load_policy_rules, load_type_map  # noqa: E402
+from pipeline.handoff.judgment import _rule_for  # noqa: E402
+from pipeline.matching import PatternSpec, find_matches, resolve_overlaps  # noqa: E402
+from pipeline.stages import translate as tr  # noqa: E402
+
+TARGET_COUNTRY, TARGET_LANG = "US", "en"
+PLACEHOLDER = re.compile(r"\[[^\[\]\n]+\]")  # 템플릿 대체 표현 — 번역 지시로 쓰지 않는다(app/flows/downstream.py와 같은 식)
+
+# 읽는 열 — BE 적재 코드의 열 이름 그대로
+REG_SHEET, EVIDENCE_SHEET = "규제사전", "근거"
+REG_NEED = ["id", "regulatory_class", "source_expression", "variant_expressions.ko", "variant_expressions.en",
+            "alternative_expression", "verdict_status", "reason"]
+REG_OPTIONAL = ["dict_type", "target_country", "evidence_id", "evidence_source_type", "evidence_article", "evidence_url",
+                "verified_at", "internal_category", "confidence", "source", "version"]
+GLOSSARY_SHEETS = {"cert": ("용어집_인증", False), "ingredient": ("용어집_성분", False), "phrase": ("매칭후보", True)}
+GLOSSARY_NEED = ["구역", "id", "source_ko", "target_text", "term_kind", "enforcement", "target_lang", "internal_category"]
+ENFORCEMENT = {"강제": "enforced", "참고": "reference"}
+CATEGORY_ALIAS = {"Sunscreens & Tanning": "Sunscreens & Tanning Products"}
+
+
+class ProbeError(RuntimeError):
+    pass
+
+
+# ---------------------------------------------------------------------------
+# xlsx 읽기
+# ---------------------------------------------------------------------------
+def _s(v: Any) -> str:
+    return "" if v is None else str(v).strip()
+
+
+def _sheet(path: Path, sheet: str, need: list[str]) -> tuple[list[str], list[dict[str, Any]]]:
+    """머리 행(처음 5행 안에서 필수 열이 모두 있는 행)을 찾아 (머리 행 열 이름, 행 목록)을 돌려준다. 빈 행은 건너뛴다.
+    csv 파일이면 시트 이름을 쓰지 않는다(UTF-8, BOM 허용)."""
+    if path.suffix.lower() == ".csv":
+        import csv
+        import io
+
+        rows = [tuple(r) for r in csv.reader(io.StringIO(path.read_bytes().decode("utf-8-sig"), newline=""))]
+    else:
+        import openpyxl
+
+        wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
+        try:
+            if sheet not in wb.sheetnames:
+                raise ProbeError(f"{path.name}: 시트 '{sheet}' 없음(있는 시트 {wb.sheetnames})")
+            rows = list(wb[sheet].iter_rows(values_only=True))
+        finally:
+            wb.close()
+    for i, row in enumerate(rows[:5]):
+        header = [_s(h) for h in row]
+        if all(c in header for c in need):
+            dup = sorted({c for c in need if header.count(c) > 1})
+            if dup:
+                raise ProbeError(f"{path.name}/{sheet}: 같은 이름의 열이 여러 개 {dup}")
+            out = [{h: v for h, v in zip(header, r) if h} for r in rows[i + 1:] if any(_s(v) for v in r)]
+            return [h for h in header if h], out
+    raise ProbeError(f"{path.name}/{sheet}: 처음 5행 안에 필수 열이 모두 있는 머리 행이 없다 — 필요 {need}")
+
+
+def split_alternatives(raw: str) -> list[str] | None:
+    """#71 구분 규칙(app/dictionary_bundle.split_alternatives와 같은 규칙): ';'로 나누고 앞뒤 공백 제거. 빈 조각이 있으면 None."""
+    if not raw.strip():
+        return []
+    parts = [p.strip() for p in raw.split(";")]
+    return None if any(p == "" for p in parts) else parts
+
+
+def load_regulation(path: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """운영 묶음 형식의 규제 행 목록과 읽기 기록. xlsx(「규제사전」 · 「근거」 탭) 또는 정규화 regulation.json."""
+    info: dict[str, Any] = {"file": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "notes": []}
+    rows: list[dict[str, Any]] = []
+    if path.suffix.lower() == ".json":  # pipeline/data/dict/tools/build_dict.py 출력(대체 표현이 이미 배열)
+        reg = json.loads(path.read_text(encoding="utf-8"))
+        info["format"] = "normalized-json"
+        for r in reg["entries"]:
+            vs, ev = r["verdict_status"], r.get("evidence")
+            evs = [{"external_id": ev.get("evidence_id"), "source_type": ev.get("source_type"), "document": None, "quote": ev.get("quote"),
+                    "article": ev.get("article"), "url": ev.get("url"), "is_primary": True}] if ev else []
+            rows.append({"external_id": r["id"], "regulatory_class": r["regulatory_class"], "source_expression": r["source_expression"],
+                         "variant_ko": r["variant_expressions.ko"], "variant_en": r["variant_expressions.en"],
+                         "alternative_expression": [] if vs == "allowed" else (r.get("alternative_expression") or []),
+                         "verdict_status": "regulated" if vs == "rewritable" else vs, "source_verdict_status": vs,
+                         "reason": r["reason"], "evidence": evs, "confirmed_date": r.get("verified_at")})
+        return rows, info
+    header, sheet = _sheet(path, REG_SHEET, REG_NEED)
+    info["format"] = "xlsx"
+    extra = [h for h in header if h not in REG_NEED + REG_OPTIONAL]
+    if extra:
+        info["notes"].append(f"이 도구가 읽지 않는 열: {extra}")
+    quotes: dict[str, str] = {}
+    try:
+        _, ev_rows = _sheet(path, EVIDENCE_SHEET, ["evidence_id", "quote"])
+        quotes = {_s(e["evidence_id"]): _s(e["quote"]) for e in ev_rows if _s(e.get("evidence_id"))}
+    except ProbeError as e:
+        info["notes"].append(f"근거 탭을 읽지 못해 인용문 없이 진행: {e}")
+    for r in sheet:
+        eid = _s(r.get("id"))
+        if not eid:
+            continue
+        if _s(r.get("dict_type")) not in ("", "regulatory") or _s(r.get("target_country")) not in ("", TARGET_COUNTRY):
+            info["notes"].append(f"{eid}: dict_type · target_country가 대상이 아니라 건너뜀")
+            continue
+        vs = _s(r["verdict_status"])
+        raw_alt = _s(r.get("alternative_expression"))
+        alt = split_alternatives(raw_alt)
+        if alt is None:
+            info["notes"].append(f"{eid}: 대체 표현이 #71 구분 규칙 위반(빈 조각) — 원문 문자열로 두고 표현 지시를 만들지 않는다")
+        evid = _s(r.get("evidence_id"))
+        evs = [{"external_id": evid, "source_type": _s(r.get("evidence_source_type")) or None, "document": None,
+                "quote": quotes.get(evid) or None, "article": _s(r.get("evidence_article")) or None,
+                "url": _s(r.get("evidence_url")) or None, "is_primary": True}] if evid else []
+        rows.append({"external_id": eid, "regulatory_class": _s(r["regulatory_class"]), "source_expression": _s(r["source_expression"]),
+                     "variant_ko": [p for p in _s(r["variant_expressions.ko"]).split("; ") if p],
+                     "variant_en": [p for p in _s(r["variant_expressions.en"]).split("; ") if p],
+                     "alternative_expression": raw_alt if alt is None else alt,
+                     "verdict_status": "regulated" if vs == "rewritable" else vs, "source_verdict_status": vs,
+                     "reason": _s(r["reason"]), "evidence": evs, "confirmed_date": _s(r.get("verified_at"))[:10] or None})
+    return rows, info
+
+
+def make_bundle(rows: list[dict[str, Any]], info: dict[str, Any], regulatory_class: str) -> dict[str, Any]:
+    """작업의 규제 분류에 적용되는 행만 담은 묶음. 행 조회 분류는 운영처럼 정책 규칙의 `applied_classes`(common 포함)를 따른다
+    (`be-handoff.md` 0절). OTC 종류 열쇠(`monograph_key`, 계약 9.1)로 행을 고르는 규칙은 적용하지 않는다."""
+    rules = load_policy_rules()
+    applied = rules["regulatory_class_map"][regulatory_class]["applied_classes"]
+    b = ex.bundle()  # 현지 사전은 합성 묶음 그대로(번역 · 규칙 검사는 규제 행만 쓴다)
+    b["regulation"] = {"version": f"regulation@probe:{info['file']}:{info['sha256'][:12]}:{regulatory_class}",
+                       "entries": [r for r in rows if r["regulatory_class"] in applied]}
+    b["rules"] = rules
+    b["bundle_sha256"] = bundle_content_sha256(b)
+    return b
+
+
+def load_glossary(paths: dict[str, Path | None]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """적재 대상 행만(인증 · 성분은 구역 A, 문구는 구역 A이고 적재여부 Y). 순서 = 인증 → 성분 → 문구 파일 순서."""
+    out: list[dict[str, Any]] = []
+    info: dict[str, Any] = {}
+    for kind, (sheet, phrase) in GLOSSARY_SHEETS.items():
+        p = paths.get(kind)
+        if p is None:
+            continue
+        _, rows = _sheet(p, sheet, GLOSSARY_NEED + (["적재여부"] if phrase else []))
+        kept = 0
+        for r in rows:
+            if _s(r["구역"]) != "A" or (phrase and _s(r["적재여부"]) != "Y"):
+                continue
+            enf = _s(r["enforcement"])
+            if enf not in ENFORCEMENT:
+                raise ProbeError(f"{p.name} {_s(r['id'])}: enforcement가 강제/참고가 아니다({enf!r})")
+            cat = _s(r["internal_category"])
+            out.append({"glossary_id": _s(r["id"]), "term_ko": _s(r["source_ko"]), "term_target": _s(r["target_text"]),
+                        "enforcement": ENFORCEMENT[enf], "term_kind": _s(r["term_kind"]) or None, "target_lang": _s(r["target_lang"]),
+                        "internal_category": CATEGORY_ALIAS.get(cat, cat)})
+            kept += 1
+        info[kind] = {"file": p.name, "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "rows": len(rows), "loaded": kept}
+    info["categories"] = sorted({r["internal_category"] for r in out})
+    return out, info
+
+
+# ---------------------------------------------------------------------------
+# 운영 공급 구성(같은 AI 규칙)
+# ---------------------------------------------------------------------------
+def _entry(r: dict[str, Any]) -> gl.Entry:
+    return gl.Entry(r["glossary_id"], r["term_ko"], r["term_target"], r["enforcement"], r["term_kind"])
+
+
+class Candidates:
+    """작업 분류 하나의 후보 행과 선별용 준비본. 준비본(`gl.Prepared`)은 분류마다 한 번만 만든다(성분 용어가 2만여 행이다).
+    후보 = 대상 언어 · 작업 분류 ∪ common, 분류가 없으면 common만(통합 D10)."""
+
+    def __init__(self, rows: list[dict[str, Any]], category: str | None):
+        cats = {"common"} | ({category} if category else set())
+        self.rows = [r for r in rows if r["target_lang"] == TARGET_LANG and r["internal_category"] in cats]
+        self.enforced = [r for r in self.rows if r["enforcement"] == "enforced"]
+        self._all: gl.Prepared | Exception | None = None
+        self._enf: gl.Prepared | Exception | None = None
+
+    def _prep(self, which: str) -> gl.Prepared:
+        cur = self._all if which == "all" else self._enf
+        if cur is None:
+            try:
+                cur = gl.Prepared(_entry(r) for r in (self.rows if which == "all" else self.enforced))
+            except gl.GlossaryDataError as e:
+                cur = e
+            if which == "all":
+                self._all = cur
+            else:
+                self._enf = cur
+        if isinstance(cur, Exception):
+            raise cur
+        return cur
+
+    @property
+    def all(self) -> gl.Prepared:
+        return self._prep("all")
+
+    @property
+    def enforced_prepared(self) -> gl.Prepared:
+        return self._prep("enforced")
+
+
+def _terms(rows: list[dict[str, Any]], ids: set[str]) -> list[dict[str, Any]]:
+    return [{k: r[k] for k in ("glossary_id", "term_ko", "term_target", "enforcement")} for r in rows if r["glossary_id"] in ids]
+
+
+def _version(terms: list[dict[str, Any]], kind: str) -> str:
+    body = json.dumps({"kind": kind, "rules": gl.SELECT_RULES_VERSION, "terms": terms}, ensure_ascii=False, sort_keys=True)
+    return "probe-sha256:" + hashlib.sha256(body.encode("utf-8")).hexdigest()[:16]
+
+
+def translate_supply(cand: Candidates, targets: list[tuple[str, str]]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """번역 공급(`app/flows/downstream.select_glossary`와 같은 선별 함수 · 같은 실패 구분)과 충돌 제외 기록."""
+    try:
+        chosen = gl.select(targets, cand.all)
+        excl = gl.select_by_block(targets, cand.all).exclusions
+    except gl.GlossaryDataError as e:
+        return {"status": "failed", "version": None, "reason": f"용어집 선별 실패: {e}", "terms": []}, []
+    terms = _terms(cand.rows, {e.glossary_id for e in chosen})
+    exclusions = [{"block_key": x.block_key, "reference_id": x.reference_id, "enforced_ids": list(x.enforced_ids), "rule": x.rule} for x in excl]
+    return {"status": "ok", "version": _version(terms, "translate"), "reason": None, "terms": terms}, exclusions
+
+
+def check_supply(cand: Candidates, targets: list[tuple[str, str]]) -> dict[str, Any]:
+    """검사 공급 — 강제 용어만(`app/text_check_supply.py`의 (2)). 블록 국소 실패 분리는 하지 않는다(실패면 섹션 공급 실패)."""
+    try:
+        sel = gl.select_by_block(targets, cand.enforced_prepared)
+    except gl.GlossaryDataError as e:
+        return {"status": "failed", "version": None, "reason": f"검사 용어 선별 실패: {e}", "terms": []}
+    if sel.union_conflicts:
+        return {"status": "failed", "version": None, "reason": f"검사 용어 합집합 충돌 {[list(c) for c in sel.union_conflicts]}", "terms": []}
+    terms = _terms(cand.enforced, {e.glossary_id for e in sel.entries})
+    return {"status": "ok", "version": _version(terms, "text_check:enforced"), "reason": None, "terms": terms}
+
+
+def instructions_of(cb, blocks: list[dict[str, Any]], regulatory_class: str, target_keys: set[str]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """표현 지시와 검출 기록. 검출 · 억제는 ③-1 판정(`pipeline/handoff/judgment.judge_section`)의 규제 부분과 같은 순서다."""
+    ordered = sorted(blocks, key=lambda b: (b["block_order"], b["block_key"]))
+    applied = cb.applied_classes(regulatory_class)
+    rg_rows = [r for r in cb.regulation.values() if r.regulatory_class in applied]
+    specs = [PatternSpec(r.external_id, p) for r in rg_rows for p in r.variant_ko]
+    raw = []
+    for b in ordered:
+        raw.extend(find_matches(b["block_key"], b["source_ko"], specs, "ko"))
+    for i, m in enumerate(raw):
+        m.match_key = f"rm_{i + 1:03d}"
+    live, _sup = resolve_overlaps(raw, {r.external_id for r in rg_rows if r.verdict_status == "allowed"})
+    live_keys = {m.match_key for m in live}
+    out: list[dict[str, Any]] = []
+    detected: list[dict[str, Any]] = []
+    for m in raw:
+        row = cb.regulation[m.external_id]
+        why = None
+        if m.match_key not in live_keys:
+            why = "allowed 행이거나 억제된 매칭"
+        elif _rule_for(cb, "regulatory", row.verdict_status, row.has_alternative).emit_verdict_status != "regulated":
+            why = f"판정 {row.verdict_status} — 금지형이 아니다"
+        elif not row.alternatives_split:
+            why = "대체 표현 없음 또는 구분 규칙 위반 원문"
+        elif any(PLACEHOLDER.search(a) for a in row.alternatives_split):
+            why = "자리표시자 템플릿 대체 표현(원문 수치 유지, D9)"
+        elif m.block_key not in target_keys:
+            why = "번역 대상 블록이 아니다"
+        detected.append({"block_key": m.block_key, "external_id": m.external_id, "matched_text": m.matched_text,
+                         "verdict_status": row.verdict_status, "instruction": why is None, "no_instruction_reason": why})
+        if why is None:
+            item = {"block_key": m.block_key, "external_id": m.external_id, "matched_text": m.matched_text}
+            if item not in out:
+                out.append(item)
+    return out, detected
+
+
+# ---------------------------------------------------------------------------
+# 고정 입력본
+# ---------------------------------------------------------------------------
+def load_section(root: Path, image: str, sec: str) -> tuple[list[dict[str, Any]], list[str]]:
+    """(섹션 블록 전체, 번역 대상 block_key). 대상 = ④ 라벨 false · ⑤ 로고 false · 비공백 원문(운영의 is_excluded IS FALSE와 같은 조건)."""
+    d = root / image
+    blocks = json.loads((d / "merge" / f"{sec}.json").read_text(encoding="utf-8"))["blocks"]
+    label = {x["block_key"]: x["is_product_label"] for x in json.loads((d / "label" / f"{sec}.json").read_text(encoding="utf-8"))["labels"]}
+    logo = {x["block_key"]: x["is_brand_logo"] for x in json.loads((d / "logo" / f"{sec}.json").read_text(encoding="utf-8"))["decisions"]}
+    targets = [b["block_key"] for b in blocks
+               if label.get(b["block_key"]) is False and logo.get(b["block_key"]) is False and b["source_ko"].strip()]
+    return blocks, targets
+
+
+def plan_cases(root: Path, plan: dict[str, Any]) -> list[tuple[str, str, dict[str, Any]]]:
+    groups = plan["groups"]
+    manifest = json.loads((root / "MANIFEST.json").read_text(encoding="utf-8"))
+    group_of = {i["image"]: i["image_group"] for i in manifest["images"]}
+    if plan.get("sections"):
+        pairs = [(a, b) for a, b in plan["sections"]]
+    else:
+        pairs = [(i["image"], s["section_key"]) for i in manifest["images"] if i["image_group"] in groups for s in i["sections"]]
+    out = []
+    for image, sec in pairs:
+        g = group_of.get(image)
+        if g not in groups:
+            raise ProbeError(f"{image}: plan.groups에 그룹 {g!r}의 분류가 없다")
+        out.append((image, sec, groups[g]))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 명령
+# ---------------------------------------------------------------------------
+def _write(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def _read(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def cmd_prepare(a) -> None:
+    reg_rows, reg_info = load_regulation(a.regulation)
+    glossary, gl_info = load_glossary({"cert": a.cert, "ingredient": a.ingredient, "phrase": a.phrase})
+    summary = []
+    cands: dict[str | None, Candidates] = {}
+    bundles: dict[str, tuple[dict[str, Any], Any]] = {}
+    for image, sec, g in plan_cases(a.input_root, _read(a.plan)):
+        case = f"{image}.{sec}"
+        cls = g["regulatory_class"]
+        if cls not in bundles:  # 운영 입력 검사를 그대로 통과해야 한다
+            b = make_bundle(reg_rows, reg_info, cls)
+            bundles[cls] = (b, check_bundle(b, target_country=TARGET_COUNTRY, types=load_type_map()))
+        bundle, cb = bundles[cls]
+        blocks, tkeys = load_section(a.input_root, image, sec)
+        by_key = {b["block_key"]: b for b in blocks}
+        targets = [(k, by_key[k]["source_ko"]) for k in tkeys]
+        cat = g.get("category")
+        cand = cands[cat] if cat in cands else cands.setdefault(cat, Candidates(glossary, cat))
+        supply, exclusions = translate_supply(cand, targets)
+        ins, detected = instructions_of(cb, blocks, g["regulatory_class"], set(tkeys))
+        req = {**ex.ident("translate", attempt=f"probe-{case}"), "target_country": TARGET_COUNTRY, "target_lang": TARGET_LANG,
+               "regulatory_class": g["regulatory_class"], "section_key": sec, "blocks": blocks,
+               "targets": [{"block_key": k, "revision": 0} for k in tkeys], "instructions": ins, "glossary": supply, "bundle": bundle}
+        row = {"case": case, "regulatory_class": g["regulatory_class"], "category": g.get("category"), "blocks": len(blocks),
+               "targets": len(tkeys), "glossary_status": supply["status"], "glossary_reason": supply["reason"],
+               "enforced": sum(t["enforcement"] == "enforced" for t in supply["terms"]),
+               "reference": sum(t["enforcement"] == "reference" for t in supply["terms"]),
+               "conflict_exclusions": len(exclusions), "instructions": len(ins), "regulation_matches": len(detected)}
+        _write(a.out / "requests" / f"{case}.json",
+               {"case": case, "image": image, **row, "request": req, "check_glossary": check_supply(cand, targets),
+                "conflict_exclusions_detail": exclusions, "regulation_detected": detected})
+        summary.append(row)
+        print(f"{case} [{row['regulatory_class']}] 대상 {row['targets']}/{row['blocks']} · 용어 {supply['status']} "
+              f"강제 {row['enforced']} 참고 {row['reference']} 충돌 제외 {row['conflict_exclusions']} · "
+              f"규제 검출 {row['regulation_matches']} → 지시 {row['instructions']}" + (f" · {supply['reason']}" if supply["reason"] else ""))
+    _write(a.out / "prepare.json", {"regulation": {**reg_info, "rows": len(reg_rows),
+                                                   "bundles": {c: {"rows": len(b["regulation"]["entries"]), "bundle_sha256": b["bundle_sha256"]}
+                                                               for c, (b, _) in bundles.items()}},
+                                    "glossary": gl_info, "select_rules": gl.SELECT_RULES_VERSION, "cases": summary})
+    for n in reg_info["notes"]:
+        print("규제사전:", n)
+    print(f"규제 행 {len(reg_rows)} · 용어 행 {len(glossary)} · 용어집 분류 {gl_info['categories']} · 섹션 {len(summary)} → {a.out}")
+
+
+class Recorder:
+    """모델에 실제로 보낸 프롬프트 · 페이로드를 남긴다."""
+
+    def __init__(self, inner):
+        self.inner, self.calls = inner, []
+
+    def __call__(self, prompt, payload, image):
+        self.calls.append({"prompt": prompt, "payload": json.loads(payload)})
+        return self.inner(prompt, payload, image)
+
+
+def cmd_translate(a) -> None:
+    ov = list(a.override) + ([f"translate.prompt_path={Path(a.prompt).resolve().as_posix()}"] if a.prompt else [])
+    cfg = load_config(overrides=ov)
+    for f in sorted((a.out / "requests").glob("*.json")):
+        item = _read(f)
+        if a.only and item["case"] not in a.only:
+            continue
+        for _ in range(a.repeat):
+            llm = Recorder(ex.FakeTranslate(None) if a.fake else tr.default_assistant(cfg))
+            rep = translation.run_translate(item["request"], cfg, llm=llm).model_dump(mode="json")
+            n = len(list((a.out / "runs").glob(f"{a.variant}__{item['case']}__*.json"))) + 1
+            call = llm.calls[0] if llm.calls else None
+            _write(a.out / "runs" / f"{a.variant}__{item['case']}__{n}.json",
+                   {"variant": a.variant, "case": item["case"], "run": n, "fake_model": a.fake, "prompt_path": cfg["translate"]["prompt_path"],
+                    "prompt_sha256": hashlib.sha256(call["prompt"].encode("utf-8")).hexdigest() if call else None,
+                    "model_payload": call["payload"] if call else None, "report": rep})
+            if call:
+                (a.out / "runs" / f"{a.variant}.prompt.md").write_text(call["prompt"], encoding="utf-8")
+            done = [b for b in (rep.get("payload") or {}).get("blocks") or [] if b.get("trans_1")]
+            print(f"[{a.variant} #{n}] {item['case']}: {rep['outcome']} 번역 {len(done)}/{item['targets']} "
+                  f"{(rep.get('failure') or {}).get('message', '')[:160]}", flush=True)
+
+
+def _translations(run: dict[str, Any]) -> dict[str, str]:
+    return {b["block_key"]: b["trans_1"] for b in (run["report"].get("payload") or {}).get("blocks") or [] if b.get("trans_1")}
+
+
+def _fold(s: str) -> str:
+    return re.sub(r"\s+", " ", s).strip().casefold()
+
+
+def cmd_check(a) -> None:
+    for f in sorted((a.out / "runs").glob("*__*__*.json")):
+        run = _read(f)
+        item = _read(a.out / "requests" / f"{run['case']}.json")
+        req, trans = item["request"], _translations(run)
+        cb = check_bundle(req["bundle"], target_country=TARGET_COUNTRY, types=load_type_map())
+        creq = {**ex.ident("text_check", attempt=f"probe-{run['case']}"), "target_country": TARGET_COUNTRY,
+                "regulatory_class": req["regulatory_class"], "section_key": req["section_key"], "blocks": req["blocks"],
+                "targets": [{"block_key": k, "revision": 1, "text": t} for k, t in trans.items()],
+                "glossary": item["check_glossary"], "bundle": req["bundle"]}
+        rep = translation.run_text_check(creq).model_dump(mode="json")
+        ins = []
+        for i in req["instructions"]:
+            alts = cb.regulation[i["external_id"]].alternatives_split or []
+            t = trans.get(i["block_key"])
+            ins.append({**i, "alternatives": alts, "translated": t is not None,
+                        # 문자열 포함 여부만 본다 — 대체 표현을 풀어 쓴 번역은 '없음'으로 나온다. 반영 판단은 사람이 한다
+                        "alternatives_found": [x for x in alts if t is not None and _fold(x) in _fold(t)]})
+        _write(a.out / "check" / f.name, {"variant": run["variant"], "case": run["case"], "run": run["run"], "text_check": rep, "instructions": ins})
+        blocks = (rep.get("payload") or {}).get("blocks") or []
+        flags = [x for b in blocks for x in b["flags"]]
+        terms = [t["status"] for b in blocks for t in b["terms"]]
+        print(f"{f.name}: 검사 {rep['outcome']} {(rep.get('failure') or {}).get('message', '')[:120]} · 강제 용어 적용 {terms.count('applied')} "
+              f"미적용 {terms.count('unapplied')} 판단 불가 {terms.count('unverifiable')} · 영어 규제 재대조 {sum(x['type'] == 'regulatory' for x in flags)} · "
+              f"지시 {len(ins)}건 중 대체 표현 문자열 포함 {sum(bool(i['alternatives_found']) for i in ins)}")
+
+
+PAGE_CSS = """
+body{font:14px/1.5 system-ui,'Malgun Gothic',sans-serif;margin:16px;color:#1c1c1c;background:#fff}
+h2{margin:28px 0 6px;font-size:16px} table{border-collapse:collapse;width:100%;table-layout:fixed}
+th,td{border:1px solid #d5d5d5;padding:6px 8px;vertical-align:top;word-break:break-word} th{background:#f2f2f2;text-align:left}
+.k{width:70px;color:#666} .ctx{color:#999} .note{font-size:12px;margin-top:4px}
+.ins{color:#8a4b00} .ok{color:#0a6b2d} .bad{color:#b3261e} .ref{color:#555} .meta{color:#666;font-size:12px}
+"""
+
+
+def cmd_page(a) -> None:
+    runs: dict[str, list[dict[str, Any]]] = {}
+    for f in sorted((a.out / "runs").glob("*__*__*.json")):
+        r = _read(f)
+        c = a.out / "check" / f.name
+        r["check"] = _read(c) if c.exists() else None
+        runs.setdefault(r["case"], []).append(r)
+    e = html.escape
+    parts = [f"<!doctype html><meta charset='utf-8'><title>번역 실측 검수</title><style>{PAGE_CSS}</style>",
+             "<h1>번역 실측 검수</h1><p class='meta'>입력은 로컬에서 만든 것이다(BE DB 적재본 아님). 「대체 표현 문자열」 표시는 문자열 포함 여부일 뿐이다.</p>"]
+    for case, rs in runs.items():
+        item = _read(a.out / "requests" / f"{case}.json")
+        req = item["request"]
+        targets = {t["block_key"] for t in req["targets"]}
+        ins_of: dict[str, list[dict[str, Any]]] = {}
+        for i in req["instructions"]:
+            ins_of.setdefault(i["block_key"], []).append(i)
+        terms = req["glossary"]["terms"]
+        heads = "".join(f"<th>{e(r['variant'])} #{r['run']}{' (가짜 모델)' if r['fake_model'] else ''}</th>" for r in rs)
+        parts.append(f"<h2>{e(case)} — {e(req['regulatory_class'])} · 용어집 분류 {e(str(item['category']))}</h2>"
+                     f"<p class='meta'>용어 공급 {e(req['glossary']['status'])} {e(req['glossary']['reason'] or '')} · 강제 {item['enforced']} · 참고 {item['reference']} · "
+                     f"표현 지시 {item['instructions']}</p><table><tr><th class='k'>블록</th><th>원문</th>{heads}</tr>")
+        for b in sorted(req["blocks"], key=lambda b: b["block_order"]):
+            k, src = b["block_key"], b["source_ko"]
+            notes = []
+            if k in targets:
+                hit = gl.select([(k, src)], [gl.Entry(t["glossary_id"], t["term_ko"], t["term_target"], t["enforcement"]) for t in terms]) if terms else []
+                for h in hit:
+                    notes.append(f"<div class='note ref'>{'강제' if h.enforcement == 'enforced' else '참고'} 용어 {e(h.term_ko)} → {e(h.term_target)}</div>")
+                for i in ins_of.get(k, []):
+                    notes.append(f"<div class='note ins'>지시 {e(i['external_id'])}: 「{e(i['matched_text'])}」를 그대로 옮기지 않기</div>")
+            cells = ""
+            for r in rs:
+                t = _translations(r).get(k)
+                extra = []
+                chk = r["check"]
+                if chk and t is not None:
+                    for i in chk["instructions"]:
+                        if i["block_key"] == k:
+                            found = i["alternatives_found"]
+                            extra.append(f"<div class='note {'ok' if found else 'ins'}'>대체 표현 문자열 {'포함: ' + e('; '.join(found)) if found else '없음(사람 확인)'}"
+                                         f"<br>후보: {e('; '.join(i['alternatives']))}</div>")
+                    cb_ = next((x for x in (chk["text_check"].get("payload") or {}).get("blocks") or [] if x["block_key"] == k), None)
+                    if cb_:
+                        names = {x["glossary_id"]: x for x in item["check_glossary"]["terms"]}
+                        for x in cb_["terms"]:
+                            n = names.get(x["glossary_id"], {})
+                            cls = {"applied": "ok", "unapplied": "bad"}.get(x["status"], "ins")
+                            extra.append(f"<div class='note {cls}'>강제 용어 {e(n.get('term_target', x['glossary_id']))}: {e(x['status'])}</div>")
+                        for x in cb_["flags"]:
+                            if x["type"] == "regulatory":
+                                extra.append(f"<div class='note bad'>영어 규제 재대조 {e(x['external_id'])}: 「{e(x['problem_text'])}」</div>")
+                body = e(t) if t is not None else ("<span class='ctx'>—</span>" if k not in targets else "<span class='bad'>번역 없음</span>")
+                cells += f"<td>{body}{''.join(extra)}</td>"
+            parts.append(f"<tr><td class='k{'' if k in targets else ' ctx'}'>{e(k)}</td><td{'' if k in targets else ' class=ctx'}>{e(src)}{''.join(notes)}</td>{cells}</tr>")
+        parts.append("</table>")
+    out = a.out / "review.html"
+    out.write_text("\n".join(parts), encoding="utf-8")
+    print(f"검수 화면 {out} (섹션 {len(runs)})")
+
+
+def main() -> None:
+    for s in (sys.stdout, sys.stderr):
+        s.reconfigure(encoding="utf-8")
+    ap = argparse.ArgumentParser(description="⑧ 번역 실측 도구")
+    ap.add_argument("cmd", choices=["prepare", "translate", "check", "page"])
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--input-root", type=Path, help="고정 입력본 downstream-input-v1 폴더")
+    ap.add_argument("--plan", type=Path, help="그룹별 분류와 대상 섹션 JSON")
+    ap.add_argument("--regulation", type=Path, help="규제사전 xlsx 또는 정규화 regulation.json")
+    ap.add_argument("--cert", type=Path, help="인증 용어집 xlsx")
+    ap.add_argument("--ingredient", type=Path, help="성분 용어집 xlsx")
+    ap.add_argument("--phrase", type=Path, help="문구 용어집 xlsx")
+    ap.add_argument("--variant", default="v1", help="번역 결과 묶음 이름(프롬프트 변형 구분)")
+    ap.add_argument("--prompt", help="프롬프트 파일(없으면 config 기본 프롬프트)")
+    ap.add_argument("--only", action="append", help="이 case만(여러 번 가능) — 예: GS-01_002.sec_1_03")
+    ap.add_argument("--repeat", type=int, default=1)
+    ap.add_argument("--override", action="append", default=[], help="설정 override '표.키=값'")
+    ap.add_argument("--fake", action="store_true", help="가짜 모델(과금 없음 · 연결 확인용)")
+    a = ap.parse_args()
+    if a.cmd == "prepare" and not (a.input_root and a.plan and a.regulation):
+        ap.error("prepare에는 --input-root · --plan · --regulation이 필요하다")
+    try:
+        {"prepare": cmd_prepare, "translate": cmd_translate, "check": cmd_check, "page": cmd_page}[a.cmd](a)
+    except ProbeError as e:
+        sys.exit(f"오류: {e}")
+
+
+if __name__ == "__main__":
+    main()

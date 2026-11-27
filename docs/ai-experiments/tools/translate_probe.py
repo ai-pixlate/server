@@ -37,6 +37,11 @@ plan.json — 상품 그룹별 규제 분류 · 용어집 분류와 대상 섹�
     {"groups": {"GS-01": {"regulatory_class": "otc", "category": null}, "GS-02": {"regulatory_class": "cosmetic", "category": null}},
      "sections": [["GS-01_002", "sec_1_03"], ["GS-02_011", "sec_1_02"]]}
 
+보존된 검수 화면(N5) 상태를 입력으로 쓸 수도 있다 — 기준선 실행 산출물(`docs/ai-baseline/runs/…/artifacts/<id>.json`)처럼 `state.blocks` ·
+`state.sections`가 든 파일을 그룹마다 `n5_state`로 준다. 이때 `--input-root`는 필요 없다. 그 실행이 번역 대상으로 본 블록(포함 섹션 ·
+isExcluded false · 비공백 원문)을 그대로 대상으로 삼고, 그때의 번역문은 검수 화면에 비교용으로 함께 보인다. 줄 · OCR 영역은 블록 상자에서 합성한다.
+    {"reference_label": "v1.0.1", "groups": {"GS-01": {"regulatory_class": "otc", "category": "G04", "n5_state": "<상태 파일 경로>"}}}
+
 결과는 --out 아래에만 쓴다(git에 올리지 않는다 — 실제 사전 값 · 상품 문구가 들어 있다).
 """
 from __future__ import annotations
@@ -344,7 +349,8 @@ def load_section(root: Path, image: str, sec: str) -> tuple[list[dict[str, Any]]
     return blocks, targets
 
 
-def plan_cases(root: Path, plan: dict[str, Any]) -> list[tuple[str, str, dict[str, Any]]]:
+def plan_cases(root: Path, plan: dict[str, Any]) -> list[dict[str, Any]]:
+    """고정 입력본에서 섹션을 고른다. 항목: image · sec · group · blocks · targets · reference(없음)."""
     groups = plan["groups"]
     manifest = json.loads((root / "MANIFEST.json").read_text(encoding="utf-8"))
     group_of = {i["image"]: i["image_group"] for i in manifest["images"]}
@@ -357,7 +363,50 @@ def plan_cases(root: Path, plan: dict[str, Any]) -> list[tuple[str, str, dict[st
         g = group_of.get(image)
         if g not in groups:
             raise ProbeError(f"{image}: plan.groups에 그룹 {g!r}의 분류가 없다")
-        out.append((image, sec, groups[g]))
+        blocks, tkeys = load_section(root, image, sec)
+        out.append({"image": image, "sec": sec, "group": groups[g], "blocks": blocks, "targets": tkeys, "reference": None})
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 보존된 검수 화면(N5) 상태 — 기준선 실행 산출물(`docs/ai-baseline/runs/…/artifacts/<id>.json`의 `state`)
+# ---------------------------------------------------------------------------
+def _n5_block(b: dict[str, Any], section_key: str) -> dict[str, Any]:
+    """N5 블록 → 인계 `TextBlock` 모양. N5 상태에는 줄 · OCR 영역이 없어 블록 상자 하나로 합성한다(번역은 줄 정보를 쓰지 않는다)."""
+    bb = b["bbox"]
+    x, y, w, h = int(bb["x"]), int(bb["y"]), int(bb["w"]), int(bb["h"])
+    box = {"x": x, "y": y, "w": w, "h": h}
+    text = b["sourceKo"] or ""
+    region = {"region_key": f"reg_{b['id']}", "text": text, "score": 1.0, "poly": [(x, y), (x + w, y), (x + w, y + h), (x, y + h)], "bbox": box}
+    line = {"line_key": f"line_{b['id']}", "text": text, "bbox": box, "regions": [region]}
+    return {"block_key": f"blk_{b['id']}", "section_key": section_key, "block_order": b["blockOrder"], "source_ko": text,
+            "source_lines": [line], "bbox": box, "role": b["role"], "ocr_confidence": None}
+
+
+def n5_cases(plan: dict[str, Any], base: Path) -> list[dict[str, Any]]:
+    """그룹마다 `n5_state` 파일의 섹션을 읽는다. 번역 대상 = 포함 섹션(bucket=include) · isExcluded false · 비공백 원문 —
+    그 실행에서 서비스가 번역 대상으로 본 블록과 같은 조건이다. 그때의 번역문(`values`)은 비교용 `reference`로 함께 남긴다."""
+    want = {(a, b) for a, b in plan["sections"]} if plan.get("sections") else None
+    label = plan.get("reference_label", "reference")
+    out = []
+    for gname, g in plan["groups"].items():
+        if not g.get("n5_state"):
+            raise ProbeError(f"{gname}: plan.groups에 n5_state 경로가 없다")
+        p = Path(g["n5_state"])
+        state = json.loads((p if p.is_absolute() else base / p).read_text(encoding="utf-8"))["state"]
+        image_of = {i["section_id"]: i["source_key"] for i in state["images"]}
+        blocks_of: dict[int, list[dict[str, Any]]] = {}
+        for b in state["blocks"]:
+            blocks_of.setdefault(b["sectionId"], []).append(b)
+        for s in sorted(state["sections"], key=lambda s: (s["source_image_id"], s["section_order"])):
+            image, sec = image_of.get(s["id"], f"{gname}-image-{s['source_image_id']}"), f"sec_{s['id']}"
+            if want is not None and (image, sec) not in want:
+                continue
+            raw = sorted(blocks_of.get(s["id"], []), key=lambda b: b["blockOrder"])
+            targets = [f"blk_{b['id']}" for b in raw if s["bucket"] == "include" and b["isExcluded"] is False and (b["sourceKo"] or "").strip()]
+            ref = {f"blk_{b['id']}": state["values"].get(str(b["id"])) for b in raw}
+            out.append({"image": image, "sec": sec, "group": g, "blocks": [_n5_block(b, sec) for b in raw], "targets": targets,
+                        "reference": {"label": label, "bucket": s["bucket"], "translations": {k: v for k, v in ref.items() if v and v.strip()}}})
     return out
 
 
@@ -379,14 +428,17 @@ def cmd_prepare(a) -> None:
     summary = []
     cands: dict[str | None, Candidates] = {}
     bundles: dict[str, tuple[dict[str, Any], Any]] = {}
-    for image, sec, g in plan_cases(a.input_root, _read(a.plan)):
+    plan = _read(a.plan)
+    n5 = any(g.get("n5_state") for g in plan["groups"].values())
+    for c in (n5_cases(plan, a.plan.resolve().parent) if n5 else plan_cases(a.input_root, plan)):
+        image, sec, g = c["image"], c["sec"], c["group"]
         case = f"{image}.{sec}"
         cls = g["regulatory_class"]
         if cls not in bundles:  # 운영 입력 검사를 그대로 통과해야 한다
             b = make_bundle(reg_rows, reg_info, cls)
             bundles[cls] = (b, check_bundle(b, target_country=TARGET_COUNTRY, types=load_type_map()))
         bundle, cb = bundles[cls]
-        blocks, tkeys = load_section(a.input_root, image, sec)
+        blocks, tkeys = c["blocks"], c["targets"]
         by_key = {b["block_key"]: b for b in blocks}
         targets = [(k, by_key[k]["source_ko"]) for k in tkeys]
         cat = g.get("category")
@@ -403,7 +455,7 @@ def cmd_prepare(a) -> None:
                "conflict_exclusions": len(exclusions), "instructions": len(ins), "regulation_matches": len(detected)}
         _write(a.out / "requests" / f"{case}.json",
                {"case": case, "image": image, **row, "request": req, "check_glossary": check_supply(cand, targets),
-                "conflict_exclusions_detail": exclusions, "regulation_detected": detected})
+                "conflict_exclusions_detail": exclusions, "regulation_detected": detected, "prior_translations": c["reference"]})
         summary.append(row)
         print(f"{case} [{row['regulatory_class']}] 대상 {row['targets']}/{row['blocks']} · 용어 {supply['status']} "
               f"강제 {row['enforced']} 참고 {row['reference']} 충돌 제외 {row['conflict_exclusions']} · "
@@ -522,8 +574,10 @@ def cmd_page(a) -> None:
         for i in req["instructions"]:
             ins_of.setdefault(i["block_key"], []).append(i)
         terms = req["glossary"]["terms"]
-        heads = "".join(f"<th>{e(r['variant'])} #{r['run']}{' (가짜 모델)' if r['fake_model'] else ''}"
-                        f"{'' if r.get('glossary_supplied', True) else ' — 용어집 없이 번역'}</th>" for r in rs)
+        prior = item.get("prior_translations")  # 보존된 실행의 번역문(비교용 — 조건이 다르다)
+        heads = (f"<th>{e(prior['label'])} (보존된 번역)</th>" if prior else "") + "".join(
+            f"<th>{e(r['variant'])} #{r['run']}{' (가짜 모델)' if r['fake_model'] else ''}"
+            f"{'' if r.get('glossary_supplied', True) else ' — 용어집 없이 번역'}</th>" for r in rs)
         parts.append(f"<h2>{e(case)} — {e(req['regulatory_class'])} · 용어집 분류 {e(str(item['category']))}</h2>"
                      f"<p class='meta'>용어 공급 {e(req['glossary']['status'])} {e(req['glossary']['reason'] or '')} · 강제 {item['enforced']} · 참고 {item['reference']} · "
                      f"표현 지시 {item['instructions']}</p><table><tr><th class='k'>블록</th><th>원문</th>{heads}</tr>")
@@ -559,6 +613,9 @@ def cmd_page(a) -> None:
                                 extra.append(f"<div class='note bad'>영어 규제 재대조 {e(x['external_id'])}: 「{e(x['problem_text'])}」</div>")
                 body = e(t) if t is not None else ("<span class='ctx'>—</span>" if k not in targets else "<span class='bad'>번역 없음</span>")
                 cells += f"<td>{body}{''.join(extra)}</td>"
+            if prior:
+                pt = prior["translations"].get(k)
+                cells = f"<td class='ref'>{e(pt) if pt else '<span class=ctx>—</span>'}</td>" + cells
             parts.append(f"<tr><td class='k{'' if k in targets else ' ctx'}'>{e(k)}</td><td{'' if k in targets else ' class=ctx'}>{e(src)}{''.join(notes)}</td>{cells}</tr>")
         parts.append("</table>")
     out = a.out / "review.html"
@@ -586,8 +643,8 @@ def main() -> None:
     ap.add_argument("--fake", action="store_true", help="가짜 모델(과금 없음 · 연결 확인용)")
     ap.add_argument("--no-glossary", action="store_true", help="용어 목록을 비우고 번역(용어집 반영 전후 비교용 · 표현 지시는 그대로)")
     a = ap.parse_args()
-    if a.cmd == "prepare" and not (a.input_root and a.plan and a.regulation):
-        ap.error("prepare에는 --input-root · --plan · --regulation이 필요하다")
+    if a.cmd == "prepare" and not (a.plan and a.regulation):
+        ap.error("prepare에는 --plan · --regulation이 필요하다(고정 입력본을 쓰면 --input-root도)")
     try:
         {"prepare": cmd_prepare, "translate": cmd_translate, "check": cmd_check, "page": cmd_page}[a.cmd](a)
     except ProbeError as e:

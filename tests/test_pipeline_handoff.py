@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
+from pipeline import glossary as gl
 from pipeline.handoff import analysis, downstream, examples as ex, judgment, translation
 from pipeline.handoff.bundle import BundleError, bundle_content_sha256, check_bundle
 from pipeline.handoff.canonical import CanonicalError, canonical_json, sha256_canonical
@@ -519,6 +520,59 @@ def test_translate_prompt_uses_supplied_glossary_as_is(generated, cfg):
     assert rep.outcome == "completed"
     assert seen == [[{"term_ko": "병풀추출물", "term_target": "Centella Asiatica Extract", "enforcement": "enforced"}]]
     assert rep.input_manifest["glossary"]["terms"][0]["glossary_id"] == "7"  # 공급 목록이 입력 지문에 들어간다
+
+
+class _GlossarySpy(ex.FakeTranslate):
+    """모델 입력의 `glossary`를 남기는 가짜 번역 호출자."""
+
+    def __init__(self):
+        super().__init__()
+        self.seen: list = []
+
+    def __call__(self, prompt, payload, image):
+        self.seen.append(json.loads(payload)["glossary"])
+        return super().__call__(prompt, payload, image)
+
+
+def test_selected_supply_reaches_prompt_without_excluded_phrase(generated, cfg):
+    """공통 선별 규칙(`pipeline.glossary.select`)의 결과를 공급 형식으로 넣으면 그 목록 · 순서 그대로 모델 입력에 실린다.
+    인증과 같은 구간이라 빠진 문구 후보는 모델 입력 · 입력 지문 어디에도 없고, 다른 참고 용어와 대상 밖 용어 제외는 그대로다
+    (계약 5.1.1, 합성 값). BE 공급 코드(`select_glossary`)를 부르지 않는다 — 선별 규칙과 번역 인계를 AI 쪽에서만 잇는다."""
+    _, _, work = generated
+    req = next(r for n, r, _ in ex.cases(Path(work).resolve() / "g5") if n == "translate.completed")
+    by_key = {b["block_key"]: b for b in req["blocks"]}
+    by_key["blk_001"]["source_ko"] = "무향 크림"
+    by_key["blk_004"]["source_ko"] = "산뜻한 마무리"
+    by_key["blk_003"]["source_ko"] = "병풀 함유"  # 번역 대상이 아닌 문맥 블록 — 여기에만 나오는 용어는 공급하지 않는다
+    entries = [gl.Entry("C-1", "무향", "Fragrance-Free", "enforced", "certification"),
+               gl.Entry("M-1", "무향", "unscented", "reference", "marketing"),
+               gl.Entry("M-2", "산뜻한", "fresh", "reference", "marketing"),
+               gl.Entry("I-1", "병풀", "Centella", "enforced", "ingredient")]
+    targets = [(t["block_key"], by_key[t["block_key"]]["source_ko"]) for t in req["targets"]]
+    assert "blk_003" not in dict(targets)
+    chosen = gl.select(targets, entries)
+    req["glossary"]["terms"] = [{"glossary_id": e.glossary_id, "term_ko": e.term_ko, "term_target": e.term_target,
+                                 "enforcement": e.enforcement} for e in chosen]
+    spy = _GlossarySpy()
+    rep = translation.run_translate(req, cfg, llm=spy)
+    assert rep.outcome == "completed"
+    assert spy.seen == [[{"term_ko": "무향", "term_target": "Fragrance-Free", "enforcement": "enforced"},
+                         {"term_ko": "산뜻한", "term_target": "fresh", "enforcement": "reference"}]]
+    assert [t["glossary_id"] for t in rep.input_manifest["glossary"]["terms"]] == ["C-1", "M-2"]
+
+
+@pytest.mark.parametrize("target", ["cream; creme", "AHA/BHA"])
+def test_translate_prompt_keeps_alternative_separators_in_term_target(generated, cfg, target):
+    """`term_target`의 '; '(대안) · '/'(표현 일부)는 적재 때 나누지 않고, 번역 인계도 나누지 않는다 — 모델 입력에 받은 문자열 그대로
+    실린다. 현재 동작의 기록이며 대안 해석 규칙은 미정이다(`open-questions.md` #77). 번역 후 검사는 이런 강제 용어를 unverifiable로 남긴다."""
+    _, _, work = generated
+    req = next(r for n, r, _ in ex.cases(Path(work).resolve() / f"g6-{target[:3]}") if n == "translate.completed")
+    req["glossary"]["terms"] = [{"glossary_id": "1", "term_ko": "크림", "term_target": target, "enforcement": "enforced"}]
+    spy = _GlossarySpy()
+    rep = translation.run_translate(req, cfg, llm=spy)
+    assert rep.outcome == "completed"
+    assert spy.seen == [[{"term_ko": "크림", "term_target": target, "enforcement": "enforced"}]]
+    assert rep.input_manifest["glossary"]["terms"][0]["term_target"] == target
 
 
 @pytest.mark.parametrize("stage", ["translate", "text_check"])

@@ -47,6 +47,7 @@ import html
 import json
 import re
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -423,8 +424,13 @@ class Recorder:
         self.inner, self.calls = inner, []
 
     def __call__(self, prompt, payload, image):
-        self.calls.append({"prompt": prompt, "payload": json.loads(payload)})
-        return self.inner(prompt, payload, image)
+        call = {"prompt": prompt, "payload": json.loads(payload), "elapsed_s": None}
+        self.calls.append(call)
+        t0 = time.monotonic()
+        try:
+            return self.inner(prompt, payload, image)
+        finally:
+            call["elapsed_s"] = round(time.monotonic() - t0, 2)
 
 
 def cmd_translate(a) -> None:
@@ -444,7 +450,7 @@ def cmd_translate(a) -> None:
             call = llm.calls[0] if llm.calls else None
             _write(a.out / "runs" / f"{a.variant}__{item['case']}__{n}.json",
                    {"variant": a.variant, "case": item["case"], "run": n, "fake_model": a.fake, "glossary_supplied": not a.no_glossary,
-                    "prompt_path": cfg["translate"]["prompt_path"],
+                    "prompt_path": cfg["translate"]["prompt_path"], "elapsed_s": call["elapsed_s"] if call else None,
                     "prompt_sha256": hashlib.sha256(call["prompt"].encode("utf-8")).hexdigest() if call else None,
                     "model_payload": call["payload"] if call else None, "report": rep})
             if call:

@@ -1,0 +1,12 @@
+{
+  "reference_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.worktrees\\gs03-supplement-preparation\\docs\\ai-baseline\\references\\gs-v1\\gs02-gs03-v1-20261124\\reference_units.jsonl",
+  "reference_sha256": "25489c39ba5c763465f7759110b65502ff7a02e334ef2db7d9fdb34c83574e4c",
+  "generated_manifest_reference_binding": "실행 manifest의 reference_freeze가 비어 있으므로 실행기록을 고치지 않고 평가 계층에서 PM 승인 동결본을 별도 연결",
+  "model_identity": "Codex 최초 평가; 현재 세션 모델명/추론설정 메타데이터 미확인",
+  "protocol": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.worktrees\\gs03-supplement-preparation\\docs\\ai-baseline\\protocols\\v1",
+  "baseline_modified": false,
+  "raw_artifacts_modified": false,
+  "visual_method": "원본·미리보기·최종본을 1400px 단위 비교 타일로 전수 확인하고 판독 경계는1000px 폭 원해상도 확대 확인",
+  "checkpoint_pixel_equality": "17개 원본의 section_order 순 preview 연결과 final을 픽셀 단위 비교하여 모두 일치. H02/H03 관찰과 결과는 각각 기록.",
+  "scope_note": "machine_snapshot은 이 복제 회차의 JOB06 재시도 후 N5 진입 시점. 최초 실패 회차의 무재시도 출력과 동일시하지 않음."
+}

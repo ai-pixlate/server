@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "artifact_hashes_verified": 72,
+  "image_records": 36,
+  "critical_fact_records": 156,
+  "frozen_GS03_units": 137,
+  "no_original_mutation_by_scoring": true,
+  "grade_rule": "critical>0:C / major>0:B / else:A; no_output 별도",
+  "H04_rule": "passed/measured; not_applicable 제외, 평가 가능률 별도",
+  "duplicate_rule": "두 체크포인트별 결과를 보존하되 root 결함/비용을 두 번 더하지 않음",
+  "ledger_recomputed": true,
+  "n5_15_warnings_acknowledged": true
+}

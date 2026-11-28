@@ -1,0 +1,37 @@
+{
+  "source_run": "gs03-supplement-20261127-baseline-reuse-r5",
+  "original_evidence": "../gs03-supplement-20261127-baseline-reuse-r5/evidence/GS-03.json",
+  "GS-03-IMG-016": {
+    "record_kind": "quality_defect",
+    "defect_type": "translation_missing",
+    "source_ocr": "HOW\nTOSF",
+    "section_id": 27,
+    "block_id": 231,
+    "failed_tasks": [
+      166,
+      233
+    ],
+    "model_reason": "TOSF 판독 불가로 모델이 명시 실패",
+    "root_cause": "OCR 오류 여부를 포함한 최초 원인 단계는 시각 검수 전 미확정",
+    "severity": "품질 채점 시 판정; 미확정",
+    "planned_disposition": "번역 실패에 따른 실험상 수동 제외",
+    "n3_intervention": "selection_changed",
+    "normal_policy_exclusion": false,
+    "generation_success": false,
+    "H02_H03": "미생성 상태 별도 기록, A/B/C 강제 배정 금지",
+    "H04": "동결 핵심 사실별 미생성/평가 불가 사유 기록, 나머지 결과와 분리"
+  },
+  "GS-03-IMG-002": {
+    "record_kind": "execution_failure",
+    "section_id": 5,
+    "failed_tasks": [
+      202,
+      234
+    ],
+    "error": "504 DEADLINE_EXCEEDED",
+    "translation_timeout_s": 60,
+    "planned_disposition": "포함 유지, 기존 자동 재시도·실패 정책 유지"
+  },
+  "review_status": "Codex 최초 기록; PM 미검수",
+  "formal_baseline_changed": false
+}

@@ -1,0 +1,37 @@
+﻿metric_id,source_key,checkpoint,status,grade,critical,major,minor,root_defect_ids,evidence,pm_review_status
+H02,GS-03-IMG-001,machine_snapshot,measured,B,0,1,0,"[""GS03-001-layout""]","[""visual/001-00000.jpg""]",pending
+H03,GS-03-IMG-001,service_final,measured,B,0,1,0,"[""GS03-001-layout""]","[""visual/001-00000.jpg""]",pending
+H02,GS-03-IMG-002,machine_snapshot,measured,C,1,1,0,"[""GS03-002-layout"", ""GS03-002-award-badges""]","[""visual/002-00000.jpg"", ""visual/002-01400.jpg"", ""visual/002-02800.jpg"", ""visual/002-04200.jpg"", ""visual/002-05600.jpg"", ""visual/002-07000.jpg"", ""visual/002-08400.jpg"", ""visual/002-09800.jpg"", ""visual/002-11200.jpg"", ""visual/002-12600.jpg""]",pending
+H03,GS-03-IMG-002,service_final,measured,C,1,1,0,"[""GS03-002-layout"", ""GS03-002-award-badges""]","[""visual/002-00000.jpg"", ""visual/002-01400.jpg"", ""visual/002-02800.jpg"", ""visual/002-04200.jpg"", ""visual/002-05600.jpg"", ""visual/002-07000.jpg"", ""visual/002-08400.jpg"", ""visual/002-09800.jpg"", ""visual/002-11200.jpg"", ""visual/002-12600.jpg""]",pending
+H02,GS-03-IMG-003,machine_snapshot,measured,A,0,0,0,[],"[""visual/003-00000.jpg""]",pending
+H03,GS-03-IMG-003,service_final,measured,A,0,0,0,[],"[""visual/003-00000.jpg""]",pending
+H02,GS-03-IMG-004,machine_snapshot,measured,B,0,1,0,"[""GS03-004-axis""]","[""visual/004-00000.jpg"", ""visual/004-01400.jpg""]",pending
+H03,GS-03-IMG-004,service_final,measured,B,0,1,0,"[""GS03-004-axis""]","[""visual/004-00000.jpg"", ""visual/004-01400.jpg""]",pending
+H02,GS-03-IMG-005,machine_snapshot,measured,C,1,1,0,"[""GS03-005-layout"", ""GS03-005-decorative-three""]","[""visual/005-00000.jpg"", ""visual/005-01400.jpg""]",pending
+H03,GS-03-IMG-005,service_final,measured,C,1,1,0,"[""GS03-005-layout"", ""GS03-005-decorative-three""]","[""visual/005-00000.jpg"", ""visual/005-01400.jpg""]",pending
+H02,GS-03-IMG-006,machine_snapshot,measured,C,1,1,0,"[""GS03-006-layout"", ""GS03-006-ingredient-name""]","[""visual/006-00000.jpg""]",pending
+H03,GS-03-IMG-006,service_final,measured,C,1,1,0,"[""GS03-006-layout"", ""GS03-006-ingredient-name""]","[""visual/006-00000.jpg""]",pending
+H02,GS-03-IMG-007,machine_snapshot,measured,A,0,0,1,"[""GS03-007-capsule-dash""]","[""visual/007-00000.jpg""]",pending
+H03,GS-03-IMG-007,service_final,measured,A,0,0,1,"[""GS03-007-capsule-dash""]","[""visual/007-00000.jpg""]",pending
+H02,GS-03-IMG-008,machine_snapshot,measured,C,1,0,0,"[""GS03-008-layout""]","[""visual/008-00000.jpg"", ""visual/008-01400.jpg""]",pending
+H03,GS-03-IMG-008,service_final,measured,C,1,0,0,"[""GS03-008-layout""]","[""visual/008-00000.jpg"", ""visual/008-01400.jpg""]",pending
+H02,GS-03-IMG-009,machine_snapshot,measured,B,0,1,0,"[""GS03-009-axis""]","[""visual/009-00000.jpg""]",pending
+H03,GS-03-IMG-009,service_final,measured,B,0,1,0,"[""GS03-009-axis""]","[""visual/009-00000.jpg""]",pending
+H02,GS-03-IMG-010,machine_snapshot,measured,C,1,0,0,"[""GS03-010-layout""]","[""visual/010-00000.jpg"", ""visual/010-01400.jpg"", ""visual/010-02800.jpg"", ""visual/010-04200.jpg""]",pending
+H03,GS-03-IMG-010,service_final,measured,C,1,0,0,"[""GS03-010-layout""]","[""visual/010-00000.jpg"", ""visual/010-01400.jpg"", ""visual/010-02800.jpg"", ""visual/010-04200.jpg""]",pending
+H02,GS-03-IMG-011,machine_snapshot,measured,C,1,1,0,"[""GS03-011-layout"", ""GS03-011-hypoallergenic""]","[""visual/011-00000.jpg"", ""visual/011-01400.jpg""]",pending
+H03,GS-03-IMG-011,service_final,measured,C,1,1,0,"[""GS03-011-layout"", ""GS03-011-hypoallergenic""]","[""visual/011-00000.jpg"", ""visual/011-01400.jpg""]",pending
+H02,GS-03-IMG-012,machine_snapshot,measured,B,0,1,1,"[""GS03-012-layout"", ""GS03-012-hypoallergenic""]","[""visual/012-00000.jpg""]",pending
+H03,GS-03-IMG-012,service_final,measured,B,0,1,1,"[""GS03-012-layout"", ""GS03-012-hypoallergenic""]","[""visual/012-00000.jpg""]",pending
+H02,GS-03-IMG-013,machine_snapshot,measured,B,0,1,0,"[""GS03-013-layout""]","[""visual/013-00000.jpg"", ""visual/013-01400.jpg""]",pending
+H03,GS-03-IMG-013,service_final,measured,B,0,1,0,"[""GS03-013-layout""]","[""visual/013-00000.jpg"", ""visual/013-01400.jpg""]",pending
+H02,GS-03-IMG-014,machine_snapshot,measured,B,0,3,0,"[""GS03-014-layout"", ""GS03-014-test-documents"", ""GS03-014-hypoallergenic""]","[""visual/014-00000.jpg"", ""visual/014-01400.jpg"", ""visual/014-02800.jpg""]",pending
+H03,GS-03-IMG-014,service_final,measured,B,0,3,0,"[""GS03-014-layout"", ""GS03-014-test-documents"", ""GS03-014-hypoallergenic""]","[""visual/014-00000.jpg"", ""visual/014-01400.jpg"", ""visual/014-02800.jpg""]",pending
+H02,GS-03-IMG-015,machine_snapshot,measured,B,0,1,0,"[""GS03-015-layout""]","[""visual/015-00000.jpg""]",pending
+H03,GS-03-IMG-015,service_final,measured,B,0,1,0,"[""GS03-015-layout""]","[""visual/015-00000.jpg""]",pending
+H02,GS-03-IMG-016,machine_snapshot,no_output,,,,,[],"[""visual/016-00000.jpg""]",pending
+H03,GS-03-IMG-016,service_final,no_output,,,,,[],"[""visual/016-00000.jpg""]",pending
+H02,GS-03-IMG-017,machine_snapshot,measured,A,0,0,0,[],"[""visual/017-00000.jpg""]",pending
+H03,GS-03-IMG-017,service_final,measured,A,0,0,0,[],"[""visual/017-00000.jpg""]",pending
+H02,GS-03-IMG-018,machine_snapshot,measured,C,1,1,0,"[""GS03-018-layout"", ""GS03-018-hypoallergenic""]","[""visual/018-00000.jpg"", ""visual/018-01400.jpg"", ""visual/018-02800.jpg"", ""visual/018-04200.jpg"", ""visual/018-05600.jpg"", ""visual/018-07000.jpg"", ""visual/018-08400.jpg"", ""visual/018-09800.jpg""]",pending
+H03,GS-03-IMG-018,service_final,measured,C,1,1,0,"[""GS03-018-layout"", ""GS03-018-hypoallergenic""]","[""visual/018-00000.jpg"", ""visual/018-01400.jpg"", ""visual/018-02800.jpg"", ""visual/018-04200.jpg"", ""visual/018-05600.jpg"", ""visual/018-07000.jpg"", ""visual/018-08400.jpg"", ""visual/018-09800.jpg""]",pending

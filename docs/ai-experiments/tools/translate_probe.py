@@ -31,6 +31,8 @@
     python docs/ai-experiments/tools/translate_probe.py check --out <dir>
     # 4) 검수 화면(변형별 번역문 나란히)
     python docs/ai-experiments/tools/translate_probe.py page --out <dir>
+    # 5) 확인 화면 — 1차 검수 결과(JSON)의 결함 후보마다 번호를 붙여 보여 준다. 사용자는 번호로 답한다
+    python docs/ai-experiments/tools/translate_probe.py confirm --out <dir> --review <dir>/review-01.json
 
 plan.json — 상품 그룹별 규제 분류 · 용어집 분류와 대상 섹션. `category`는 용어집 `internal_category` 값 그대로(없으면 common만 조회).
 `sections`를 빼면 그 그룹의 고정 입력본 섹션 전체다.
@@ -623,11 +625,154 @@ def cmd_page(a) -> None:
     print(f"검수 화면 {out} (섹션 {len(runs)})")
 
 
+CONFIRM_CSS = """
+body{font:14px/1.55 system-ui,'Malgun Gothic',sans-serif;margin:20px auto;max-width:1080px;padding:0 16px;color:#1c1c1c;background:#fff}
+h1{font-size:20px;margin:0 0 6px} h2{font-size:16px;margin:30px 0 8px;border-bottom:2px solid #1c1c1c;padding-bottom:4px}
+.how{background:#f4f6fa;border:1px solid #cfd6e4;border-radius:8px;padding:10px 14px;margin:12px 0}
+.card{border:1px solid #cfcfcf;border-radius:8px;margin:12px 0;padding:10px 14px}
+.id{display:inline-block;min-width:34px;font-weight:700;font-size:16px}
+.sev{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;margin-right:6px;border:1px solid}
+.critical{color:#8f1d16;border-color:#8f1d16;background:#fdecea} .major{color:#8a4b00;border-color:#8a4b00;background:#fff4e0}
+.minor{color:#3b5b00;border-color:#6b8f1f;background:#f2f8e4} .ask{color:#22407a;border-color:#22407a;background:#e9eef9}
+.spot{color:#555;border-color:#999;background:#f3f3f3}
+.loc{color:#666;font-size:12px} .src{background:#fafafa;border-left:3px solid #999;padding:6px 10px;margin:8px 0;white-space:pre-wrap}
+table{border-collapse:collapse;width:100%;margin:6px 0} td{border:1px solid #dcdcdc;padding:5px 8px;vertical-align:top;white-space:pre-wrap;word-break:break-word}
+table.cmp{table-layout:fixed} table.cmp th{border:1px solid #dcdcdc;background:#f2f2f2;padding:5px 8px;text-align:left;font-size:13px}
+table.cmp td{padding:6px;white-space:normal} table.sum th,table.sum td{border:1px solid #dcdcdc;padding:5px 8px;text-align:left;white-space:normal}
+.run{border:1px solid #e2e2e2;border-radius:6px;padding:6px 8px;margin:0 0 6px;white-space:pre-wrap;word-break:break-word}
+.run.hit{background:#fff6f5;border-color:#e3a8a3} .rnd{font-size:11px;color:#777;margin-bottom:2px}
+.flag{margin-top:5px;font-size:12px;font-weight:600;color:#8f1d16;white-space:normal} mark{background:#ffe27a;padding:0 1px}
+.tally{font-weight:400;font-size:12px;color:#666;margin-left:4px} .tally.bad{color:#8f1d16;font-weight:600}
+details{margin-top:4px} summary{cursor:pointer;color:#555;font-size:12px} .other{margin:8px 0 0;font-size:13px}
+.why{margin:6px 0 2px} .basis{color:#555;font-size:13px}
+"""
+TYPE_KO = {"translation_meaning_error": "의미 오류", "translation_fact_error": "사실 추가 · 변경", "translation_missing": "번역 없음",
+           "decision_wrong": "규제 표현 처리", "content_extra_or_duplicate": "원문 밖 내용 추가", "translation_naturalness": "자연스러움"}
+
+
+def cmd_confirm(a) -> None:
+    """1차 검수 결과(--review JSON)를 사용자 확인용 화면으로 만든다. 항목마다 번호를 붙여 채팅으로 번호만 답할 수 있게 한다.
+    review 형식: {title, scope, labels{variant: 표시 이름}, columns[옆으로 나란히 놓을 variant — 없으면 labels 전부],
+    findings[{id, case, block, type, severity, summary, basis, affected{"variant#run": 표시한 이유}, highlight[문제 구간 문자열]}],
+    questions[{id, case, block, summary, basis, affected?}], spot_check[{id, case, block}]} — 번역문은 runs/에서 가져온다.
+    columns에 없는 variant와 보존된 번역은 항목마다 「그 밖의 실행 보기」에 접어 둔다."""
+    review = _read(a.review)
+    labels = review.get("labels", {})
+    e = html.escape
+    cache: dict[str, tuple[dict[str, Any], dict[str, dict[str, str]]]] = {}
+
+    def load(case: str):
+        if case not in cache:
+            item = _read(a.out / "requests" / f"{case}.json")
+            runs = {}
+            for p in sorted((a.out / "runs").glob(f"*__{case}__*.json")):
+                r = _read(p)
+                runs[f"{r['variant']}#{r['run']}"] = {b["block_key"]: (b["trans_1"], b["error"]) for b in (r["report"].get("payload") or {}).get("blocks") or []}
+            cache[case] = (item, runs)
+        return cache[case]
+
+    columns = review.get("columns") or list(labels)  # 나란히 놓을 variant(모델 · 조건). 나머지는 접어 둔다
+
+    def marks_of(x: dict[str, Any]) -> dict[str, str]:
+        """affected: ["variant#run", …] 또는 {"variant#run": "표시한 이유"} → {실행: 이유}."""
+        a_ = x.get("affected") or {}
+        return dict(a_) if isinstance(a_, dict) else {k: "" for k in a_}
+
+    def shown(text: str | None, err: str | None, spans: list[str]) -> str:
+        if not text:
+            return f"<i>번역 없음 — {e(err or '')}</i>"
+        out = e(text)
+        for s in spans:  # 문제로 본 구간 강조(표시된 번역에만)
+            out = out.replace(e(s), f"<mark>{e(s)}</mark>")
+        return out
+
+    def variant_cell(v: str, runs: dict[str, dict[str, tuple]], block: str, marks: dict[str, str], spans: list[str]) -> tuple[str, int, int]:
+        """한 variant의 실행들을 같은 번역끼리 묶어 보여 준다. 반환: (HTML, 표시된 실행 수, 전체 실행 수)."""
+        keys = sorted(k for k in runs if k.split("#")[0] == v)
+        groups: dict[tuple, list[str]] = {}
+        for k in keys:
+            groups.setdefault((runs[k].get(block, (None, "이 실행에 없음")), marks.get(k)), []).append(k)
+        cell = ""
+        for ((text, err), why), ks in groups.items():
+            hit = why is not None
+            rounds = " · ".join(k.split("#")[1] for k in ks) + "회차"
+            reason = f"<div class='flag'>⚑ {e(why) if why else '1차 검수에서 문제로 본 번역'}</div>" if hit else ""
+            cell += f"<div class='run{' hit' if hit else ''}'><div class='rnd'>{rounds}</div>{shown(text, err, spans if hit else [])}{reason}</div>"
+        return cell or "<div class='run'><i>실행 없음</i></div>", sum(k in marks for k in keys), len(keys)
+
+    def body(x: dict[str, Any]) -> str:
+        case, block = x["case"], x["block"]
+        item, runs = load(case)
+        src = next(b["source_ko"] for b in item["request"]["blocks"] if b["block_key"] == block)
+        marks, spans = marks_of(x), x.get("highlight") or []
+        heads, cells = "", ""
+        for v in columns:
+            cell, n_hit, n_all = variant_cell(v, runs, block, marks, spans)
+            tally = f"<span class='tally{' bad' if n_hit else ''}'>{'문제 ' + str(n_hit) + '/' + str(n_all) + '회' if marks else str(n_all) + '회 실행'}</span>"
+            heads += f"<th>{e(labels.get(v, v))} {tally}</th>"
+            cells += f"<td>{cell}</td>"
+        html_ = f"<div class='loc'>{e(case)} · {e(block)}</div><div class='src'>{e(src)}</div><table class='cmp'><tr>{heads}</tr><tr>{cells}</tr></table>"
+        rest = [v for v in sorted({k.split('#')[0] for k in runs}) if v not in columns]
+        extra = ""
+        prior = item.get("prior_translations") or {}
+        if prior.get("translations", {}).get(block):
+            extra += f"<div class='other'><b>{e(prior['label'])} (보존된 번역)</b><div class='run'>{e(prior['translations'][block])}</div></div>"
+        for v in rest:
+            cell, n_hit, n_all = variant_cell(v, runs, block, marks, spans)
+            extra += f"<div class='other'><b>{e(labels.get(v, v))}</b>{' — 문제 ' + str(n_hit) + '/' + str(n_all) + '회' if n_hit else ''}{cell}</div>"
+        if extra:
+            html_ += f"<details><summary>그 밖의 실행 보기</summary>{extra}</details>"
+        return html_
+
+    parts = [f"<!doctype html><meta charset='utf-8'><title>{e(review['title'])}</title><style>{CONFIRM_CSS}</style>",
+             f"<h1>{e(review['title'])}</h1><div class='basis'>{e(review.get('scope', ''))}</div>",
+             "<div class='how'><b>답하는 법</b> — 번호만 채팅으로 보내 주세요. 예: 「1 동의 · 4 결함 아님 · 7 심각도 minor · Q2 결함 맞음 · S3 문제 있음」. "
+             "말하지 않은 번호는 판단 보류로 둡니다. 모델(조건)을 옆으로 나란히 놓았고, ⚑ 표시가 1차 검수에서 문제로 본 번역입니다 — "
+             "표시 아래에 이유를 적고 문제 구간은 노란색으로 칠했습니다. 이 화면의 판정은 에이전트 1차 검수이며 확정이 아닙니다.</div>"]
+    order = {"critical": 0, "major": 1, "minor": 2}
+    findings = sorted(review.get("findings", []), key=lambda f: (order.get(f["severity"], 9), f["id"]))
+    # 모델별 요약 — 결함 후보가 한 번이라도 나온 항목 수와 표시된 실행 수
+    rows = ""
+    for sev in ("critical", "major", "minor"):
+        fs = [f for f in findings if f["severity"] == sev]
+        tds = ""
+        for v in columns:
+            hit_items = sum(any(k.split("#")[0] == v for k in marks_of(f)) for f in fs)
+            hit_runs = sum(k.split("#")[0] == v for f in fs for k in marks_of(f))
+            tds += f"<td>{hit_items}건 <span class='loc'>(표시된 번역 {hit_runs}개)</span></td>"
+        rows += f"<tr><td><span class='sev {sev}'>{sev}</span> 후보 {len(fs)}건 중</td>{tds}</tr>"
+    parts.append("<h2>모델별 요약</h2><table class='sum'><tr><th></th>" + "".join(f"<th>{e(labels.get(v, v))}</th>" for v in columns) + f"</tr>{rows}</table>"
+                 "<div class='basis'>실행 횟수가 모델마다 다를 수 있습니다. 각 항목의 「문제 n/m회」를 함께 보세요.</div>")
+    for sev, title in (("critical", "결함 후보 — critical"), ("major", "결함 후보 — major"), ("minor", "결함 후보 — minor")):
+        fs = [f for f in findings if f["severity"] == sev]
+        if fs:
+            parts.append(f"<h2>{title} ({len(fs)}건)</h2>")
+        for f in fs:
+            parts.append(f"<div class='card'><span class='id'>{e(str(f['id']))}</span><span class='sev {sev}'>{sev}</span>"
+                         f"<b>{e(TYPE_KO.get(f['type'], f['type']))}</b><div class='why'>{e(f['summary'])}</div>"
+                         f"<div class='basis'>근거: {e(f.get('basis', '—'))}</div>{body(f)}</div>")
+    if review.get("questions"):
+        parts.append(f"<h2>결함인지 판단이 필요한 것 ({len(review['questions'])}건)</h2>")
+        for q in review["questions"]:
+            parts.append(f"<div class='card'><span class='id'>{e(str(q['id']))}</span><span class='sev ask'>판단 필요</span>"
+                         f"<div class='why'>{e(q['summary'])}</div><div class='basis'>근거: {e(q.get('basis', '—'))}</div>"
+                         f"{body(q)}</div>")
+    if review.get("spot_check"):
+        parts.append(f"<h2>이상 없다고 본 블록 중 무작위 표본 ({len(review['spot_check'])}건)</h2>"
+                     "<div class='basis'>1차 검수가 놓친 것이 있는지 확인하는 용도입니다. 문제가 보이면 번호를 알려 주세요.</div>")
+        for s in review["spot_check"]:
+            parts.append(f"<div class='card'><span class='id'>{e(str(s['id']))}</span><span class='sev spot'>표본</span>{body(s)}</div>")
+    out = a.out / (a.review.stem + ".html")
+    out.write_text("\n".join(parts), encoding="utf-8")
+    print(f"확인 화면 {out} — 결함 후보 {len(findings)} · 판단 필요 {len(review.get('questions', []))} · 표본 {len(review.get('spot_check', []))}")
+
+
 def main() -> None:
     for s in (sys.stdout, sys.stderr):
         s.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description="⑧ 번역 실측 도구")
-    ap.add_argument("cmd", choices=["prepare", "translate", "check", "page"])
+    ap.add_argument("cmd", choices=["prepare", "translate", "check", "page", "confirm"])
+    ap.add_argument("--review", type=Path, help="confirm: 1차 검수 결과 JSON")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--input-root", type=Path, help="고정 입력본 downstream-input-v1 폴더")
     ap.add_argument("--plan", type=Path, help="그룹별 분류와 대상 섹션 JSON")
@@ -646,7 +791,9 @@ def main() -> None:
     if a.cmd == "prepare" and not (a.plan and a.regulation):
         ap.error("prepare에는 --plan · --regulation이 필요하다(고정 입력본을 쓰면 --input-root도)")
     try:
-        {"prepare": cmd_prepare, "translate": cmd_translate, "check": cmd_check, "page": cmd_page}[a.cmd](a)
+        if a.cmd == "confirm" and not a.review:
+            ap.error("confirm에는 --review가 필요하다")
+        {"prepare": cmd_prepare, "translate": cmd_translate, "check": cmd_check, "page": cmd_page, "confirm": cmd_confirm}[a.cmd](a)
     except ProbeError as e:
         sys.exit(f"오류: {e}")
 

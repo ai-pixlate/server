@@ -1093,9 +1093,14 @@ components:
             cancelled: { type: integer, minimum: 0 }
     AbortResponse:
       type: object
+      description: >
+        [PRD v3.6.4 · 합의(FE 11-26) · 구현 완료·서버 배포 대기] JOB-07 응답 = `returnTo` + 복귀한 뒤의 `job`(JOB-03과 같은 Job 전체) + 기존 `jobId`.
+        배포 전 서버는 `{returnTo, jobId}`만 낸다(`job` 없음) — 그동안 FE는 `returnTo`만 쓰고 작업을 다시 조회한다.
+      required: [returnTo, job, jobId]
       properties:
         returnTo: { type: string, enum: [N1, N3] }
         job: { $ref: '#/components/schemas/Job' }
+        jobId: { type: integer, format: int64, description: '작업 ID — 기존 응답 필드(하위 호환으로 유지, `job.id`와 같은 값)' }
 
     # ===== Source Image =====
     SourceImage:
@@ -2602,13 +2607,23 @@ paths:
       operationId: jobAbort
       x-screen: 'S0·N2·N4'
       x-source: API-JOB-07
-      description: 'N2·N4 처리 중만(아니면 409 INVALID_STATE). 진행 task는 cancelled. N2→draft/N1 · N4→review/N3. 🟢9월.'
+      description: >
+        N2·N4의 처리 중(`processing`)·오류(`failed`)에서만 받는다 — 그 밖(다른 단계·상태, 취소된 작업)은 409 INVALID_STATE(사유 값 없음).
+        진행 task는 cancelled. N2→draft/N1 · N4→review/N3. N1 입력값과 (N4→N3) 섹션 버킷 선택은 유지한다(콘텐츠 삭제는 JOB-04 취소). 🟢9월.
+        [PRD v3.6.4 · 합의(FE 11-26) · 구현 완료·서버 배포 대기] 받는 상태를 「N2·N4 처리 중만」에서 「N2·N4의 처리 중·오류」로 정정 —
+        오류 화면의 [중단]이 `failed`에서 눌린다. 응답은 `AbortResponse`(`returnTo` · `job` · `jobId`).
+        서버는 (단계, 상태) 허용 목록으로 판정한다 — 예상 밖 상태값도 409. 배포 전 서버는 N2·N4이면서 취소되지 않은 작업을 받고(실제로는 처리 중·오류) 응답이 `{returnTo, jobId}`다.
+        N6 [중단](→ N5)은 별도 계약(미확정)이라 여기에 넣지 않았다.
       responses:
         '200':
           description: '복귀됨'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AbortResponse' }
+              examples:
+                abortN4:
+                  summary: '(가상 값) N4 오류에서 [중단] → N3 — job은 JOB-03과 같은 Job 전체(일부 필드만 표시)'
+                  value: { returnTo: N3, job: { id: 42, status: review, currentStep: N3, userFacingStatus: section_review }, jobId: 42 }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
   /jobs/{jobId}/resume:

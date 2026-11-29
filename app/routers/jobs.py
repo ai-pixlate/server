@@ -453,10 +453,16 @@ def resume_job(job_id: int, db: Session = Depends(get_db), seller_id: int = Depe
     }
 
 
+# JOB-07 이 받는 (단계, 상태) — N2·N4 의 처리 중·오류만(계약 abortJob, FE 11-26 합의). 그 밖(다른 단계·상태 · 취소된 작업 ·
+# 예상 밖 상태값)은 409 INVALID_STATE(사유 값 없음). 허용 목록으로 판정해 새 상태값이 생겨도 기본은 거절이다.
+_ABORT_ACCEPTS = frozenset({("N2", "processing"), ("N2", "failed"), ("N4", "processing"), ("N4", "failed")})
+
+
 @router.post("/jobs/{job_id}/abort", summary="API-JOB-07 처리 중단·복귀 (DB)")
 def abort_job(job_id: int, db: Session = Depends(get_db), seller_id: int = Depends(get_current_seller)):
     """오류·처리 중 화면의 [중단](D9-3): N2 → N1, N4 → N3. 입력·버킷 선택은 유지한다(콘텐츠 삭제는 전체 취소 JOB-04).
-    진행 중 실행은 대표 행 기준으로 원자적으로 중단하고, 이후 늦은 결과·재시도·후속 생성·화면 전이를 막는다."""
+    진행 중 실행은 대표 행 기준으로 원자적으로 중단하고, 이후 늦은 결과·재시도·후속 생성·화면 전이를 막는다.
+    응답 = `returnTo` + 복귀한 뒤의 `job`(JOB-03 과 같은 Job 전체) + 기존 `jobId`(하위 호환)."""
     from app import execution
     from app.flows.analysis import abort_analysis
     from app.flows.common import set_job_state
@@ -465,9 +471,10 @@ def abort_job(job_id: int, db: Session = Depends(get_db), seller_id: int = Depen
         raise HTTPException(status_code=404, detail="job not found")
     job = execution.lock_job(db, job_id)
     step = job["current_step"]
-    if job["status"] == "cancelled" or step not in ("N2", "N4"):
+    if (step, job["status"]) not in _ABORT_ACCEPTS:
         db.rollback()
-        raise HTTPException(status_code=409, detail={"code": "INVALID_STATE", "message": f"중단할 수 없는 단계({step})"})
+        raise HTTPException(status_code=409, detail={"code": "INVALID_STATE",
+                                                     "message": f"중단할 수 없는 상태({step}/{job['status']})"})
     if step == "N2":
         abort_analysis(db, job_id)
         return_to, status, ufs = "N1", "draft", "draft"
@@ -484,4 +491,5 @@ def abort_job(job_id: int, db: Session = Depends(get_db), seller_id: int = Depen
     )
     set_job_state(db, job_id, status=status, step=return_to, ufs=ufs)
     db.commit()
-    return {"returnTo": return_to, "jobId": job_id}
+    # 커밋 뒤 조회 — JOB-03 재조회와 같은 값(같은 함수)
+    return {"returnTo": return_to, "job": job_payload(db, job_id, seller_id), "jobId": job_id}

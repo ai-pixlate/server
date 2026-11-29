@@ -819,11 +819,15 @@ def adopt(handoff_id: int, lease: Lease) -> AdoptOutcome | None:
             if timed_out(att):  # 인수 뒤 채택 전에 시간 초과로 닫혔다(세대 +1) — 다시 인수하지 못하게 거절로 끝낸다
                 _reject_handoff(db, h, TIMED_OUT_REJECT)
                 db.commit()
-            elif not att["is_current"] or run["status"] != "running" or run["cancelled_at"] is not None or job["status"] == "cancelled":
+            elif (not att["is_current"] or run["status"] != "running" or run["cancelled_at"] is not None or job["status"] == "cancelled"
+                  or att["status"] == "cancelled"):
+                # 시도 자체가 cancelled 면 어떤 권한으로도 채택될 수 없다(트리거: cancelled 불변) — 열린 인계를 기존 취소 사유로 닫는다.
+                # N6 → N5 복귀가 하류 실행을 다시 running 으로 열면(0018) 확정이 취소한 · 복귀가 다시 만들지 않은 시도(제외 섹션)가
+                # 「취소 · 현재」로 남아 위 조건에 걸리지 않으므로 따로 본다. 시도 상태 · 결과 · 후속은 건드리지 않는다(인계 · 산출물만)
                 _reject_handoff(db, h, "superseded" if not att["is_current"] else "cancelled")
                 db.commit()
             else:
-                db.rollback()
+                db.rollback()  # 권한만 바뀐 정상 시도(running · 현재) — 새 권한 소유자가 처리하도록 인계를 그대로 둔다
             return None
         if h["producer_grant_id"] is not None:
             g = _one(db, "SELECT security_revoked_at FROM task_lease_grant WHERE id = :g", g=h["producer_grant_id"])
@@ -1012,6 +1016,27 @@ def finish_run(db: Session, run_id: int, status: str, error_code: str | None = N
             "WHERE id = :r AND status IN ('pending', 'running')"
         ),
         {"s": status, "c": error_code, "m": error_message, "r": run_id},
+    )
+
+
+def reopen_run(db: Session, run_id: int) -> None:
+    """확정이 done 으로 닫은 대표 실행을 다시 running 으로 연다(호출자가 job 을 잠근 상태 — N6 실패 → N5 복귀 내부 처리,
+    app.flows.review_return). 신규 실행 체계(execution_schema_version 1)의 하류(downstream) 대표 실행 중 done 이고 취소되지 않은
+    것만 연다 — 분석 · 최종 렌더 실행, 시도 행, 취소 · 실패로 닫힌 실행은 다시 열지 않는다. DB 트리거(0018)도 같은 범위만 허용한다.
+    같은 작업의 다른 활성 하류 실행이 있으면 U1(uq_jat_u1_active_run)이 막는다(호출자가 먼저 확인).
+    시도 · 권한 · 인계는 건드리지 않는다: 닫힌 시도(취소 · 대체 · 완료)는 되살아나지 않고 권한 세대도 그대로다.
+    필요한 후속(미리보기 · 검사)은 호출자가 현재 입력 기준으로 새로 확보한다."""
+    run = lock_task(db, run_id)
+    if run["parent_task_id"] is not None or run["execution_schema_version"] != 1:
+        raise ExecutionError("신규 실행 체계의 대표 실행만 다시 연다")
+    if run["run_kind"] != "downstream":
+        raise ExecutionError(f"하류 실행만 다시 연다({run['run_kind']})")
+    if run["status"] != "done" or run["cancelled_at"] is not None:
+        raise ExecutionError(f"다시 열 수 없는 실행 상태({run['status']})")
+    db.execute(
+        text("UPDATE job_async_task SET status = 'running', finished_at = NULL, error_code = NULL, error_message = NULL "
+             "WHERE id = :r AND status = 'done'"),
+        {"r": run_id},
     )
 
 

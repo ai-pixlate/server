@@ -203,7 +203,7 @@ def confirm(db: Session, job_id: int, seller_id: int, acknowledged: list[dict[st
             {"r": run["id"]},
         )
         execution.finish_run(db, run["id"], "done")
-    attempt_id = start_final_render(db, job_id)
+    attempt_id = start_confirmed_render(db, job_id)
     # 최종 렌더 중 = processing · N6 · rendering(PRD 05 · README 7.8 ③). 렌더가 끝나면 저장 대기(review · awaiting_save)
     set_job_state(db, job_id, status="processing", step="N6", ufs="rendering")
     db.commit()
@@ -256,7 +256,22 @@ def start_final_render(db: Session, job_id: int) -> int:
     last = execution.latest_run(db, job_id, "final_render")
     if last is not None and last["status"] == "failed":
         raise execution.RetryNotAllowed("최종 렌더 실행이 누적 재시도 한도 소진으로 종료됐다")
-    m = _final_inputs(db, job_id)
+    return _create_final_run(db, job_id, _final_inputs(db, job_id))
+
+
+def start_confirmed_render(db: Session, job_id: int) -> int:
+    """확정(CFM-04)의 최종 렌더: 언제나 새 최종 렌더 실행과 그 첫 시도를 만든다(호출자가 job 잠금 · 커밋 · dispatch).
+    확정은 N5 에서만 받고, N5 작업에는 열린 최종 렌더 실행이 없다 — 첫 확정 전이거나, N6 실패 → N5 복귀
+    (app.flows.review_return)가 열린 실행을 같은 잠금 아래 닫았다(cancel_run).
+    PM 11-27 N-1: 복귀 뒤 재확정은 새 실행 기준으로 최종 렌더 재시도 횟수를 처음부터 센다. 그래서 옛 실행의 상태(누적 한도 소진으로
+    failed · 복귀로 cancelled)는 재확정을 막지 않는다(start_final_render 의 「최신 실행 failed → RetryNotAllowed」는 FIN-01 에만 남는다).
+    옛 실행의 시도 · 권한 · 횟수는 되살리거나 0 으로 되돌리지 않는다 — 새 실행 · 새 시도다."""
+    if execution.active_run(db, job_id, "final_render") is not None:  # 방어 — N5 에 열린 최종 렌더 실행이 남아 있으면 확정하지 않는다
+        raise ConfirmRejected(409, "INVALID_STATE", "진행 중인 최종 렌더 실행이 있다")
+    return _create_final_run(db, job_id, _final_inputs(db, job_id))
+
+
+def _create_final_run(db: Session, job_id: int, m: dict[str, Any]) -> int:
     run_id = execution.create_run(db, job_id, "final_render", {"job_id": job_id, "section_ids": [s["section_id"] for s in m["sections"]]})
     run = execution.lock_task(db, run_id)
     return execution.create_attempt(db, run=run, stage="final_render", unit_id=job_id, manifest=m,
@@ -402,10 +417,12 @@ class FinalRenderHandler:
         if retryable and att["retry_count"] < min(1, att["max_retry"]) and not execution.retry_blocked(att):
             return [execution.create_retry(db, att["id"], "auto")]
         if att["retry_count"] >= att["max_retry"]:
-            # 누적 한도 소진: 실행을 failed 로 닫는다. 이후 JOB-06·FIN-01 은 409, 새 실행으로 한도를 우회하지 못한다
+            # 누적 한도 소진: 실행을 failed 로 닫는다. 이후 JOB-06·FIN-01 은 409 — FIN-01 은 새 실행으로 한도를 우회하지 못한다.
+            # 단 N6 → N5 복귀 뒤 재확정은 PM 11-27 N-1 에 따라 새 실행을 만들어 횟수를 다시 센다(start_confirmed_render)
             execution.finish_run(db, att["parent_task_id"], "failed", att["error_code"], att["error_message"])
         # 자동 재시도가 없으면 작업은 오류(failed · N6) — PRD 05 오류 진입(재시도 후 오류 전환 · F-FIN-01 I). 한도가 남으면 실행을
-        # running 으로 두어 JOB-06·FIN-01 [다시 시도]가 가능하다(→ 다시 최종 렌더 중). 저장은 막힌다. [중단](→ N5)은 G17 10번
+        # running 으로 두어 JOB-06·FIN-01 [다시 시도]가 가능하다(→ 다시 최종 렌더 중). 저장은 막힌다. [중단](→ N5)은 G17 10번 —
+        # 내부 처리(app.flows.review_return.return_to_review)만 있고 공개 경로는 미연결(D3 FE 합의 대기)
         _render_settled(db, att["job_id"], ok=False)
         return []
 

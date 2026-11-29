@@ -490,6 +490,8 @@ components:
                 INVALID_STATE `check_not_settled` → 검사 미종료, `details.blocks: [{blockId, state}]`, 이 요청이 검사를 새로 등록한 블록은 `details.registeredBlockIds` — 검사 상태 재조회 · 구현 완료·서버 배포 대기(기본 꺼짐)(confirmReview 「규칙 검사 연결」) /
                 INVALID_STATE `acknowledgement_mismatch` → 확인 목록이 서버의 미해결 집합과 다름, `details.warnings` = 서버 집합 — 확인창 갱신 · 구현 완료·서버 배포 대기(배포 전 서버는 같은 409에 `details.warnings`만 내고 reason이 없다) /
                 INVALID_STATE `acknowledgement_outdated` → 확인 기준(`translation_failed`의 실패 시도 `taskId`)이 현재와 다름 — 재조회 후 확인창 갱신 · 구현 완료·서버 배포 대기(ConfirmRequest) /
+                INVALID_STATE `render_in_progress` → N6 최종 렌더 진행 중의 [중단](JOB-07) — 받지 않음, 재조회 뒤 진행 화면 유지 · 합의(FE 11-29) · 구현 완료·서버 배포 대기(jobAbort) /
+                INVALID_STATE `render_completed` → N6 저장 대기 · 저장 뒤의 [중단](JOB-07) — 성공 결과를 버리게 되어 받지 않음, 재조회 뒤 그 화면 · 합의(FE 11-29) · 구현 완료·서버 배포 대기(jobAbort) /
                 ALL_SECTIONS_EXCLUDED·RETRY_NOT_ALLOWED → 현행 그대로.
                 이후 새로 제안하는 사유는 일괄 승인이 아니라 따로 확인한다.
                 `details.reason`이 없는 INVALID_STATE(현행)는 FE가 일반 상태 오류로 처리한다.
@@ -1096,9 +1098,10 @@ components:
       description: >
         [PRD v3.6.4 · 합의(FE 11-26) · 구현 완료·서버 배포 대기] JOB-07 응답 = `returnTo` + 복귀한 뒤의 `job`(JOB-03과 같은 Job 전체) + 기존 `jobId`.
         배포 전 서버는 `{returnTo, jobId}`만 낸다(`job` 없음) — 그동안 FE는 `returnTo`만 쓰고 작업을 다시 조회한다.
+        [PRD v3.6.4 · PM 11-27 · 합의(FE 11-29) · 구현 완료·서버 배포 대기] `returnTo: N5` = N6 최종 렌더 실패에서 [중단](jobAbort).
       required: [returnTo, job, jobId]
       properties:
-        returnTo: { type: string, enum: [N1, N3] }
+        returnTo: { type: string, enum: [N1, N3, N5] }
         job: { $ref: '#/components/schemas/Job' }
         jobId: { type: integer, format: int64, description: '작업 ID — 기존 응답 필드(하위 호환으로 유지, `job.id`와 같은 값)' }
 
@@ -2605,7 +2608,7 @@ paths:
       tags: [S0 Job]
       summary: 처리 중단·직전 화면 복귀 🟢9월
       operationId: jobAbort
-      x-screen: 'S0·N2·N4'
+      x-screen: 'S0·N2·N4·N6'
       x-source: API-JOB-07
       description: >
         N2·N4의 처리 중(`processing`)·오류(`failed`)에서만 받는다 — 그 밖(다른 단계·상태, 취소된 작업)은 409 INVALID_STATE(사유 값 없음).
@@ -2613,7 +2616,14 @@ paths:
         [PRD v3.6.4 · 합의(FE 11-26) · 구현 완료·서버 배포 대기] 받는 상태를 「N2·N4 처리 중만」에서 「N2·N4의 처리 중·오류」로 정정 —
         오류 화면의 [중단]이 `failed`에서 눌린다. 응답은 `AbortResponse`(`returnTo` · `job` · `jobId`).
         서버는 (단계, 상태) 허용 목록으로 판정한다 — 예상 밖 상태값도 409. 배포 전 서버는 N2·N4이면서 취소되지 않은 작업을 받고(실제로는 처리 중·오류) 응답이 `{returnTo, jobId}`다.
-        N6 [중단](→ N5)은 별도 계약(미확정)이라 여기에 넣지 않았다.
+        [PRD v3.6.4 · PM 11-27 N-1 · N-2 · 합의(FE 11-29) · 구현 완료·서버 배포 대기] **N6 확장** — N6에서는 최종 렌더 실패(`failed`)에서만 받아
+        N5 검수로 돌아간다(`returnTo: N5`, `job` = `review` · `N5` · `reviewing`). 요청 본문 없음(지금과 같음).
+        실패한 최종 렌더 실행을 닫아 늦게 온 결과는 채택하지 않고, N5의 번역문 · 배치 조정 · 섹션 포함/제외는 그대로 남는다(새로 쓰지 않음).
+        확정 때 중단된 미리보기 · 검사는 다시 만든다(재시도 횟수를 쓰지 않음) — 복귀 뒤 FE는 작업 · 블록 · 미리보기 · 검사를 다시 조회한다.
+        복귀 뒤 [확정](confirmReview)은 새 최종 렌더 실행을 만들어 최종 렌더 재시도 한도를 그 실행 기준으로 새로 센다(N-1 — 이전 실행의 소진이 막지 않음).
+        N6의 다른 상태는 409 INVALID_STATE에 `details.reason`을 싣는다 — 최종 렌더 진행 중(`processing`) `render_in_progress`(N-2),
+        저장 대기(`review`) · 저장 뒤(`done`) `render_completed`. N2 · N4 · 그 밖 상태 · 취소된 작업 · 복귀 뒤 N5의 재요청은 지금처럼 사유 없음(멱등 재생 없음).
+        배포 전 서버는 N6을 받지 않는다(409 · 사유 없음).
       responses:
         '200':
           description: '복귀됨'
@@ -2624,6 +2634,9 @@ paths:
                 abortN4:
                   summary: '(가상 값) N4 오류에서 [중단] → N3 — job은 JOB-03과 같은 Job 전체(일부 필드만 표시)'
                   value: { returnTo: N3, job: { id: 42, status: review, currentStep: N3, userFacingStatus: section_review }, jobId: 42 }
+                abortN6:
+                  summary: '(가상 값) N6 최종 렌더 실패에서 [중단] → N5 — job은 JOB-03과 같은 Job 전체(일부 필드만 표시)'
+                  value: { returnTo: N5, job: { id: 42, status: review, currentStep: N5, userFacingStatus: reviewing }, jobId: 42 }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
   /jobs/{jobId}/resume:

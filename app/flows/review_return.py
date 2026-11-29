@@ -1,10 +1,10 @@
 """N6 최종 렌더 실패 → N5 검수 복귀 — 내부 처리(실행계획 3차 10번 앞부분 · PM 11-27 N-1 · N-2).
 
-**공개 경로 미연결.** [중단] 엔드포인트(`POST /jobs/{id}/abort` 확장 권고 — 미합의) · 응답 모양 · `returnTo: N5` · N6 에서의
-409 사유 이름은 FE 합의(D3) 전이라 라우터 · openapi 에 넣지 않는다. 이 모듈의 함수는 시험이 직접 부른다.
+공개 경로: `POST /jobs/{id}/abort`(JOB-07)의 N6 확장(FE 11-29 합의) — 라우터가 `failed · N6` 에서 이 함수를 부르고 응답
+`{returnTo: "N5", job, jobId}` 를 낸다. N6 의 다른 상태에 대한 409 사유(`render_in_progress` · `render_completed`)는 라우터가 정한다.
 
 받는 상태: `failed · N6 · failed`(최종 렌더 실패)만. 최종 렌더 진행 중(`processing · N6` — N-2) · 저장 대기(`review · N6 ·
-awaiting_save`) · 저장 뒤(`done`) · 취소 · 그 밖의 단계는 받지 않는다(409 INVALID_STATE — 사유 값은 합의 전이라 두지 않는다).
+awaiting_save`) · 저장 뒤(`done`) · 취소 · 그 밖의 단계는 받지 않는다(409 INVALID_STATE — 공개 사유는 라우터 몫).
 
 처리(한 트랜잭션 · 작업 행 잠금 아래):
 1. 열린 최종 렌더 실행을 닫는다(execution.cancel_run — 실행 · 미종료 시도 cancelled, 권한 세대 +1, 열린 권한 닫음, 미채택 인계
@@ -39,7 +39,7 @@ from app.flows.common import json_value, set_job_state
 
 
 class ReturnRejected(Exception):
-    """복귀를 받지 않는다(내부 예외 — 공개 응답 · 사유 이름은 D3 합의 전). 아무것도 바꾸지 않았다(호출자가 롤백)."""
+    """복귀를 받지 않는다(내부 예외 — 라우터가 404 / 409 INVALID_STATE 로 바꾼다). 아무것도 바꾸지 않았다(호출자가 롤백)."""
 
     def __init__(self, status: int, code: str, message: str):
         super().__init__(message)

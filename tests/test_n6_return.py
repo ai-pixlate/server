@@ -1,6 +1,6 @@
 """N6 최종 렌더 실패 → N5 검수 복귀 — 내부 처리(app.flows.review_return.return_to_review · PM 11-27 N-1 · N-2).
 
-공개 경로는 미연결(D3 FE 합의 대기)이라 시험은 서비스 함수를 직접 부른다. 시험 사례 번호는
+이 파일은 서비스 함수를 직접 부른다(공개 경로 JOB-07 N6 확장의 요청 · 응답 · 409 사유는 tests/test_n6_abort_route.py). 시험 사례 번호는
 plans/2026-11-26_send/abort·N6·fixv2·R3·cancelReason-선행조건-재구분-20261128.md 2-2 의 T1~T11 이다(T12 는 test_final_input_error).
 실제 PostgreSQL + 메모리 저장소 + 큐 대역(test_job_state_timers 와 같은 준비). 최종 렌더 실패는 실제 워커 경로(execute_final_render →
 실패 봉투 → 채택 → 실패 후속)로 만든다 — 섹션 렌더 함수만 대역으로 바꿔 「그릴 수 없는 스타일」(STYLE_RESULT_INVALID · 자동 재시도 없음)을 낸다.

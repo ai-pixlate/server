@@ -422,7 +422,7 @@ class FinalRenderHandler:
             execution.finish_run(db, att["parent_task_id"], "failed", att["error_code"], att["error_message"])
         # 자동 재시도가 없으면 작업은 오류(failed · N6) — PRD 05 오류 진입(재시도 후 오류 전환 · F-FIN-01 I). 한도가 남으면 실행을
         # running 으로 두어 JOB-06·FIN-01 [다시 시도]가 가능하다(→ 다시 최종 렌더 중). 저장은 막힌다. [중단](→ N5)은 G17 10번 —
-        # 내부 처리(app.flows.review_return.return_to_review)만 있고 공개 경로는 미연결(D3 FE 합의 대기)
+        # JOB-07 의 N6 확장(app.flows.review_return.return_to_review — FE 11-29 합의)
         _render_settled(db, att["job_id"], ok=False)
         return []
 

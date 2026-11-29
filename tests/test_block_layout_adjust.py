@@ -505,7 +505,8 @@ def test_unrenderable_scale_fails_preview_and_keeps_previous_image(env, scale):
 
 
 def test_unrenderable_scale_at_n6_makes_no_deliverable(env, monkeypatch):
-    """확정은 막지 않는다(현행). 최종 렌더가 실패하면 산출물을 만들지 않고, 저장도 막힌다. 2차에는 N6→N5 복귀가 없다(7.4)."""
+    """확정은 막지 않는다(현행). 최종 렌더가 실패하면 산출물을 만들지 않고, 저장도 막힌다. N6 에서 바로 고칠 수는 없고,
+    [중단](JOB-07 N6 확장 — FE 11-29 합의)으로 N5 에 돌아가 고친다."""
     from app import s3
 
     store = env["store"]
@@ -533,9 +534,10 @@ def test_unrenderable_scale_at_n6_makes_no_deliverable(env, monkeypatch):
     env["q"].drain()
     assert final_attempt()["status"] == "failed"
     assert _q("SELECT count(*) AS n FROM deliverable WHERE job_id = :j", j=job)[0]["n"] == 0
-    # 2차에서 N6 에서 배율을 고치는 경로는 없다
+    # N6 에서 배율을 바로 고치는 경로는 없다 — [중단]으로 N5 에 돌아가야 한다(JOB-07 N6 확장)
     assert _patch(c, job, b["id"], _body(_block(c, job, b["id"]), layoutAdjust={"fontScale": None})).status_code == 409
-    assert c.post(f"/v1/jobs/{job}/abort").status_code == 409
+    r = c.post(f"/v1/jobs/{job}/abort")
+    assert r.status_code == 200 and r.json()["returnTo"] == "N5" and r.json()["job"]["currentStep"] == "N5"
 
 
 def _final_manifest(job):

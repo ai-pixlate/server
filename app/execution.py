@@ -56,6 +56,14 @@ STAGE_RUN_KIND = {
 }
 CONTRACT_VERSION = "1"  # 인계 봉투 형식 버전(5.24 공통 인계 봉투의 BE 구현 1판)
 ADOPT_PENDING_OWNER = "adopt-pending"  # 원격 인계 등록 직후 BE 채택자가 인수하기 전의 소유자 표시
+PROCESSING_TIMEOUT = "PROCESSING_TIMEOUT"  # 처리 시간 상한으로 닫은 시도의 task errorCode(README 7.8 ⑤ · app.recovery)
+TIMED_OUT_REJECT = "processing_timeout"  # 그 시도의 늦은 인계 거절 사유(task_handoff.reject_reason)
+
+
+def timed_out(att: dict[str, Any]) -> bool:
+    """처리 시간 상한으로 닫힌 시도 — 이후 작업 상태(다른 시도 재시도로 다시 처리 중 등)와 무관하게 영구히 채택하지 않는다(README 7.8 ⑥).
+    권한 만료(LEASE_EXPIRED 등)로 실패한 시도의 늦은 인계 저장 복구(claim_adoption)와 구분한다."""
+    return att["status"] == "failed" and att["error_code"] == PROCESSING_TIMEOUT
 
 TASK_BY_STAGE = {
     "analyze": "app.tasks.run_analyze",
@@ -339,6 +347,12 @@ def lock_job(db: Session, job_id: int) -> dict[str, Any]:
     return job
 
 
+def try_lock_job(db: Session, job_id: int) -> dict[str, Any] | None:
+    """작업 행을 기다리지 않고 잠근다. 다른 트랜잭션(내보내기 · 편집 요청 등)이 잡고 있거나 행이 없으면 None.
+    복구 점검(시간 상한 · 24시간 자동 취소)이 한 작업 때문에 주기 전체를 멈추지 않게 쓴다 — 건너뛴 작업은 다음 주기에 다시 본다."""
+    return _one(db, "SELECT * FROM job WHERE id = :j FOR UPDATE SKIP LOCKED", j=job_id)
+
+
 def lock_task(db: Session, task_id: int) -> dict[str, Any]:
     row = _one(db, "SELECT * FROM job_async_task WHERE id = :t FOR UPDATE", t=task_id)
     if row is None:
@@ -443,7 +457,7 @@ def create_retry(db: Session, attempt_id: int, origin: str, *, manifest: dict[st
     job, run, att = lock_chain(db, attempt_id)
     if origin != "user" and not automatic_retry_allowed(att, origin):
         raise RetryNotAllowed("Gemini 중복 호출 방지를 위해 작업 자동 재실행을 하지 않는다")
-    if job["status"] == "archived":
+    if job["status"] == "cancelled":
         raise RetryNotAllowed("작업이 취소됐다")
     if run["status"] != "running" or run["cancelled_at"] is not None:
         raise RetryNotAllowed("실행이 진행 중이 아니다(중단·종료)")
@@ -473,7 +487,7 @@ def acquire(attempt_id: int, owner: str, *, remote_worker_id: str | None = None)
     try:
         job, run, att = lock_chain(db, attempt_id)
         if (att["status"] != "pending" or not att["is_current"] or run["status"] != "running"
-                or run["cancelled_at"] is not None or job["status"] == "archived"):
+                or run["cancelled_at"] is not None or job["status"] == "cancelled"):
             db.rollback()
             return None
         epoch = att["lease_epoch"] + 1
@@ -516,7 +530,7 @@ def _current_lease_sql(remote: bool) -> str:
         "a.id = :t AND a.status = 'running' AND a.is_current AND a.lease_epoch = :e AND a.lease_owner = :o "
         "AND a.lease_expires_at > now() "
         "AND EXISTS (SELECT 1 FROM job_async_task r JOIN job jb ON jb.id = r.job_id "
-        "WHERE r.id = a.parent_task_id AND r.status = 'running' AND r.cancelled_at IS NULL AND jb.status <> 'archived')"
+        "WHERE r.id = a.parent_task_id AND r.status = 'running' AND r.cancelled_at IS NULL AND jb.status <> 'cancelled')"
     )
     if remote:
         cond += (
@@ -632,7 +646,7 @@ def register_handoff(lease: Lease, envelope: Envelope, *, remote_worker_id: str 
     db = app_db.SessionLocal()
     try:
         job, run, att = lock_chain(db, lease.attempt_id)
-        if job["status"] == "archived":
+        if job["status"] == "cancelled":
             db.rollback()
             raise HandoffRejected("전체 취소된 작업 — 인계를 기록하지 않는다", code="JOB_ARCHIVED")
         grant = None
@@ -657,6 +671,8 @@ def register_handoff(lease: Lease, envelope: Envelope, *, remote_worker_id: str 
                 reject_reason = "cancelled"
             elif att["status"] == "done":
                 reject_reason = "already_done"
+            elif timed_out(att):
+                reject_reason = TIMED_OUT_REJECT  # 이력으로만 받고(rejected · 산출물 unadopted) 채택 대기에 올리지 않는다
         if envelope.input_fingerprint != att["input_fingerprint"]:
             reject_reason = reject_reason or "input_fingerprint_mismatch"
         state = "rejected" if reject_reason else "received"
@@ -724,7 +740,7 @@ def claim_adoption(handoff_id: int, adopter: str) -> Lease | None:
         if h["state"] not in ("received", "verifying", "verified"):
             db.rollback()
             return None
-        if job["status"] == "archived" or run["status"] != "running" or run["cancelled_at"] is not None or not att["is_current"]:
+        if job["status"] == "cancelled" or run["status"] != "running" or run["cancelled_at"] is not None or not att["is_current"]:
             _reject_handoff(db, h, "cancelled" if att["is_current"] else "superseded")
             db.commit()
             return None
@@ -742,6 +758,11 @@ def claim_adoption(handoff_id: int, adopter: str) -> Lease | None:
         if att["status"] == "running" and live_owner and att["lease_owner"] != adopter:
             db.rollback()
             return None  # 유효한 권한 소유자가 있다 — 시간만으로 빼앗지 않는다
+        if timed_out(att):
+            # 시간 초과로 닫은 시도는 아래 저장 복구 대상이 아니다 — 다른 시도 재시도로 작업이 다시 처리 중이어도(AC-01)
+            _reject_handoff(db, h, TIMED_OUT_REJECT)
+            db.commit()
+            return None
         if att["status"] == "failed":
             # 권한 만료로 실패 처리됐으나 대체 시도가 없는 현재 시도의 늦은 인계(5.32 복구표) — 저장 복구로 되살린다.
             # 단, 화면이 이미 다음 단계로 넘어갔으면(N5 예외 진입 등) 이전 시도의 채택 권한은 끝났다(D9-3)
@@ -813,11 +834,18 @@ def adopt(handoff_id: int, lease: Lease) -> AdoptOutcome | None:
             db.rollback()
             return None
         if not check_lease(db, lease):
-            if not att["is_current"] or run["status"] != "running" or run["cancelled_at"] is not None or job["status"] == "archived":
+            if timed_out(att):  # 인수 뒤 채택 전에 시간 초과로 닫혔다(세대 +1) — 다시 인수하지 못하게 거절로 끝낸다
+                _reject_handoff(db, h, TIMED_OUT_REJECT)
+                db.commit()
+            elif (not att["is_current"] or run["status"] != "running" or run["cancelled_at"] is not None or job["status"] == "cancelled"
+                  or att["status"] == "cancelled"):
+                # 시도 자체가 cancelled 면 어떤 권한으로도 채택될 수 없다(트리거: cancelled 불변) — 열린 인계를 기존 취소 사유로 닫는다.
+                # N6 → N5 복귀가 하류 실행을 다시 running 으로 열면(0018) 확정이 취소한 · 복귀가 다시 만들지 않은 시도(제외 섹션)가
+                # 「취소 · 현재」로 남아 위 조건에 걸리지 않으므로 따로 본다. 시도 상태 · 결과 · 후속은 건드리지 않는다(인계 · 산출물만)
                 _reject_handoff(db, h, "superseded" if not att["is_current"] else "cancelled")
                 db.commit()
             else:
-                db.rollback()
+                db.rollback()  # 권한만 바뀐 정상 시도(running · 현재) — 새 권한 소유자가 처리하도록 인계를 그대로 둔다
             return None
         if h["producer_grant_id"] is not None:
             g = _one(db, "SELECT security_revoked_at FROM task_lease_grant WHERE id = :g", g=h["producer_grant_id"])
@@ -1006,6 +1034,27 @@ def finish_run(db: Session, run_id: int, status: str, error_code: str | None = N
             "WHERE id = :r AND status IN ('pending', 'running')"
         ),
         {"s": status, "c": error_code, "m": error_message, "r": run_id},
+    )
+
+
+def reopen_run(db: Session, run_id: int) -> None:
+    """확정이 done 으로 닫은 대표 실행을 다시 running 으로 연다(호출자가 job 을 잠근 상태 — N6 실패 → N5 복귀 내부 처리,
+    app.flows.review_return). 신규 실행 체계(execution_schema_version 1)의 하류(downstream) 대표 실행 중 done 이고 취소되지 않은
+    것만 연다 — 분석 · 최종 렌더 실행, 시도 행, 취소 · 실패로 닫힌 실행은 다시 열지 않는다. DB 트리거(0018)도 같은 범위만 허용한다.
+    같은 작업의 다른 활성 하류 실행이 있으면 U1(uq_jat_u1_active_run)이 막는다(호출자가 먼저 확인).
+    시도 · 권한 · 인계는 건드리지 않는다: 닫힌 시도(취소 · 대체 · 완료)는 되살아나지 않고 권한 세대도 그대로다.
+    필요한 후속(미리보기 · 검사)은 호출자가 현재 입력 기준으로 새로 확보한다."""
+    run = lock_task(db, run_id)
+    if run["parent_task_id"] is not None or run["execution_schema_version"] != 1:
+        raise ExecutionError("신규 실행 체계의 대표 실행만 다시 연다")
+    if run["run_kind"] != "downstream":
+        raise ExecutionError(f"하류 실행만 다시 연다({run['run_kind']})")
+    if run["status"] != "done" or run["cancelled_at"] is not None:
+        raise ExecutionError(f"다시 열 수 없는 실행 상태({run['status']})")
+    db.execute(
+        text("UPDATE job_async_task SET status = 'running', finished_at = NULL, error_code = NULL, error_message = NULL "
+             "WHERE id = :r AND status = 'done'"),
+        {"r": run_id},
     )
 
 

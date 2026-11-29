@@ -85,15 +85,29 @@ def _recoverable_429(error: Exception) -> bool:
     body_text = json.dumps(body, ensure_ascii=False)
     if hard.search(re.sub(r"[^a-zA-Z0-9]", "", body_text)) or re.search(r"limit[:= ]+0(?:\D|$)", body_text, re.I):
         return False
+    def short_limit(detail: dict) -> bool:
+        # RATE_LIMIT_EXCEEDED만으로는 일일 한도·미할당 한도와 구분할 수 없다.
+        for field in ("quotaValue", "quota_limit_value", "quotaLimitValue"):
+            if field in detail:
+                try:
+                    if int(detail[field]) <= 0:
+                        return False
+                except (TypeError, ValueError, OverflowError):
+                    return False
+        description = json.dumps(detail, ensure_ascii=False)
+        return bool(re.search(r"perminute|persecond", re.sub(r"[^a-zA-Z]", "", description), re.I))
+
     short_quota = False
-    rate_reason = False
     for detail in details:
         if not isinstance(detail, dict):
             return False
         if detail.get("reason"):
             if detail["reason"] != "RATE_LIMIT_EXCEEDED":
                 return False
-            rate_reason = True
+            metadata = detail.get("metadata")
+            if not isinstance(metadata, dict) or not short_limit(metadata):
+                return False
+            short_quota = True
         if str(detail.get("@type", "")).endswith("google.rpc.QuotaFailure"):
             violations = detail.get("violations")
             if not isinstance(violations, list) or not violations:
@@ -101,13 +115,10 @@ def _recoverable_429(error: Exception) -> bool:
             for violation in violations:
                 if not isinstance(violation, dict):
                     return False
-                description = json.dumps(violation, ensure_ascii=False)
-                if not re.search(r"perminute|persecond", re.sub(r"[^a-zA-Z]", "", description), re.I):
-                    return False
-                if str(violation.get("quotaValue", "")) == "0" or re.search(r"limit[:= ]+0(?:\D|$)", description, re.I):
+                if not short_limit(violation):
                     return False
                 short_quota = True
-    return short_quota or rate_reason
+    return short_quota
 
 
 def _retryable_gemini_error(error: Exception) -> bool:

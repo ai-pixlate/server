@@ -11,7 +11,7 @@ from pipeline.config import load_config
 
 @pytest.fixture
 def be_dependencies():
-    for module in ("sqlalchemy", "redis", "celery", "boto3", "jcs", "jwt", "psycopg"):
+    for module in ("sqlalchemy", "redis", "celery", "boto3", "psycopg"):
         pytest.importorskip(module, reason="BE 환경에서 실행할 작업 계층 회귀 테스트")
 
 
@@ -78,7 +78,9 @@ def test_first_success_and_90_second_timeout(wire, caller, caplog):
 @pytest.mark.parametrize("first", [408, 500, 502, 503, 504, httpx.ConnectTimeout("connect"),
                                   httpx.ReadTimeout("read"), httpx.ConnectError("connection"), httpx.ReadError("read"),
                                   (429, quota("GenerateRequestsPerMinutePerProject")),
-                                  (429, [{"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": "RATE_LIMIT_EXCEEDED"}])])
+                                  (429, [{"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": "RATE_LIMIT_EXCEEDED",
+                                          "metadata": {"quota_limit": "GenerateRequestsPerMinutePerProject",
+                                                       "quota_limit_value": "10"}}])])
 def test_transient_error_then_success(wire, caller, first, caplog):
     wire.events = [first, 200]
     with caplog.at_level("INFO", logger="pipeline.vlm"):
@@ -104,6 +106,12 @@ def test_both_fail_with_no_sdk_retry(wire, caller, failure, caplog):
     (429, quota("GenerateRequestsPerMinutePerProject", "GenerateRequestsPerDayPerProject")),
     (429, quota("GenerateRequestsPerMinutePerProject", value="0")),
     (429, quota("UnknownQuota")),
+    (429, quota("GenerateRequestsPerMinutePerProject", value="0.0")),
+    (429, [{"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": "RATE_LIMIT_EXCEEDED"}]),
+    (429, [{"reason": "RATE_LIMIT_EXCEEDED", "metadata": {
+        "quota_limit": "GenerateRequestsPerMinutePerProject", "quota_limit_value": "0"}}]),
+    (429, [{"reason": "RATE_LIMIT_EXCEEDED", "metadata": {
+        "quota_limit": "GenerateRequestsPerDayPerProject", "quota_limit_value": "10"}}]),
     (429, [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "1s"}]),
     (429, [{"reason": "BILLING_LIMIT_EXCEEDED"}, {"reason": "RATE_LIMIT_EXCEEDED"}]),
     (429, [{"reason": "CREDIT_BALANCE_EXHAUSTED"}, {"reason": "RATE_LIMIT_EXCEEDED"}]),
@@ -176,17 +184,18 @@ def test_task_retry_gate(be_dependencies, stage, origin, code, allowed):
 
 @pytest.mark.parametrize("stage", ["analyze", "translate"])
 @pytest.mark.parametrize("origin", ["auto", "recovery", "user"])
-def test_retry_creation_blocks_automatic_but_preserves_job06(be_dependencies, monkeypatch, stage, origin):
+@pytest.mark.parametrize("job_status", ["processing", "cancelled"])
+def test_retry_creation_blocks_automatic_but_preserves_job06(be_dependencies, monkeypatch, stage, origin, job_status):
     from app import execution
 
     run = {"status": "running", "cancelled_at": None}
     att = {"stage": stage, "status": "failed", "is_current": True, "retry_count": 0, "max_retry": 2,
            "error_code": "LEASE_EXPIRED", "unit_id": 4, "input_manifest": {}, "target_count": 1, "revision": 0}
-    monkeypatch.setattr(execution, "lock_chain", lambda *a: ({"status": "processing"}, run, att))
+    monkeypatch.setattr(execution, "lock_chain", lambda *a: ({"status": job_status}, run, att))
     monkeypatch.setattr(execution, "retry_blocked", lambda *a: None)
     create = Mock(return_value=8)
     monkeypatch.setattr(execution, "create_attempt", create)
-    if origin == "user":
+    if origin == "user" and job_status != "cancelled":
         assert execution.create_retry(None, 7, origin) == 8
         assert create.call_args.kwargs["supersedes"] is att
     else:
@@ -260,7 +269,8 @@ def test_recovery_does_not_recalculate_unknown_call_count(be_dependencies, monke
     db = Mock()
     db.execute.return_value.first.side_effect = [("running", True), None]
     monkeypatch.setattr(recovery.app_db, "SessionLocal", lambda: db)
-    monkeypatch.setattr(recovery, "_rows", lambda sql, **kw: [] if "task_handoff" in sql else [{"id": 7}])
+    monkeypatch.setattr(recovery, "_rows", lambda sql, **kw: [] if "task_handoff" in sql else [{"id": 7, "job_id": 1}])
+    monkeypatch.setattr(recovery, "_skip_locked", lambda *a: False)
     monkeypatch.setattr(execution, "lock_chain", lambda *a: ({"status": "processing"}, {"status": "running"}, att))
     monkeypatch.setattr(execution, "_mark_failed", lambda *a: {**att, "error_code": "LEASE_EXPIRED"})
     failed = Mock(return_value=[])

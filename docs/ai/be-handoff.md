@@ -10,7 +10,7 @@
 
 | 단계 | BE가 부르는 AI 함수 | BE 어댑터 | 채택 전 검사 |
 |---|---|---|---|
-| ①②③ | `pipeline.analyze.analyze(…, fallbacks=)` | `PipelineAnalyzer.analyze_with_fallbacks` — ① 원본 전체 대체 기록을 인계 payload `split_fallbacks`·채택 기록에 보존 | 기존 `_validate_analyze` |
+| ①②③ | `pipeline.analyze.analyze(…, fallbacks=, merge_fallbacks=)` | `PipelineAnalyzer.analyze_with_fallbacks` — ① 원본 전체 대체 기록을 인계 payload `split_fallbacks`·채택 기록에 보존. ③ 최종 504 섹션 휴리스틱 대체 기록은 `merge_fallbacks` 인자로 받아 같은 방식으로 `merge_fallbacks`에 보존(2026-11-30, BE 확인 필요 · 예제 `analyze.completed_merge_fallback`) | 기존 `_validate_analyze` · `merge_fallbacks`의 섹션 · 원본 대응 검사 |
 | ③-1·③-1′ | `pipeline.handoff.judgment.run_judgment` (섹션별 시도, `target_section_keys`=대상 섹션, `analyze_result`=분석 실행 전체 문맥) | `HandoffJudge` → `JudgeOutcome` | `validate_report` + 기존 `_persist_judge` 검사(현지 상태와 묶음 일관성 포함) |
 | ⑧ | `pipeline.handoff.translation.run_translate` | `HandoffTranslator` → `TranslateOutcome`. 공급은 `context["handoff"]` | `validate_report` + 기존 채택 검사 |
 | ⑥ | `pipeline.handoff.gpu.GpuInpaintRunner` (GPU 측) | `BeControlClient`(AI `ControlClient` 구현), 등록은 `WorkerControl.register_report`, 요청 구성은 `inpaint_stage_request` 공용 | 업로드 해시·시도·세대 대조 → 산출물 고정 → 고정 사본으로 `validate_report(local_paths, allowed_root)` → 채택 |

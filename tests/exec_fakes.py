@@ -37,16 +37,23 @@ class FakeAnalyzer:
     impl_version = "fake-analyzer/1"
 
     def __init__(self, *, fail: Exception | None = None, fails: int = 0, mutate: Callable[[dict], None] | None = None,
-                 split_fallback: bool = False):
+                 split_fallback: bool = False, merge_fallback: str | None = None):
         self.fail = fail
         self.fails = fails  # 처음 n번만 실패
         self.calls = 0
         self.mutate = mutate
         self.split_fallback = split_fallback  # 첫 원본을 ① 대체(원본 전체 섹션)로 기록
+        self.merge_fallback = merge_fallback  # "ok": 첫 섹션을 ③ 504 대체로 기록 · "bad": 결과에 없는 섹션으로 기록
 
-    def analyze_with_fallbacks(self, sources, out_dir: Path):
+    def analyze_with_fallbacks(self, sources, out_dir: Path, merge_fallbacks=None):
         res = self.analyze(sources, out_dir)
         first = min(sources, key=lambda s: s.upload_order)
+        if self.merge_fallback is not None and merge_fallbacks is not None:
+            sec = res.sections[0]
+            merge_fallbacks.append({"kind": "merge_llm_heuristic_v2", "source_image_id": sec.source_image_id,
+                                    "section_key": sec.section_key if self.merge_fallback == "ok" else "sec_0_99",
+                                    "http_code": 504, "status": "DEADLINE_EXCEEDED", "attempts": 2, "request_id": "fake",
+                                    "cause": "ServerError: 504 DEADLINE_EXCEEDED. 합성"})
         fb = [{"kind": "section_split_whole_image", "source_image_id": first.source_image_id, "cause": "VlmError: 합성"}]
         return res, (fb if self.split_fallback else [])
 

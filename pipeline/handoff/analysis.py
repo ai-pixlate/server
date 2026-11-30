@@ -4,6 +4,7 @@ BE ocr 워커가 호출한다. 입력 원본은 워커가 준비한 절대 로�
 섹션 이미지 산출물 목록으로 돌려준다. 업로드 · DB 저장 · 임시 키→DB id 변환은 BE가 한다.
 
 - ① 분해 실패는 원본 전체 한 섹션으로 대체하고 `split_fallbacks`에 남긴다(후속 OCR · 병합은 그대로 수행). AnalyzeResult 형식은 바꾸지 않는다.
+- ③ llm_assist 최종 504는 그 섹션만 heuristic_v2 결과로 진행하고 `merge_fallbacks`에 남긴다(사용자 결정 2026-11-30, BE 확인 전).
 - 그 밖의 실패는 failed 보고. 계약 8장의 AnalyzeError 코드(IMAGE_OPEN_FAILED · OCR_FAILED)는 payload.analyze_error에 그대로 싣는다.
 - 섹션 이미지는 다시 열어 크기 · 형식 · 해시를 재고, 출력 폴더 밖 · 크기 불일치면 output_invalid — 부분 결과를 완료로 내지 않는다.
 """
@@ -140,19 +141,21 @@ def run_analyze(raw: Any, cfg: dict[str, Any], *, llm: MergeAssistant | None = N
     out = Path(req.out_dir)
     sources = [SourceImage(source_image_id=s.source_image_id, upload_order=s.upload_order, path=s.path) for s in req.sources]
     fallbacks: list[dict[str, Any]] = []
+    merge_fallbacks: list[dict[str, Any]] = []
 
     def fail(kind: str, msg: str, *, retryable: bool | None = None, payload: dict | None = None) -> StageReport:
         return failed_report(ident, kind, msg, retryable=retryable, manifest=manifest, target_count=len(sources), payload=payload,
-                             implementation=impl, diagnostics={"split_fallbacks": fallbacks})
+                             implementation=impl, diagnostics={"split_fallbacks": fallbacks, "merge_fallbacks": merge_fallbacks})
 
     try:
-        res = analyze(sources, cfg, out, use_llm=req.use_llm, llm=llm, vlm=vlm, fallbacks=fallbacks, ocr_engine=ocr_engine)
+        res = analyze(sources, cfg, out, use_llm=req.use_llm, llm=llm, vlm=vlm, fallbacks=fallbacks, ocr_engine=ocr_engine,
+                      merge_fallbacks=merge_fallbacks)
     except AnalyzeError as e:
         kind = "input_invalid" if e.code == "IMAGE_OPEN_FAILED" else "model_call_failed"
         return fail(kind, str(e), retryable=e.retryable, payload={"analyze_error": e.to_dict()})
     except NotImplementedError as e:  # 미구현 경로(② 4,000px 초과 섹션은 2026-10-13부터 타일 OCR로 처리 — #31 · #32)
         return fail("unsupported_input", f"{e}")
-    except VlmError as e:  # ③ llm_assist 호출 · 응답 검증 실패 — 휴리스틱 대체는 승인되지 않았다(#37)
+    except VlmError as e:  # ③ llm_assist 호출 · 응답 검증 실패 — 최종 504만 섹션 휴리스틱 대체(merge_fallbacks), 나머지는 전파(#37)
         kind = "response_invalid" if isinstance(e, merge.LlmResponseError) else "model_call_failed"
         return fail(kind, f"③ 병합 보정 실패: {e}")
     except ValueError as e:  # 설정 · API 키 없음
@@ -181,11 +184,12 @@ def run_analyze(raw: Any, cfg: dict[str, Any], *, llm: MergeAssistant | None = N
         "sections": len(res.sections), "blocks": len(res.blocks),
         "empty_blocks": sum(1 for b in res.blocks if not b.source_ko.strip()),
         "sections_without_blocks": len(known - {b.section_key for b in res.blocks}),
-        "warnings": [w.code for w in res.warnings], "split_fallbacks": len(fallbacks),
+        "warnings": [w.code for w in res.warnings], "split_fallbacks": len(fallbacks), "merge_fallbacks": len(merge_fallbacks),
     }
     return StageReport(
         execution_id=ident.execution_id, attempt_id=ident.attempt_id, stage="analyze", input_snapshot_id=ident.input_snapshot_id,
         input_manifest=manifest, input_manifest_sha256=msha, outcome="completed", target_count=len(sources),
-        payload={"analyze_result": res.model_dump(mode="json"), "split_fallbacks": fallbacks, "summary": summary},
+        payload={"analyze_result": res.model_dump(mode="json"), "split_fallbacks": fallbacks, "merge_fallbacks": merge_fallbacks,
+                 "summary": summary},
         artifacts=artifacts, implementation=impl,
     )

@@ -208,6 +208,24 @@ def test_input_errors(layout, graphics, match):
         run(m2a(words(20)), layout, graphics)
 
 
+@pytest.mark.parametrize("box, st, match", [
+    ({"x": 900, "y": 28, "w": 100, "h": 40}, style(), "캔버스"),
+    ({"x": 48, "y": 280, "w": 100, "h": 40}, style(), "캔버스"),
+    (HEAD_2A, {**style(), "fontSizePx": 0}, "fontSizePx"),
+    (HEAD_2A, {**style(), "lineHeightRatio": -1.2}, "lineHeightRatio"),
+])
+def test_box_and_style_checks(box, st, match):
+    with pytest.raises(ValueError, match=match):
+        run(m2a(words(20)), {"headline": {"box": box, "style": st}}, [])
+
+
+def test_1b_text_outside_text_area_is_an_error():
+    graphics = [{"kind": "text_area", "box": {"x": 56, "y": 70, "w": 420, "h": 140}}]
+    with pytest.raises(ValueError, match="글 상자 구역 밖"):
+        run(AplusModule(template="1B", headline=T(words(20))),
+            {"headline": {"box": {"x": 500, "y": 92, "w": 372, "h": 44}, "style": style()}}, graphics, slot=1)
+
+
 def test_1b_without_text_area_is_an_error():
     with pytest.raises(ValueError, match="글 상자 구역"):
         run(AplusModule(template="1B", headline=T(words(20))),

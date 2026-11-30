@@ -88,9 +88,16 @@ def _style(v: Any, where: str) -> dict[str, Any]:
         raise ValueError(f"{where}: style에 없는 키 {missing}")
     if v["align"] not in ALIGNS:
         raise ValueError(f"{where}: style.align={v['align']!r} — {', '.join(ALIGNS)}")
-    if not _finite_number(v["fontScale"]) or v["fontScale"] <= 0:
-        raise ValueError(f"{where}: style.fontScale={v['fontScale']!r} — 0보다 큰 유한한 수")
+    for k in ("fontScale", "fontSizePx", "lineHeightRatio"):
+        if not _finite_number(v[k]) or v[k] <= 0:
+            raise ValueError(f"{where}: style.{k}={v[k]!r} — 0보다 큰 유한한 수")
     return dict(v)
+
+
+def _inside(box: Mapping[str, float], area: Mapping[str, float]) -> bool:
+    eps = 1e-6
+    return (box["x"] >= area["x"] - eps and box["y"] >= area["y"] - eps and box["x"] + box["w"] <= area["x"] + area["w"] + eps
+            and box["y"] + box["h"] <= area["y"] + area["h"] + eps)
 
 
 def bound_strips(bounds: Mapping[str, float], gap: float, width: float, height: float) -> list[dict[str, Any]]:
@@ -113,7 +120,9 @@ def adjust_module(module: AplusModule, layout: Mapping[str, Mapping[str, Any]], 
     graphics = [{"kind": photo · decoration · text_area, "box": {...}, "name"(기록용, 선택)}] — text_area는 1B에만 하나 있어야 한다.
     measure = 측정기(section, blocks) → blockId → FE 측정 결과. section에는 key · width · height · template · slot과 section_extra가 들어간다.
     반환: fields[글 칸] = adjust_section의 블록 기록(status · system · steps · causes · remainingOverflow …), ids = 기록 속 blockId → 이름,
-    render_texts = 남긴 조정을 적용한 글 칸(field · text · box · style), before · after = FE 측정 원본(글 칸별)."""
+    render_texts = 남긴 조정을 적용한 글 칸(field · text · box · style — 렌더 입력 미리보기, 저장 원천은 fields[칸].system),
+    before · after = FE 측정 원본(글 칸별).
+    입력 검사: 글 칸 상자는 캔버스 안(1B는 글 상자 구역 안), fontScale · fontSizePx · lineHeightRatio는 0보다 큰 수."""
     if module.template not in spec.template_ids:
         raise ValueError(f"없는 템플릿 {module.template!r}")
     tid = module.template
@@ -125,14 +134,17 @@ def adjust_module(module: AplusModule, layout: Mapping[str, Mapping[str, Any]], 
     if set(layout) != set(names):
         extra, lack = sorted(set(layout) - set(names)), [n for n in names if n not in layout]
         raise ValueError(f"layout의 글 칸이 모듈과 다르다 — 없는 칸 {lack} · 모듈에 없는 칸 {extra}")
+    canvas = {"x": 0.0, "y": 0.0, "w": width, "h": height}
     blocks: list[dict[str, Any]] = []
     ids: dict[int, str] = {}
     for i, (name, text) in enumerate(texts, start=1):
         spot = layout[name]
         if not isinstance(spot, Mapping):
             raise ValueError(f"layout[{name}]이 객체가 아니다")
-        blocks.append({"blockId": i, "field": name, "text": text, "box": _box(spot.get("box"), f"layout[{name}]"),
-                       "style": _style(spot.get("style"), f"layout[{name}]")})
+        box = _box(spot.get("box"), f"layout[{name}]")
+        if not _inside(box, canvas):
+            raise ValueError(f"layout[{name}]: 상자가 캔버스 {width:g}×{height:g} 밖이다: {box}")
+        blocks.append({"blockId": i, "field": name, "text": text, "box": box, "style": _style(spot.get("style"), f"layout[{name}]")})
         ids[i] = name
 
     reserved = sorted(set(section_extra or {}) & {"key", "width", "height", "template", "slot"})
@@ -161,6 +173,10 @@ def adjust_module(module: AplusModule, layout: Mapping[str, Mapping[str, Any]], 
         ids[-j] = label
     if tid in FULL_PHOTO_TEMPLATES and text_area is None:
         raise ValueError(f"{tid}는 글 상자 구역(text_area)이 있어야 한다")
+    if text_area is not None:
+        outside = [b["field"] for b in blocks if not _inside(b["box"], text_area)]
+        if outside:
+            raise ValueError(f"{tid}의 글 칸이 글 상자 구역 밖이다: {outside}")
 
     if text_area is not None:
         left, right, margins = text_area["x"], text_area["x"] + text_area["w"], None

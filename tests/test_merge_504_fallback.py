@@ -303,6 +303,23 @@ def test_be_validation_rejects_mismatched_merge_fallback(tmp_path):
     assert any("섹션 중복" in x for x in validate_report(dup, req))
 
 
+@pytest.mark.parametrize("bad", [
+    [None], ["sec_1_01"], [{"kind": "merge_llm_heuristic_v2"}],
+    [{"kind": "merge_llm_heuristic_v2", "section_key": None, "source_image_id": None}],
+    [{"kind": "merge_llm_heuristic_v2", "section_key": ["sec_1_01"], "source_image_id": 1}],
+    None, {"section_key": "sec_1_01"}, "sec_1_01",
+])
+def test_be_validation_reports_malformed_merge_fallbacks_without_raising(tmp_path, bad):
+    """형식이 틀린 기록은 예외가 아니라 검증 오류 목록으로 돌려준다 — 키가 빠진 항목(None == None)도 통과시키지 않는다."""
+    from pipeline.handoff import examples
+
+    _, req, fn = next(c for c in examples.cases((tmp_path / "w").resolve()) if c[0] == "analyze.completed_merge_fallback")
+    rep = fn(json.loads(json.dumps(req)))
+    broken = rep.model_copy(deep=True)
+    broken.payload["merge_fallbacks"] = bad
+    assert any("③ 대체 기록" in x for x in validate_report(broken, req)), bad
+
+
 # ---------------------------------------------------------------------------
 # N2 워커: 인계 payload에 merge_fallbacks를 싣는다(DB 없이 작업 계층만)
 # ---------------------------------------------------------------------------

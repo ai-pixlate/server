@@ -379,12 +379,13 @@ class AnalyzeHandler:
         src_ids = {s["source_image_id"] for s in manifest["sources"]}
         if not isinstance(fallbacks, list) or any(not isinstance(f, dict) or f.get("source_image_id") not in src_ids for f in fallbacks):
             raise AdoptionRejected("split_fallbacks 형식 또는 원본 대응 오류", code="ANALYZE_RESULT_INVALID")
-        merge_fallbacks = payload.get("merge_fallbacks") or []  # 이 변경 전 인계에는 키가 없다
-        sec_src = {s.section_key: s.source_image_id for s in res.sections}
-        if not isinstance(merge_fallbacks, list) or any(
-                not isinstance(f, dict) or f.get("section_key") not in sec_src or sec_src[f["section_key"]] != f.get("source_image_id")
-                for f in merge_fallbacks) or len({f["section_key"] for f in merge_fallbacks}) != len(merge_fallbacks):
-            raise AdoptionRejected("merge_fallbacks 형식 또는 섹션 대응 오류", code="ANALYZE_RESULT_INVALID")
+        from pipeline.handoff.validate import merge_fallback_problems
+
+        merge_fallbacks = payload.get("merge_fallbacks", [])  # 이 변경 전 인계에는 키가 없다
+        merge_problems = merge_fallback_problems(merge_fallbacks, res)  # 인계 검증(validate_report)과 같은 기준
+        if merge_problems:
+            raise AdoptionRejected("merge_fallbacks 형식 또는 섹션 대응 오류: " + "; ".join(merge_problems[:5]),
+                                   code="ANALYZE_RESULT_INVALID")
         # ① 원본 전체 대체 기록(D9-1)과 ③ 최종 504 휴리스틱 대체 기록은 채택 기록에 남긴다. 화면 표시 요구가 없어 API 로 노출하지 않는다
         verify = {"key_map": key_map, "warnings": [w.model_dump(mode="json") for w in res.warnings],
                   "bundle_sha256": bundle["sha256"], "local_dictionary": bundle["local"]["status"],

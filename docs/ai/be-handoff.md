@@ -359,7 +359,7 @@ python -m pipeline.run ocr --split pipeline/samples/synthetic_01/expected/split.
 
 ### 8.6 실패 · 재시도
 
-- `model_call_failed` · `response_invalid`(retryable=true)는 자동 재시도 후보다. 출력 잘림(`response_invalid` + retryable=false, 분할 `output_truncated`)과 `unsupported_input`은 같은 설정 재시도로 풀리지 않는다 — 설정을 바꾸면 지문이 바뀌어 새 시도가 된다. 한도는 BE 운영값이다.
+- `model_call_failed` · `response_invalid`(retryable=true)는 자동 재시도 후보다. 단 LLM 판정(`translation_review`)은 API 요청 단계에서만 1회 재요청하고 BE 작업 자동 재실행은 하지 않는다(8.13 E7). 출력 잘림(`response_invalid` + retryable=false, 분할 `output_truncated`)과 `unsupported_input`은 같은 설정 재시도로 풀리지 않는다 — 설정을 바꾸면 지문이 바뀌어 새 시도가 된다. 한도는 BE 운영값이다.
 - 한도를 넘긴 최종 실패는 검사 실패로 남기고, 번역 직후든 N5 수정 후든 해당 블록에 「⚠ 검사하지 못했습니다」를 표시한다. 2차 규칙 검사 최종 실패의 확정 처리는 8.5를 따른다. 실패를 문제없음 · 검사 완료로 표시하지 않는다.
 
 ### 8.7 마이그레이션 · 라우팅 — 구현안, 세부 미정
@@ -426,7 +426,7 @@ python -m pipeline.run ocr --split pipeline/samples/synthetic_01/expected/split.
 | E4 | 확정 — 신호 `reason`에 판단 이유(조건부면 확인할 조건 포함), `basisArticle`은 null |
 | E5 | 확정(BE 수정안) — `insufficient_evidence` · `insufficient_context` 판정은 결과를 보존하되 신호로 내지 않는다. 표시는 #81에서 정한다 |
 | E6 | 이번 확정 대상에서 뺀다 — 규칙 검사 신호의 `reason`은 지금처럼 null |
-| E7 | 시간 제한 · 재시도만 확정 — 요청당 90초, 일시 오류 재요청 1회. N2 · N4와 같은 방식(SDK 내부 재시도 끔, 호출부 최대 2회)으로 다른 계층의 재시도가 겹치지 않게 한다. PM 확인을 받았다(사용자 전달 2026-11-30). AI 설정(`translation_review.timeout_s` = 90) · 호출(`pipeline.md` 7.2.1절)에 반영했다. BE 작업 재실행과 겹치지 않게 하는 것은 연결 때 BE가 맞춘다. 출력 상한 · 분할 크기는 정하지 않았다 |
+| E7 | 시간 제한 · 재시도만 확정 — 요청당 90초, 일시 오류 재요청 1회. N2 · N4와 같은 방식(SDK 내부 재시도 끔, 호출부 최대 2회)으로 다른 계층의 재시도가 겹치지 않게 한다. PM 확인을 받았다(사용자 전달 2026-11-30). AI 설정(`translation_review.timeout_s` = 90) · 호출(`pipeline.md` 7.2.1절)에 반영했다. BE 작업 계층의 자동 재실행 · 만료 복구 재계산도 `translate`와 같이 막았다(`app/execution.py` `automatic_retry_allowed`, 2026-11-30). 출력 상한 · 분할 크기는 정하지 않았다 |
 
 **현재 경로(코드 대조 사실)**
 

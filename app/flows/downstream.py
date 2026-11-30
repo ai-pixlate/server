@@ -928,11 +928,10 @@ def _render_inputs(db: Session, run_id: int, sid: int, *, style_defaults: dict[s
             "style_defaults": typeset.style_inputs() if style_defaults is None else style_defaults}
 
 
-def _render_section(m: dict[str, Any], texts: dict[int, str], styles: dict[int, Any],
-                    sources: dict[int, str | None]) -> typeset.RenderResult:
-    data = get_store().get(m["background"]["key"])
-    if m["background"]["sha256"] and sha256_bytes(data) != m["background"]["sha256"]:
-        raise AdoptionRejected("배경이 고정 입력과 다르다", code="INPUT_CHANGED")
+def check_render_env(m: dict[str, Any]) -> None:
+    """지금 렌더 환경이 고정 입력과 같은지 — 렌더러 · FE 번들 · 스타일 기본값 자료(설정 · 글꼴 · 규칙 버전).
+    다르면 INPUT_CHANGED, 자료를 쓸 수 없으면 StyleDefaultsUnavailable. 섹션을 새로 그릴 때(_render_section)와
+    N6 최종 렌더가 채택된 섹션 결과를 다시 쓸 때(final) 모두 먼저 본다."""
     if mismatch := common.renderer_mismatch(m):  # 미리보기·최종 렌더 공통(최종 렌더는 고정 입력의 renderer 를 넘긴다)
         raise AdoptionRejected(mismatch, code="INPUT_CHANGED")
     current = typeset.style_inputs()
@@ -940,6 +939,14 @@ def _render_section(m: dict[str, Any], texts: dict[int, str], styles: dict[int, 
         raise typeset.StyleDefaultsUnavailable(current["unavailable"])
     if current != m.get("style_defaults"):  # 설정 자료·폰트·규칙 버전 중 하나라도 다르면(6.6 ⑤)
         raise AdoptionRejected("스타일 기본값 자료가 고정 입력과 다르다", code="INPUT_CHANGED")
+
+
+def _render_section(m: dict[str, Any], texts: dict[int, str], styles: dict[int, Any],
+                    sources: dict[int, str | None]) -> typeset.RenderResult:
+    data = get_store().get(m["background"]["key"])
+    if m["background"]["sha256"] and sha256_bytes(data) != m["background"]["sha256"]:
+        raise AdoptionRejected("배경이 고정 입력과 다르다", code="INPUT_CHANGED")
+    check_render_env(m)
     defaults = typeset.load_role_defaults()
     # 원본 폭(기본 크기 환산 기준) = 섹션 배경 폭 — Pillow 렌더와 같은 기준(MVP 섹션은 원본 전체 폭)
     with Image.open(io.BytesIO(data)) as im:

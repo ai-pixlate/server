@@ -21,7 +21,7 @@
 - **지문**: `app.manifest`는 `pipeline.handoff.canonical`(JCS)에 위임한다. BE·AI 지문 구현은 하나다.
 - **AI 실패 보고**: 블록별 결과가 있으면 항목별 실패로, 없으면 `AdapterFailed`(`TRANSLATE_<KIND>` 등)로 기록한다. 오류 코드 문자열은 task `errorCode` 후보이며 API enum이 아니다.
 - **GPU 정리**: BE가 폐기를 확정하면 `handoff_status`가 `discard`를 돌려주고 AI `cleanup()`이 `verified`·`adopted`·`discard`일 때만 지운다. 인계 없이 권한을 잃은 시도만 BE가 따로 폐기 여부를 확인한다.
-- **남은 것**: 번역문 검사 연결(8절) — 문구 2차 첫 활성화의 규칙 검사 연결·검증 필수 조건은 8절과 계약 5.1.1을 따르며, LLM 판정은 12월 최종 통합에서 연결(8.13). GPU 제어 HTTP 바인딩.
+- **남은 것**: 번역문 검사 연결(8절) — 문구 2차 첫 활성화의 규칙 검사 연결·검증 필수 조건은 8절과 계약 5.1.1을 따르며, LLM 판정은 최종 통합에서 연결(8.13). GPU 제어 HTTP 바인딩.
 
 ## 1. 실행 상태 — AI 쪽이 지켜야 할 것
 
@@ -327,7 +327,7 @@ python -m pipeline.run ocr --split pipeline/samples/synthetic_01/expected/split.
 - 등록 때 `review_manifest(request, cfg)` · `text_check_manifest(request)`로 지문을 계산해 `expected_input_manifest_sha256`과 시도의 고정 지문에 둔다.
 - 현재 결과 유효성(`check.inputKey`)은 규칙 검사 요청과 같은 형식으로 `text_check_input_keys(request)`를 불러 블록별 키를 얻는다(revision·배치 제외). 등록 때의 키와 조회·채택·확정 때 현재 입력으로 다시 만든 키를 블록마다 비교한다. 저장 위치·필드는 BE가 정한다. 키가 같아도 lease·현재 시도·취소/확정 보호를 생략하지 않으며 섹션 보고는 부분 채택하지 않는다.
 - 용어집 공급(`select_glossary`)은 인증↔문구 충돌 예외를 쓰려면 `gl.Entry`에 DB `term_kind`를 넘긴다. 넘기지 않으면 기존 동작(충돌 시 공급 실패)이다. 블록별 공급 관계(`gl.select_by_block`)를 번역 요청까지 전달하는 형식은 미정이다(`contract.md` 5.1.1).
-- **활성 검사 구성**: 실행(작업)마다 이번에 돌릴 검사를 정해 등록 · 집계에 같은 값을 쓴다 — 규칙 검사만 `("rule",)` 또는 두 검사 `("rule", "llm")`. stage 허용과 실제 활성화는 분리한다. 문구 2차 첫 활성화에 규칙 검사 연결·검증은 필수이며(계약 5.1.1), LLM 판정의 BE 연결은 PM 결정대로 12월 최종 통합에서 한다(D12 보완, BE 확인 2026-11-30 — 연결 세부는 8.13). [BE–AI §3.1 A7] 비활성 검사는 등록하지 않는다. 구성을 어디에 둘지(설정 · 실행 행 등)는 BE가 정한다. 새 API 필드 · DB 스키마는 AI가 정하지 않는다.
+- **활성 검사 구성**: 실행(작업)마다 이번에 돌릴 검사를 정해 등록 · 집계에 같은 값을 쓴다 — 규칙 검사만 `("rule",)` 또는 두 검사 `("rule", "llm")`. stage 허용과 실제 활성화는 분리한다. 문구 2차 첫 활성화에 규칙 검사 연결·검증은 필수이며(계약 5.1.1), LLM 판정의 BE 연결은 최종 통합에서 한다(PM 결정 D12 보완, PR #168 BE 확인 2026-11-30 — 연결 세부는 8.13). [BE–AI §3.1 A7] 비활성 검사는 등록하지 않는다. 구성을 어디에 둘지(설정 · 실행 행 등)는 BE가 정한다. 새 API 필드 · DB 스키마는 AI가 정하지 않는다.
 
 ### 8.2 등록 위치
 
@@ -420,7 +420,7 @@ python -m pipeline.run ocr --split pipeline/samples/synthetic_01/expected/split.
 
 | # | 결과 |
 |---|---|
-| E1 | LLM 판정의 BE 연결은 PM 결정대로 12월 최종 통합에서 한다(D12 보완). BE가 결정을 다시 확인했다. 연결 세부는 E2~E5 |
+| E1 | LLM 판정의 BE 연결은 최종 통합에서 한다(PM 결정 D12 보완). BE가 결정을 다시 확인했다. 연결 세부는 E2~E5 |
 | E2 | 확정 — 의미 키는 `review.review_input_keys(request, cfg)` |
 | E3 | 확정 — 채택 때 BE가 채택 payload의 같은 블록 · 같은 `external_id` 판정에서 `reason`과 `unverified_conditions`를 flag로 복사해 보존한다. 결합 · 중복 처리는 아래 E4의 기준(8.11)을 따른다 |
 | E4 | 확정 — 신호 `reason`에 판단 이유(조건부면 확인할 조건 포함), `basisArticle`은 null |
@@ -453,7 +453,7 @@ python -m pipeline.run ocr --split pipeline/samples/synthetic_01/expected/split.
 | E6 | 규칙 검사 신호의 `reason`(현재 null)을 사전 사유로 채울지 정한다 | 규칙 · LLM 결과는 같은 등급 한 신호(8.11) — 한쪽만 설명이 있으면 화면이 고르지 않다. AI 생성 설명이 아닌 선택 사항 | BE · PM |
 | E7 | LLM 호출 시간 제한 · 출력 상한 · 분할 크기 · 재시도 운영값을 정한다 | 실측에서 개발 잠정값 60초로 화장품 섹션 호출 4회 중 2회 시간 초과, 출력 상한 16,384로 40회 중 11회 응답 잘림(같은 설정 재시도 불가) — 실패면 설명 대신 「⚠ 검사하지 못했습니다」 | BE(실행 정책) · AI(config 기본값은 사용자 확정) |
 
-**남은 것**: 운영 LLM 실행 · 판단 이유 저장 · API 신호 변환 · 화면 표시 확인(12월 최종 통합 연결), 같은 코드 다중 신호의 경고 확인 식별(#82 warningKey), LLM 최종 실패의 확인 절차와 근거 부족 판정의 표시(#81), 출처 표시(`verdict_basis`, E4), LLM 호출의 출력 상한 · 분할 크기(E7).
+**남은 것**: 운영 LLM 실행 · 판단 이유 저장 · API 신호 변환 · 화면 표시 확인(최종 통합 연결), 같은 코드 다중 신호의 경고 확인 식별(#82 warningKey), LLM 최종 실패의 확인 절차와 근거 부족 판정의 표시(#81), 출처 표시(`verdict_basis`, E4), LLM 호출의 출력 상한 · 분할 크기(E7).
 
 ## 9. 긴 섹션 타일 OCR 인계(2026-10-13)
 

@@ -1460,6 +1460,11 @@ def test_final_render_new_run_after_success_is_kept(env, monkeypatch):
     runs, cur = _final(job)
     assert [r["status"] for r in runs] == ["done", "done"] and (cur["status"], cur["retry_count"]) == ("done", 0)
     # 저장 뒤(done/N6)에도 새 렌더는 기존대로 허용된다. 그 새 실행이 한도까지 실패하면 실행 failed, 이전 성공으로 우회 불가
+    # 입력이 그대로면 새 실행은 채택된 섹션 결과를 재사용해 그리지 않으므로(fix/n6-partial-render-recovery) 실패가 생기지 않는다.
+    # 재사용 후보가 없는 재렌더(예: 렌더 판이 바뀐 뒤)를 만들어, 실패가 쌓이는 경로를 그대로 본다.
+    from app.flows import final
+
+    monkeypatch.setattr(final, "_reusable", lambda *a, **k: None)
     fr.mode = "fatal"
     for n in range(3):  # 새 실행(0) → 재시도(1·2)
         assert c.post(f"/v1/jobs/{job}/render").status_code == 202

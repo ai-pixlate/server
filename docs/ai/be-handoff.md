@@ -121,9 +121,9 @@
 
 | 자료 | 경로 | 소유 · 성격 |
 |---|---|---|
-| 설정 자료(정본) | `pipeline/data/style_defaults.json` — `defaults_version` `role-style@2026-11-05.2`(정렬을 역할별 값으로, `schema_version` 2) | AI. 디자인 토큰(`type_tokens`, 출처 design_image)과 사용자 승인 매핑 · 보완값(`pipeline_mapping`, 출처 user_approved)을 나눠 담는다. 같은 값을 다른 파일에 따로 두지 않는다 |
+| 설정 자료(정본) | `pipeline/data/style_defaults.json` — `defaults_version` `role-style@2026-11-30.1`(측정 굵기용 글꼴 5종 추가 — 이전 `role-style@2026-11-05.2`는 정렬을 역할별 값으로, `schema_version` 2) | AI. 디자인 토큰(`type_tokens`, 출처 design_image)과 사용자 승인 매핑 · 보완값(`pipeline_mapping`, 출처 user_approved)을 나눠 담는다. 같은 값을 다른 파일에 따로 두지 않는다 |
 | 로더 · 검증 · 계산 | `pipeline/handoff/style_defaults.py` — `load_style_defaults` · `verify_fonts` · `resolve_block` · `render_inputs` · `RULE_VERSION`(`role-style-rule/1`) | AI. 정책 규칙(`bundle.py`)처럼 BE가 import해 쓰는 것을 전제로 한다. 조판 · 측정은 하지 않는다 |
-| 폰트 파일 | `pipeline/data/fonts/pretendard/` — `Pretendard-Regular.otf` · `Pretendard-SemiBold.otf` · `LICENSE.txt` | 공식 배포본 그대로 저장소에 포함(git checkout으로 배포). 검증 · 재현 도구 `pipeline/data/fonts/tools/fetch_fonts.py` |
+| 폰트 파일 | `pipeline/data/fonts/pretendard/` — `Pretendard-{Thin,Light,Regular,Medium,SemiBold,Bold,Black}.otf` · `LICENSE.txt`(Thin · Light · Medium · Bold · Black은 측정 굵기용, 2026-11-30) | 공식 배포본 그대로 저장소에 포함(git checkout으로 배포). 검증 · 재현 도구 `pipeline/data/fonts/tools/fetch_fonts.py` |
 | 사례(입력 · 기대 결과) | `pipeline/samples/style_defaults/cases.json` — 10건(8종) | AI. 기대값은 손 계산(검증 대상 코드로 생성하지 않음) |
 | 참고 렌더 | `pipeline/handoff/style_reference.py` | AI 검증용. 운영 렌더 아님(6.5) |
 | 테스트 | `tests/test_pipeline_style_defaults.py` | 설정 · 폰트 · 환산 · 사례 · 참고 렌더 |
@@ -145,6 +145,11 @@
 |---|---|---|---|
 | `Pretendard-Regular.otf` | 1,574,352 | `3ffbacde6ab8411f1d2db54bb9b1f0b3ee2a738932033722cf0388c06aed1c93` | CFF · name ID 16/17 `Pretendard`/`Regular` · OS/2 usWeightClass 400 · `Version 1.309;Glyphs 3.2 (3225)` |
 | `Pretendard-SemiBold.otf` | 1,583,704 | `c89bc43027dc7cde5726e96223376f8eec09302b2fc1f8147fd5b57cfc376118` | CFF · name ID 16/17 `Pretendard`/`SemiBold` · OS/2 usWeightClass 600 · 같은 버전 |
+| `Pretendard-Thin.otf` | 1,487,484 | `635354dcdcc133318be74f9a83cb59d29652c56d463bcd34e20a8cd6e01f3af9` | CFF · `Pretendard`/`Thin` · usWeightClass 100 · 같은 버전(측정 굵기용, 2026-11-30) |
+| `Pretendard-Light.otf` | 1,599,968 | `51418ee96ef96e9059db88d7da82f24fada1f4aca70d5157c878ea6b460dd343` | CFF · `Pretendard`/`Light` · usWeightClass 300 · 같은 버전(측정 굵기용) |
+| `Pretendard-Medium.otf` | 1,584,068 | `d39e50e4bb52b4993b6a4eeb821a171254745bd824446af01e1f616b89fface0` | CFF · `Pretendard`/`Medium` · usWeightClass 500 · 같은 버전(측정 굵기용) |
+| `Pretendard-Bold.otf` | 1,576,660 | `2e91915fab54df71cc9598ebf608b2bdb54c6fe3c066ac61dff0bc44fca71cc7` | CFF · `Pretendard`/`Bold` · usWeightClass 700 · 같은 버전(측정 굵기용) |
+| `Pretendard-Black.otf` | 1,559,552 | `94628b0bcea8936b6e5c30d98d685eb9bbaffb0fe2ed255542ecc656c248e021` | CFF · `Pretendard`/`Black` · usWeightClass 900 · 같은 버전(측정 굵기용) |
 | `LICENSE.txt` | 4,419 | `b04538c9abec39a3db75108cf0af0fd9c77032fe8aa2cf38345b4d250e98e38e` | SIL Open Font License 1.1 |
 
 출처: 공식 저장소 `orioncactus/pretendard`의 릴리스 v1.3.9 `Pretendard-1.3.9.zip`(47,304,526 byte, SHA-256 `04be351a74d6bf7d60c480a3087e51d185485d35a52023142af1df19eb8c428a`) 안의 `public/static/` OTF와 `LICENSE.txt`. OFL은 라이선스를 함께 두는 조건으로 재배포를 허용한다 — 폰트와 `LICENSE.txt`를 같은 폴더에 둔다.
@@ -269,10 +274,10 @@ FE는 PATCH의 사용자 조정 객체에 편집한 필드만 넣는다(본문�
 | 연결할 것 | 지금 | 필요한 것 | 담당 |
 |---|---|---|---|
 | 측정 굵기 저장 | `StyleHandler`가 ⑦ 결과에서 4키(`font_color` · `bg_color` · `est_font_px` · `align`)만 `text_block.style`에 저장한다 | `font_weight`를 `text_block.style`의 선택 키로 함께 저장한다(BE 동의 2026-11-30). 키가 없는 기존 4키 데이터는 지금처럼 역할 굵기로 그린다. `resolve_block`은 `style`에 `font_weight`가 있으면 읽고, 없는 기존 저장값도 그대로 받는다 | BE |
-| 설정 자료의 글꼴 등록 | `style_defaults.json`의 `fonts.faces`에 Regular(400) · SemiBold(600)만 있다 | 다섯 굵기의 글꼴 파일과 해시 등록. 등록 전에는 `resolve_block`이 측정 굵기를 쓰지 않고 역할 굵기를 낸다 | AI |
+| 설정 자료의 글꼴 등록 | **등록함(2026-11-30, `role-style@2026-11-30.1`)** — `style_defaults.json`의 `fonts.faces`에 일곱 굵기(100 · 300 · 400 · 500 · 600 · 700 · 900)가 있다 | — `resolve_block`은 `style`에 `font_weight`가 있으면 그 굵기를 낸다 | AI |
 | 렌더 글꼴 | 서버 HTML 렌더의 고정 글꼴(`app/html_render.py` `FONT_FILES`)과 FE 조판이 400 · 600만 쓴다 | Thin · Light · Medium · Bold · Black 추가(BE · FE와 합의, 담당 구분은 BE가 다시 확인 2026-11-30, 일정 미정) | BE · FE |
 
-- **화면 결과와 입력 지문은 따로 본다**(BE 요청 2026-11-30). `font_weight`를 저장하기 시작해도 설정 자료에 그 굵기 글꼴이 없으면 그려지는 굵기는 같다. 그러나 렌더 입력 지문은 블록 `style` 전체의 해시(`style_sha256`, `app/flows/downstream.py` `_render_inputs`)를 담으므로 키가 더해진 블록은 지문이 바뀐다. 설정 자료에 글꼴을 등록하면 설정 · 글꼴 해시(`app/typeset.py` `style_inputs`)가 바뀌어 모든 렌더 입력 지문이 바뀐다. 그래서 AI 설정 자료 등록은 BE · FE 렌더 글꼴 반영과 순서를 맞춰 넣는다 — AI가 먼저 등록하지 않는다.
+- **화면 결과와 입력 지문은 따로 본다**(BE 요청 2026-11-30). `font_weight`를 저장하기 시작해도 설정 자료에 그 굵기 글꼴이 없으면 그려지는 굵기는 같다. 그러나 렌더 입력 지문은 블록 `style` 전체의 해시(`style_sha256`, `app/flows/downstream.py` `_render_inputs`)를 담으므로 키가 더해진 블록은 지문이 바뀐다. AI 설정 자료의 글꼴 등록(2026-11-30)은 설정 · 글꼴 해시(`app/typeset.py` `style_inputs`)를 바꿔, 배포 뒤 모든 렌더 입력 지문이 이전과 달라진다 — 진행 중이던 미리보기는 새 입력으로 다시 그려진다. BE가 `font_weight`를 저장하기 전에는 그려지는 굵기가 같다. BE가 저장을 켜면 측정 굵기가 렌더 입력으로 나가므로, 그 전에 BE · FE 렌더 글꼴(Thin · Light · Medium · Bold · Black)이 있어야 한다 — 없으면 브라우저가 가까운 굵기나 합성 굵기로 그릴 수 있다. [사용자 결정 2026-11-30]
 
 - 결과 형식이 바뀌어 ⑦ 구현 표시(`style_schema`)가 3이 된다. 배포 전에 계산된 스키마 1 · 2 결과는 `parse_style_result`가 계산 당시 형식대로 검증하므로 그대로 채택된다(굵기를 채우지 않는다). BE 채택 시험(`tests/test_exec_style_compat.py`)은 스키마 2 결과 채택 사례를 더했다 — DB가 필요해 AI 쪽에서는 실행하지 못했다.
 - 굵기는 블록당 하나다. 일부 단어만 굵은 문단은 한 굵기로 그려진다.

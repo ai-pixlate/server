@@ -1,7 +1,8 @@
 """A+ 넘침 조판 자동 조정 — 원본 경로 자동 조정(`handoff.typeset_adjust`)을 A+ 모듈 한 장에 맞춰 감싼 것(가짜 측정기).
 
-개발용 v1(docs/ai/aplus.md 4.9): 사진 · 장식은 장애물 · 1B는 글 상자 구역 안에서만(사진은 장애물 아님) · 그 밖은 모듈 가장자리에서
-margin 안쪽까지 · 문구는 슬롯 내용에서 읽고 상자 · 스타일 · 사진 자리는 호출자가 넘김 · 입력 오류는 예외.
+개발용 v1(docs/ai/aplus.md 4.9): 사진 · 장식은 장애물 · 1B는 글 상자 구역 좌우 안에서만(사진은 장애물 아님) · 그 밖은 모듈 좌우
+가장자리에서 margin 안쪽까지(이미 그 밖의 글 상자는 그 끝까지) · 위아래 경계 없음 · 문구는 슬롯 내용에서 읽고 상자 · 스타일 · 사진 자리는
+호출자가 넘김 · 입력 오류는 예외.
 """
 import pytest
 
@@ -13,7 +14,7 @@ from pipeline.handoff import typeset_geometry as geo
 from pipeline.types import AplusItem, AplusModule, AplusText
 
 SPEC = load_spec()
-CFG = {"aplus_typeset": {"margin_x": 40, "margin_y": 22}}
+CFG = {"aplus_typeset": {"margin_x": 40}}
 CW = 10.0  # 가짜 측정기: 글자 하나 폭 10px × 배율, 한 줄
 
 
@@ -106,7 +107,7 @@ def test_without_obstacles_widening_stops_at_module_margin():
     assert f["status"] == "unresolved" and right(f["system"]["box"]) == pytest.approx(970 - 40)
     widen = next(s for s in f["steps"] if s["op"] == "widen")
     assert r["ids"][str(widen["limitedBy"]["right"])] == "bound:right"
-    assert r["margins"] == {"x": 40.0, "y": 22.0} and r["bounds"] == {"x": 40.0, "y": 22.0, "w": 890.0, "h": 256.0}
+    assert r["margins"] == {"x": 40.0} and r["bounds"] == {"left": 40.0, "right": 930.0}
 
 
 def test_center_aligned_widens_both_sides_within_margin():
@@ -118,10 +119,33 @@ def test_center_aligned_widens_both_sides_within_margin():
 
 
 def test_bound_strips_make_free_limits_equal_bounds():
-    bounds = {"x": 40.0, "y": 22.0, "w": 890.0, "h": 256.0}
-    strips = typeset.bound_strips(bounds, ta.GAP_PX, 970, 300)
+    strips = typeset.bound_strips({"left": 40.0, "right": 930.0}, ta.GAP_PX, 970, 300)
+    assert len(strips) == 2  # 위아래 띠는 없다 — 높이를 늘리지 않는다
     lim = geo.free_limits({"x": 100, "y": 100, "w": 50, "h": 20}, strips, 970, 300, ta.GAP_PX, set())
-    assert (lim["left"], lim["right"], lim["top"], lim["bottom"]) == pytest.approx((40, 930, 22, 278))
+    assert (lim["left"], lim["right"], lim["top"], lim["bottom"]) == pytest.approx((40, 930, 0, 300))
+
+
+def test_box_low_in_module_still_widens():
+    """템플릿이 아래쪽에 놓은 글 칸(5B 항목 본문 — 아래 끝 286)도 위아래 경계에 막히지 않고 옆 자리만큼 넓힌다(PR #172 BE 검토 1번)."""
+    m = AplusModule(template="5B", headline=T(words(20)), items=[AplusItem(title=T(words(10)), body=T(words(30))),
+                                                                  AplusItem(title=T(words(10)), body=T(words(10)))])
+    layout = {"headline": {"box": {"x": 135, "y": 22, "w": 700, "h": 40}, "style": style("center")},
+              "items[0].title": {"box": {"x": 60, "y": 226, "w": 271, "h": 22}, "style": style("center")},
+              "items[0].body": {"box": {"x": 60, "y": 250, "w": 271, "h": 36}, "style": style("center")},
+              "items[1].title": {"box": {"x": 639, "y": 226, "w": 271, "h": 22}, "style": style("center")},
+              "items[1].body": {"box": {"x": 639, "y": 250, "w": 271, "h": 36}, "style": style("center")}}
+    f = run(m, layout, [], slot=5)["fields"]["items[0].body"]
+    widen = next(s for s in f["steps"] if s["op"] == "widen")
+    assert f["status"] == "resolved" and f["system"]["fontScale"] == 1.0 and f["system"]["box"]["w"] >= 300
+    assert "limitedByOverlap" not in widen
+
+
+def test_box_already_outside_margin_is_not_blocked_by_strip():
+    """반전 4A처럼 템플릿이 좌우 여백 밖에 놓은 글 상자(오른쪽 끝 935)는 경계를 그 끝까지 넓혀 띠와 겹치지 않는다."""
+    m = AplusModule(template="4A", headline=T(words(29)))
+    r = run(m, {"headline": {"box": {"x": 655, "y": 64, "w": 280, "h": 72}, "style": style()}}, [], slot=4)
+    widen = next(s for s in r["fields"]["headline"]["steps"] if s["op"] == "widen")
+    assert r["bounds"]["right"] == 935.0 and widen["why"] == "no_room" and "limitedByOverlap" not in widen
 
 
 # --- 1B: 글 상자 구역 안에서만, 사진은 장애물 아님 ----------------------------------------------------
@@ -133,7 +157,7 @@ def test_1b_ignores_full_photo_and_stays_in_text_area():
     r = run(m, {"headline": {"box": {"x": 80, "y": 92, "w": 372, "h": 44}, "style": style()}}, graphics, slot=1)
     f = r["fields"]["headline"]
     assert f["status"] == "resolved" and right(f["system"]["box"]) <= 476 and f["system"]["fontScale"] < 1.0
-    assert r["margins"] is None and r["bounds"] == {"x": 56.0, "y": 70.0, "w": 420.0, "h": 140.0}
+    assert r["margins"] is None and r["bounds"] == {"left": 56.0, "right": 476.0}
     assert not any(v.startswith("photo:") for v in r["ids"].values())
 
 
@@ -165,7 +189,7 @@ def test_module_without_text_does_not_measure():
 
 
 def test_default_config_has_margins():
-    assert typeset.validate_config(cfgmod.load_config(), SPEC) == (40.0, 22.0)
+    assert typeset.validate_config(cfgmod.load_config(), SPEC) == 40.0
 
 
 # --- 입력 오류 ---------------------------------------------------------------------------------------
@@ -190,9 +214,9 @@ def test_1b_without_text_area_is_an_error():
             {"headline": {"box": {"x": 80, "y": 92, "w": 372, "h": 44}, "style": style()}}, [], slot=1)
 
 
-@pytest.mark.parametrize("c, match", [({}, "표가 없다"), ({"aplus_typeset": {"margin_x": 40}}, "없는 키"),
-                                      ({"aplus_typeset": {"margin_x": 500, "margin_y": 22}}, "margin_x"),
-                                      ({"aplus_typeset": {"margin_x": 40, "margin_y": True}}, "margin_y")])
+@pytest.mark.parametrize("c, match", [({}, "표가 없다"), ({"aplus_typeset": {}}, "없는 키"),
+                                      ({"aplus_typeset": {"margin_x": 500}}, "margin_x"),
+                                      ({"aplus_typeset": {"margin_x": True}}, "margin_x")])
 def test_config_errors(c, match):
     with pytest.raises(ValueError, match=match):
         typeset.validate_config(c, SPEC)

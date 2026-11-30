@@ -4,8 +4,10 @@
 이웃 간격, 끝까지 넘치면 마지막 시도를 남김)을 A+ 모듈 한 장에 맞춰 감싼다. 규칙 자체는 그대로 쓰고 아래만 A+에 맞춘다
 (사용자 결정 2026-11-30).
 - 사진 · 장식은 장애물이다 — 호출자가 넘긴 자리(`photo` · `decoration`)를 조판 대상이 아닌 블록으로 넘긴다.
-- 바깥 경계 — 1B는 글 상자 구역(`text_area`), 그 밖은 모듈 가장자리에서 `aplus_typeset.margin_x` · `margin_y` 안쪽.
-  경계 밖은 장애물 띠로 막는다(띠를 간격만큼 바깥에 두어 넓힐 수 있는 한계가 경계와 같게 한다).
+- 좌우 경계 — 1B는 글 상자 구역(`text_area`)의 좌우, 그 밖은 모듈 좌우 가장자리에서 `aplus_typeset.margin_x` 안쪽. 이미 그 밖에
+  놓인 글 상자가 있으면 경계를 그 상자 끝까지 넓힌다(템플릿이 정한 자리를 띠가 막지 않게). 경계 밖은 좌우 장애물 띠로 막는다(띠를 간격만큼
+  바깥에 두어 넓힐 수 있는 한계가 경계와 같게 한다). 이 규칙은 높이를 늘리지 않으므로 위아래 경계는 두지 않는다 — 위아래 띠가 있으면
+  아래쪽 글 칸의 폭 확장까지 막는다(PR #172 BE 검토).
 - 1B는 사진을 장애물로 보지 않는다 — 모듈 전체가 사진이다.
 - 문구는 슬롯 내용(`AplusModule`)에서 읽고, 글 칸의 상자 · 렌더 스타일과 사진 · 장식 자리는 호출자가 넘긴다(규격 데이터에
   글자 크기 · 굵기 · 행간과 배치 변형별 상자가 구조화돼 있지 않다).
@@ -24,35 +26,35 @@ from pipeline.handoff import typeset_geometry as geo
 from pipeline.types import AplusModule
 
 TABLE = "aplus_typeset"
-RULE_VERSION = "aplus-typeset/1"
+RULE_VERSION = "aplus-typeset/2"  # 2: 위아래 경계를 없애고 좌우 경계를 글 상자 끝까지 넓힘
 GRAPHIC_KINDS = ("photo", "decoration", "text_area")  # photo = 큰 사진 · 마크 · 항목 사진 · 사진 배경 구역, text_area = 1B 글 상자 구역
 FULL_PHOTO_TEMPLATES = ("1B",)  # 모듈 전체가 사진 — 사진을 장애물로 보지 않고 글 상자 구역 안에서만 조정한다
 STYLE_KEYS = ("fontFamily", "fontWeight", "fontSizePx", "fontScale", "fontColor", "align", "letterSpacingEm", "lineHeightRatio")
 ALIGNS = ("left", "right", "center")
-_BOUND_IDS = {"left": -1001, "right": -1002, "top": -1003, "bottom": -1004}
+_BOUND_IDS = {"left": -1001, "right": -1002}
 
 
 def _finite_number(v: Any) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
-def validate_config(cfg: Mapping[str, Any], spec: AplusSpec) -> tuple[float, float]:
-    """[aplus_typeset] 설정 검증. 통과하면 (margin_x, margin_y). 어기면 ValueError."""
+def validate_config(cfg: Mapping[str, Any], spec: AplusSpec) -> float:
+    """[aplus_typeset] 설정 검증. 통과하면 margin_x. 어기면 ValueError."""
     if TABLE not in cfg:
         raise ValueError(f"config에 [{TABLE}] 표가 없다")
     c = cfg[TABLE]
-    missing = [k for k in ("margin_x", "margin_y") if k not in c]
+    missing = [k for k in ("margin_x",) if k not in c]
     if missing:
         raise ValueError(f"잘못된 [{TABLE}] 설정: 없는 키 " + ", ".join(f"{TABLE}.{k}" for k in missing))
     w, h = spec.raw["canvas"]["width"], spec.raw["canvas"]["height"]
     errors = []
-    for k, size in (("margin_x", w), ("margin_y", h)):
+    for k, size in (("margin_x", w),):
         v = c[k]
         if not _finite_number(v) or not 0 <= v < size / 2:
             errors.append(f"{TABLE}.{k}={v!r} — 수치(bool 제외) · 유한값 · 0 이상 · 캔버스 절반({size / 2:g}) 미만")
     if errors:
         raise ValueError(f"잘못된 [{TABLE}] 설정: " + "; ".join(errors))
-    return float(c["margin_x"]), float(c["margin_y"])
+    return float(c["margin_x"])
 
 
 def text_fields(m: AplusModule) -> list[tuple[str, str]]:
@@ -92,14 +94,13 @@ def _style(v: Any, where: str) -> dict[str, Any]:
 
 
 def bound_strips(bounds: Mapping[str, float], gap: float, width: float, height: float) -> list[dict[str, Any]]:
-    """경계 밖을 막는 장애물 띠 4개. 띠는 경계에서 gap만큼 바깥에서 시작한다 — free_limits가 띠에서 gap을 빼므로 한계가 경계와 같다."""
+    """좌우 경계 밖을 막는 장애물 띠 2개(위아래로는 끝없이). 띠는 경계에서 gap만큼 바깥에서 시작한다 — free_limits가 띠에서 gap을 빼므로
+    한계가 경계와 같다."""
     big = 10.0 * max(width, height)
-    x0, y0, x1, y1 = bounds["x"], bounds["y"], bounds["x"] + bounds["w"], bounds["y"] + bounds["h"]
+    left, right = bounds["left"], bounds["right"]
     return [
-        {"blockId": _BOUND_IDS["left"], "x": -big, "y": -big, "w": (x0 - gap) + big, "h": 3 * big},
-        {"blockId": _BOUND_IDS["right"], "x": x1 + gap, "y": -big, "w": big, "h": 3 * big},
-        {"blockId": _BOUND_IDS["top"], "x": -big, "y": -big, "w": 3 * big, "h": (y0 - gap) + big},
-        {"blockId": _BOUND_IDS["bottom"], "x": -big, "y": y1 + gap, "w": 3 * big, "h": big},
+        {"blockId": _BOUND_IDS["left"], "x": -big, "y": -big, "w": (left - gap) + big, "h": 3 * big},
+        {"blockId": _BOUND_IDS["right"], "x": right + gap, "y": -big, "w": big, "h": 3 * big},
     ]
 
 
@@ -116,7 +117,7 @@ def adjust_module(module: AplusModule, layout: Mapping[str, Mapping[str, Any]], 
     if module.template not in spec.template_ids:
         raise ValueError(f"없는 템플릿 {module.template!r}")
     tid = module.template
-    margin_x, margin_y = validate_config(cfg, spec)
+    margin_x = validate_config(cfg, spec)
     width, height = float(spec.raw["canvas"]["width"]), float(spec.raw["canvas"]["height"])
 
     texts = text_fields(module)
@@ -162,10 +163,12 @@ def adjust_module(module: AplusModule, layout: Mapping[str, Mapping[str, Any]], 
         raise ValueError(f"{tid}는 글 상자 구역(text_area)이 있어야 한다")
 
     if text_area is not None:
-        bounds, margins = text_area, None
+        left, right, margins = text_area["x"], text_area["x"] + text_area["w"], None
     else:
-        bounds = {"x": margin_x, "y": margin_y, "w": width - 2 * margin_x, "h": height - 2 * margin_y}
-        margins = {"x": margin_x, "y": margin_y}
+        left, right, margins = margin_x, width - margin_x, {"x": margin_x}
+    # 템플릿이 이미 경계 밖에 놓은 글 상자는 띠와 겹쳐 폭 확장이 막히므로, 경계를 그 상자 끝까지 넓힌다
+    bounds = {"left": min([left] + [b["box"]["x"] for b in blocks]),
+              "right": max([right] + [b["box"]["x"] + b["box"]["w"] for b in blocks])}
     for side, bid in _BOUND_IDS.items():
         ids[bid] = f"bound:{side}"
 

@@ -173,6 +173,5 @@ min_fragment_ratio = 0.003     # 넓혀 자른 조각 넓이 대비 이 비율�
 pad_ratio = 0.04               # 대상에 맞춰 다시 자른 뒤 두르는 투명 여백(긴 변 대비). 시험 전
 edge_touch_ratio = 0.02        # 대상이 자른 자리의 한 변을 이 비율 넘게 차지하면 "잘렸을 수 있음" 표시
 
-[aplus_typeset]                # A+ 템플릿 모듈 — 넘침 조판 자동 조정(aplus.md 4.9 · open-questions #97). 원본 경로 자동 조정 규칙을 그대로 쓰고 경계만 A+에 맞춘다. 모두 개발용 잠정값
-margin_x = 40                  # 폭을 넓힐 수 있는 모듈 좌우 가장자리 안쪽 여백(px). spec.json global_notes 여백 「좌우 40~56px」의 작은 쪽. 1B는 글 상자 구역이 경계라 쓰지 않는다
-margin_y = 22                  # 같은 위아래 여백(px). global_notes 「위 22~28px」의 작은 쪽
+[aplus_typeset]                # A+ 템플릿 모듈 — 넘침 조판 자동 조정(aplus.md 4.9 · open-questions #97). 원본 경로 자동 조정 규칙을 그대로 쓰고 좌우 경계만 A+에 맞춘다. 개발용 잠정값
+margin_x = 40                  # 폭을 넓힐 수 있는 모듈 좌우 가장자리 안쪽 여백(px). spec.json global_notes 여백 「좌우 40~56px」의 작은 쪽. 이미 그 밖에 놓인 글 상자는 그 끝까지. 1B는 글 상자 구역이 경계라 쓰지 않는다. 높이를 늘리지 않으므로 위아래 여백은 없다

@@ -688,6 +688,7 @@ class LlmResponseError(VlmError):
 # ③ llm_assist 최종 504 → 해당 섹션 heuristic_v2 결과 사용. 인계 기록용 이름이며 API 코드가 아니다(① SPLIT_FALLBACK_KIND와 같은 성격)
 MERGE_FALLBACK_KIND = "merge_llm_heuristic_v2"
 FALLBACK_HTTP_CODES = frozenset({504})  # 사용자 결정 2026-11-30 — 확인된 GS-03 N2 504 경로만. 넓히려면 결정을 다시 받는다
+MERGE_FALLBACK_CAUSE_MAX = 500  # 대체 기록 cause(예외 문자열) 최대 글자 수 — 인계 payload · verify_result 크기 제한(BE 제안 PR #174)
 
 
 def heuristic_fallback_cause(e: VlmError) -> dict[str, Any] | None:
@@ -709,7 +710,8 @@ def heuristic_fallback_cause(e: VlmError) -> dict[str, Any] | None:
     if attempts != GEMINI_MAX_ATTEMPTS:
         return None
     return {"http_code": cause.code, "status": getattr(cause, "status", None), "attempts": attempts,
-            "request_id": getattr(cause, "gemini_request_id", None), "cause": f"{type(cause).__name__}: {cause}"}
+            "request_id": getattr(cause, "gemini_request_id", None),
+            "cause": f"{type(cause).__name__}: {cause}"[:MERGE_FALLBACK_CAUSE_MAX]}
 
 
 def resolve_prompt_path(p: str) -> Path:

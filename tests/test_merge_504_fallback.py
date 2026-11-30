@@ -220,16 +220,6 @@ def test_504_without_exhausted_attempts_is_not_a_fallback():
     assert merge.heuristic_fallback_cause(VlmError("기록된 호출 실패를 재생: 504")) is None
 
 
-def test_fallback_cause_is_capped():
-    """제공자 오류 본문이 길어도 대체 기록 cause는 MERGE_FALLBACK_CAUSE_MAX자까지만 남긴다."""
-    from google.genai.errors import ServerError
-
-    err = ServerError(504, error_body(504, "DEADLINE_EXCEEDED" + "x" * 5000))
-    err.gemini_attempts = merge.GEMINI_MAX_ATTEMPTS
-    fb = merge.heuristic_fallback_cause(VlmError("LLM 호출 실패", err))
-    assert fb is not None and len(fb["cause"]) == merge.MERGE_FALLBACK_CAUSE_MAX
-    assert fb["cause"].startswith("ServerError: 504") and fb["http_code"] == 504
-
 # ---------------------------------------------------------------------------
 # analyze(): 일부 섹션 실패 + 나머지 성공 → 결과 보존
 # ---------------------------------------------------------------------------

@@ -1,0 +1,19 @@
+v1.1.0 반복 실측 — Codex 최초 집계 / PM 검수 전
+회차: baseline-v1-1-0-gs-v1-20261130-02
+실행 종료: GS01 N2 실패, GS02 N4 실패, GS03 N4 실패. N5 및 N6 도달 0건. 최종 이미지 0장.
+GS03 N3 사용자 무수정 확인 이력은 review/GS-03-N3-response.json에 보존.
+GS03_016: section77/block674 OCR HOW/TOSF → translate491 실패 → 자동 재시도555 실패 → 상품 N4 중단. 인과 단정은 하지 않음.
+H01: GS01 0/1, GS02 0/12, GS03 0/18 = 0/31 (0%). 동결 기준 생성대상 분모이며 입력은34장 유지.
+H02/H04 machine_snapshot: GS02/03 모두 N4 중단 미리보기; 공식 채택 PM 판정 보류. 미완성을 완성 원본으로 간주하지 않음.
+H03/H04 service_final: 최종 산출물 부재로 등급/보존율 산출 불가. H05 제외.
+TQ01: 고정105개 중 이미지해시 연결76개, 전체 OCR 연결 미확보로 CER 미측정.
+TQ02/04 보류, TQ03 별도 모델 평가 필요(부분 번역 후보 보존), TQ05 독립셋 필요, TQ06 자동 기준 미확정.
+OP01: 0/3 작업 완료. N2 완료2, N4 도달2/완료0, N6 도달0.
+OP02: 논리작업579개 중 success563/recovered1/blocked15. 상품 완료율과 다른 단위.
+OP03: 자동 재시도 발생 논리작업4개. GS02 N2 회복; GS01 N2 및 GS02/03 번역 전부실패 복구 안 됨.
+OP04: 완료된 N2 GS02 3150.015초, GS03 1904.375초. N4/N6/전체 완료시간은 미산출. 사용자 대기759.453초 별도.
+OP05: API471회. 알려진 토큰 입력969796/응답106620/사고366702, 추정액$2.39695425. 미확정36회 예약$37.44. 점유$39.83695425. 실제 청구액 미확인.
+OP06: N5 미도달, 평가대상 없음/발표 제외. OP07: 규제판정 findings없음72/88, 자동 제외6섹션. 독립 규제 재현율 아님. 최종규격 검증 미측정.
+보존 검증: 미리보기 GS02 43개/GS03 36개 해시 일치. 기존 첫 실측 기록 미수정. 별도 재실행 없음.
+공식 도구 export validation issues=[]; evaluation_sessions 미확정으로 formal_complete=false. export의 승인 보류 정적 문구는 실제 사용자 유료실행 승인을 취소하지 않음.
+상세: case-results.json, source-status.json, quality-scope.json, measurable-metrics.json, TQ-status.json, cost-reconciliation.json, repeat-comparison.json, GS03-016-failure-chain.json, preservation-index.json.

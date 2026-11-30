@@ -1,0 +1,31 @@
+{
+  "status": "Codex 최초 집계·PM 검수 전; 기존 공식 확정 보류 유지",
+  "BE": "b04f3c37be9c1fffb88f8a7867d252e0dd1e696b",
+  "FE": "8bc022662b03d81514b0b5284ed0a543e1813fcc",
+  "conditions": "기존 사전 비과금 검증의 고정 조건 유지. 실행 중 코드/설정 변경 및 수동 유료 재실행 없음.",
+  "first_run": {
+    "calls": 408,
+    "occupied_usd": 25.055639750000005,
+    "GS-01": "N2 실패",
+    "GS-02": "N6 렌더 실패",
+    "GS-03": "N4 번역 실패"
+  },
+  "repeat": {
+    "calls": 471,
+    "occupied_usd": 39.83695425,
+    "GS-01": "N2 504 실패; 3회 분석 시도",
+    "GS-02": "N2 자동 재시도로 회복 후 N4 번역 실패; GS02_006 미리보기 baseline-probe-changed-layout 재발",
+    "GS-03": "N4 부분 번역 실패 7개 섹션 및 GS03_016 전부 실패 1개 섹션; 자동 재시도 후 실패"
+  },
+  "calls_delta": 63,
+  "occupancy_delta_usd": 14.781314499999993,
+  "known_token_estimate_delta_usd": 0.22131449999999964,
+  "unconfirmed_requests_delta": 14,
+  "interpretation": "같은 버전에서 GS02 실패 도달 단계가 달라짐. GS01 타임아웃 및 GS03_016 OCR/번역 실패는 재발. 성공 하위 결과가 있어도 상품 전체 완료로 연결되지 않음. 2회만으로 실패확률 또는 번역 변화와 실패의 인과를 확정하지 않음.",
+  "PM_required": [
+    "N4 중단 미리보기의 공식 machine_snapshot 채택 범위",
+    "H02/H04 부분 산출물 공식 평가 가능 여부",
+    "1차·2차 첫 실측·반복 회차 비교 조건 및 최종 공식 인정"
+  ],
+  "additional_model_calls": 0
+}

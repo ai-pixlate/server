@@ -1,0 +1,100 @@
+{
+  "evaluation_run_id": "baseline-v1-1-0-gs-v1-20261128-01",
+  "product_version": "1.1.0",
+  "product_commit": "b04f3c37be9c1fffb88f8a7867d252e0dd1e696b",
+  "measurement_scope": {
+    "measured_quality_metrics": [
+      "H01",
+      "H02",
+      "H03",
+      "H04"
+    ],
+    "human_intervention": "confirmation_only"
+  },
+  "protocol_version": "v1",
+  "protocol_commit": "47ffa8340deaca3a22c4ebfb6027ffcf7d7bf756",
+  "reference_version": "gs-v1-frozen-reference-set-20261124",
+  "reference_freeze": {
+    "verified_by": "기존 PM 승인 2건 연결(reference-approval.json 참조)",
+    "verified_at": "2026-11-24T01:09:20.351210+00:00",
+    "evidence_ref": {
+      "path": "reference-approval.json",
+      "sha256": "9040e5ff27dcc2ac7a52e7e339046199517e4d243647d203b1c8de83506a6aa6"
+    },
+    "reference_file": {
+      "path": "reference_units.jsonl",
+      "sha256": "2dac6e16f29d969af1d48d759590cbedc23f5b95075604144636418b6f40c593"
+    }
+  },
+  "dataset_id": "gs-v1",
+  "country": "US",
+  "language": "en",
+  "source_keys": [
+    "GS-01-IMG-001",
+    "GS-01-IMG-002",
+    "GS-02-IMG-001",
+    "GS-02-IMG-002",
+    "GS-02-IMG-003",
+    "GS-02-IMG-004",
+    "GS-02-IMG-005",
+    "GS-02-IMG-006",
+    "GS-02-IMG-007",
+    "GS-02-IMG-008",
+    "GS-02-IMG-009",
+    "GS-02-IMG-010",
+    "GS-02-IMG-011",
+    "GS-02-IMG-012",
+    "GS-02-IMG-013",
+    "GS-02-IMG-014",
+    "GS-03-IMG-001",
+    "GS-03-IMG-002",
+    "GS-03-IMG-003",
+    "GS-03-IMG-004",
+    "GS-03-IMG-005",
+    "GS-03-IMG-006",
+    "GS-03-IMG-007",
+    "GS-03-IMG-008",
+    "GS-03-IMG-009",
+    "GS-03-IMG-010",
+    "GS-03-IMG-011",
+    "GS-03-IMG-012",
+    "GS-03-IMG-013",
+    "GS-03-IMG-014",
+    "GS-03-IMG-015",
+    "GS-03-IMG-016",
+    "GS-03-IMG-017",
+    "GS-03-IMG-018"
+  ],
+  "created_at": "2026-11-28T14:29:22.934110+00:00",
+  "recorded_budget": {
+    "max_calls": 1367,
+    "max_amount": 50,
+    "reserve_per_call": 1.04,
+    "currency": "USD",
+    "settle_usage": true,
+    "sdk_attempts": 1,
+    "reservation_verified": true,
+    "model": "gemini-3.8-flash",
+    "input_per_million": 0.75,
+    "output_per_million": 3.75,
+    "basis": "2026-11-30 공식 Standard 요금 확인 https://aistudio.google.com/docs/pricing#gemini-3.8-flash : 입력 $0.75/M, 출력(thinking 포함) $3.75/M. 예약 $1.04/회. SDK 2.29.0 기본 attempts=1. 실제 청구액 미확인."
+  },
+  "hardware": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python": "3.12.10",
+    "cpu_count": 16,
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": "555.97",
+    "gpu_total_mib": 8188,
+    "gpu_used_mib_before": 841,
+    "verification": "기존 동일 장비 기록; 이번에는 모델 로딩/추론 없음"
+  },
+  "resource_limits": {
+    "additional_limits": "none; release configuration unchanged",
+    "ocr": "cpu",
+    "lama": "cuda:0 FP32"
+  },
+  "manifest_source_sha256": "a298d5f7a7d378542706ed18bc6e92855ce2ecd22ddaa8bde8ea395ba025b4a7",
+  "FE_commit": "8bc022662b03d81514b0b5284ed0a543e1813fcc",
+  "metadata_note": "기존 manifest에서 필요한 항목만 발췌. 준비 당시 문구는 당시 기록이며 실행 시각은 execution.jsonl의 이벤트를 사용. FE SHA는 R2 repeat-comparison.json 및 기존 검수 기록과 대조."
+}

@@ -1,0 +1,18 @@
+{
+  "calls": 408,
+  "known_token_estimate_usd": 2.17563975,
+  "unconfirmed_calls": 22,
+  "reservation_per_call_usd": 1.04,
+  "reserved_usd": 22.880000000000003,
+  "occupied_usd": 25.055639750000005,
+  "actual_billed_usd": null,
+  "call_limit": 1367,
+  "budget_limit_usd": 50,
+  "new_calls_during_scoring": 0,
+  "known_tokens": {
+    "prompt_token_count": 858960,
+    "candidates_token_count": 99144,
+    "thoughts_token_count": 324028
+  },
+  "usage_sha256": "7cfe01ea81943c3152fbe16ab1395e160f369c7b3871b1213880c0e36bc2553d"
+}

@@ -80,7 +80,7 @@
 | `is_product_label` | 제품 용기·패키지에 인쇄된 텍스트 여부 |
 | `is_brand_logo` | 브랜드명 전체 일치에 따른 로고 판정 여부 |
 | `is_excluded` | DB가 두 판정 플래그의 OR로 자동계산 (2.4) |
-| `style` | 처리 대상 블록의 측정값 `font_color` · `bg_color` · `est_font_px` · `align` 4키를 보존한다. 적용 스타일과 `align_basis`는 분리한다(6.7). 2차 미리보기 이외 경로의 전달 스키마·호환 상세는 #14·#78 [BE–AI §4.1] ⑦이 잰 굵기 `font_weight`의 저장 키 · 전달은 미정이다(#101) [사용자 결정 2026-11-26] |
+| `style` | 처리 대상 블록의 측정값 `font_color` · `bg_color` · `est_font_px` · `align` 4키를 보존한다. 적용 스타일과 `align_basis`는 분리한다(6.7). 2차 미리보기 이외 경로의 전달 스키마·호환 상세는 #14·#78 [BE–AI §4.1] ⑦이 잰 굵기 `font_weight`는 `style`의 선택 키로 저장하고, 키가 없는 기존 4키 데이터는 역할 굵기로 그린다. 렌더 연결 순서는 #101 [사용자 결정 2026-11-26] [BE 회신 2026-11-30 PR #168 issuecomment-7270936024] |
 | `trans_1` | 의미와 문맥을 보존한 번역문 |
 | `overflow` | 현재 배치 영역의 폭 또는 높이 초과 여부 (6.2) |
 | `auto_adjust` | 사용자 배치 영역 조정값 (6.1). DB 열 이름은 `layout_adjust`(migrations 0013, `db-map.md` 3.3) |
@@ -328,7 +328,7 @@ is_product_label OR is_brand_logo
 > 검사 함수의 payload·판정 규칙은 D12의 AI 내부 기준이다. 요청 검증과 의미 입력 유효성의 분리, 명시적 활성 검사, producer 소유와 채택·확정 보호는 BE–AI 채택 원칙이다. 외부 요청/응답 스키마, DB·봉투 Stage·라우팅·기존 N5 이관·경고 확인 식별은 `be-handoff.md` 8절과 기존 미결 #82·#83에서 구체화한다. [통합 D12] [BE–AI §2·3]
 
 - **구성**: 규칙 검사 `text_check`(영어 금지 표현 재대조 · 강제 용어)와 번역문 LLM 규제 판정 `translation_review`는 독립된 검사다. 서로의 결과를 입력으로 받거나 지우지 않으며 번역문 · 사용자 수정문 · `section_verdict` · `content_findings`를 바꾸지 않는다. 섹션 단위 시도 · 블록별 결과이며 자동 번역 직후와 번역문 수정 뒤 같은 경로를 쓴다. [통합 D12]
-- **통합 시점 · 활성 검사**: AI는 두 검사를 모두 제공한다. stage 이름 허용과 실제 실행 활성화는 분리하며, 2차에는 stage 허용을 검토하고 LLM 실제 연결은 3차(11/27) 제안으로 공동 일정 확인이 남는다. [BE–AI §3.1 A7] 이번 실행에서 돌릴 검사(활성 검사)는 BE가 명시하며 실행 상태 none에서 추정하지 않는다. 비활성 검사의 과거 결과는 현재 경고로 쓰지 않는다. [통합 D12]
+- **통합 시점 · 활성 검사**: AI는 두 검사를 모두 제공한다. stage 이름 허용과 실제 실행 활성화는 분리하며, 2차에는 stage 허용을 검토한다. [BE–AI §3.1 A7] LLM 판정의 BE 연결은 PM 결정대로 12월 최종 통합에서 하며 연결 세부는 `be-handoff.md` 8.13이다. [통합 D12] [BE 회신 2026-11-30 PR #168 issuecomment-7270936024] 이번 실행에서 돌릴 검사(활성 검사)는 BE가 명시하며 실행 상태 none에서 추정하지 않는다. 비활성 검사의 과거 결과는 현재 경고로 쓰지 않는다. [통합 D12]
 - **흐름 · 표시**: 자동 번역 직후 검사는 N4에서 끝난 뒤 N5로 넘어가고, 최종 실패면 실패 안내와 함께 N5로 진행한다. N5 수정 후 검사 중에는 확정을 거절한다. 2차 규칙 검사 최종 실패는 안내 후 추가 확인 없이 진행하는 계약이다(서버 구현 대기). 포함 섹션의 번역 실패 경고는 확인 대상이다. Notion §3.4·D12의 검사 실패 ‘확인 후 진행’은 이전 결정으로 보존하며, 3차 LLM 검사 실패 시 확인 절차는 별도 합의 대상이다(#81). 규칙 · LLM 결과는 같은 등급의 「규제 검증 결과」 한 신호이며 화면에 출처 · 불일치 안내를 두지 않는다(내부 구분은 유지). 검사 실패 블록은 「⚠ 검사하지 못했습니다」로 표시한다. `condition_unverifiable`은 확인할 조건을 포함한 조건부 경고로 보이며 같은 블록 · 같은 사전 항목의 조건부 경고와 중복 표시하지 않는다. `insufficient_evidence` · `insufficient_context`의 표시는 미결(12월 계획)이다. [통합 D12]
 - **입력**: `targets[{block_key, revision, text, is_product_label, is_brand_logo}]`는 검사 대상(라벨 · 로고 false · false, 비공백 원문 · 번역문), `context[{block_key, revision, is_product_label, is_brand_logo}]`는 대상 밖 섹션 블록(번역문 없음, 라벨 · 로고는 2.4 완료 조합)이다. 섹션 블록 키는 두 목록의 합집합에 정확히 한 번 나온다. 라벨 · 로고 값은 BE 공급 계약 후보이며 누락을 false로 추정하지 않는다. 이웃 섹션은 넣지 않는다. [통합 D12]
 - **항목**: 검사 항목 = 적용 분류의 regulated · conditional 전체(문자열 매칭과 무관). 참고 항목 = 적용 분류의 allowed(판정 대상 아님 · 다른 항목의 위험이나 규칙 경고를 해제하지 않음 · risk 근거 불가). 적용 분류 밖 항목은 ID만 기록한다. [통합 D12]
@@ -413,7 +413,7 @@ is_product_label OR is_brand_logo
 - 승인된 역할별 자간을 CSS `letter-spacing`, 커닝을 `font-kerning: normal`로 적용한다. 별도 끝 자간 제거 보정은 추가하지 않으며 Pillow의 폭·줄 구성을 새 렌더의 정답으로 삼지 않는다. [조판 D-05]
 - 문장을 자동 축약하거나 잘라내지 않고 블록 clipping·ellipsis·line-clamp로 숨기지 않는다. 넘침 문구는 ‘⚠ 글자가 넘칩니다 — 짧은 표현이 필요합니다’다. [조판 협의 2절 TYPE-13]
 - 기존 역할별 폰트·크기·굵기·자간·행간 승인값은 11장과 `be-handoff.md` 6.2를 유지한다. 크기 환산 비율 최종값은 기존 `open-questions.md` #85의 미정 상태를 유지한다. 사용자 브라우저와 BE가 호출하는 FE 렌더 경로는 같은 폰트 파일·굵기를 사용하고 지정 폰트 로딩 실패 시 대체 폰트로 촬영하지 않는다. `document.fonts.ready` 완료만으로 로딩 성공을 간주하지 않는다. [통합 D11] [조판 협의 3절 TYPE-14]
-- 원본 정렬을 우선하고 근거가 없을 때만 승인된 역할별 기본 정렬(값은 `pipeline/data/style_defaults.json`)을 쓴다. 한 줄이라는 이유만으로 실제 원본 정렬이 left라고 확정하지 않는다. `align_basis`는 측정 style과 별도로 저장·전달·지문에 보존한다. 저장 키·공통 계산 모듈 소유는 #78에 남는다(6.7). [BE–AI §4.1] 기존 데이터의 근거를 추측해 복원하거나 새 정렬 임계값을 정하지 않는다. [조판 D-03·07] [조판 협의 3-1절] 기본 정렬을 공통 left 하나에서 역할별 값으로 둔 것은 사용자 결정이다. [사용자 결정 2026-11-05]
+- 원본 정렬을 우선하고 근거가 없을 때만 승인된 역할별 기본 정렬(값은 `pipeline/data/style_defaults.json`)을 쓴다. 한 줄이라는 이유만으로 실제 원본 정렬이 left라고 확정하지 않는다. `align_basis`는 측정 style과 별도로 저장·전달·지문에 보존한다. [BE–AI §4.1] `text_block.style` 밖에 따로 저장하며 실제 열 이름은 BE가 정한다. [BE 회신 2026-11-30 PR #168 issuecomment-7270936024] 공통 계산 모듈 소유는 #78에 남는다(6.7). 기존 데이터의 근거를 추측해 복원하거나 새 정렬 임계값을 정하지 않는다. [조판 D-03·07] [조판 협의 3-1절] 기본 정렬을 공통 left 하나에서 역할별 값으로 둔 것은 사용자 결정이다. [사용자 결정 2026-11-05]
 
 ### 6.5 사용자 조정과 자동 조정의 경계
 
@@ -421,7 +421,7 @@ is_product_label OR is_brand_logo
 - 사용자 배율은 유한한 양의 절대 배율이고 수치 상한 없이 섹션 경계로 제한한다. 증감 0.05·Undo 50단계는 BE 회신상 PM 확정이다. 2차 공개 계약에서 FE는 박스 중심을 고정하고 폭·높이에 새 배율/기존 배율을 곱한다. 경계를 넘으면 크기를 유지해 섹션 안으로 옮기고, 다음 확대가 섹션보다 크면 `[+]`, 다음 배율이 0 이하면 `[−]`를 비활성화한다. Undo는 과거 revision 복원이 아니라 최신 revision으로 과거 값을 다시 저장하는 편집이다. [BE–AI §4.2]
 - FE는 기존 블록 PATCH의 사용자 조정 객체 안에 실제 편집한 필드만 보낸다. 현재 2차 OpenAPI에서 본문의 필수 `trans1`·`revision`은 별도로 전송한다. 박스와 절대 배율을 함께 바꾸면 같은 revision의 한 편집으로 원자적으로 저장하고, 박스만 바꾸면 배율을 생략한다. 필드 생략은 보존, 사용자 조정 객체 null은 사용자 조정만 해제, 안쪽 `box`·`fontScale`의 null은 해당 필드만 해제한다. `box`를 보내면 좌표 전체가 필요하며 일부 좌표만 보내거나 빈 조정 객체를 보내면 422다. 사용자 수정·해제가 원본 bbox·AI 기준값·시스템 조정값을 지우지 않는다. 2차 `layoutAdjust`의 요청 형식·거절 응답과 출처 불명 기존 박스의 해제·Undo는 OpenAPI blockPatch 「블록 배치」에 정의돼 있다(FE 11-09 확정 포함). 구 `auto_adjust` 값의 2차 저장 변환은 6.1 「2차 저장과 적용값」, 서버 구현 상태는 `status.md` ⑨ 행이다. 3차 시스템 조정 저장과 추가 오류 계약은 #87에서 관리한다. [BE–AI §4.2 FE-13] [OpenAPI · blockPatch 「블록 배치」]
 - 저장 → BE의 FE 재렌더 호출 → 완료 확인·결과 채택 → 최신 적용값·preview·넘침·경계 판정 조회를 연결한다. Notion §4.2는 저장 결과의 최신 revision·실제 적용값·출처와 재렌더 등록 여부를 구분한다. 2차 OpenAPI에서는 PATCH 응답의 블록과 재렌더 등록 여부를 확인하고 실제 적용값은 `/preview`의 `renderInput`에서 읽는다. `rerenderTaskId`는 필수 nullable이며 null은 이 요청이 새 재렌더 작업을 만들지 않았다는 뜻이다. 기존 진행 작업의 추적은 계속한다. 저장 응답만으로 렌더 완료나 넘침 해소로 표시하지 않는다. [BE–AI §4.2 Q-05]
-- 2차 저장·응답에서는 배율 1.0이면 `fontScale`만, 원본 bbox와 같으면 `box`만 null로 정규화한다. 두 필드 모두 조정이 없을 때만 `layoutAdjust`가 null이다. 시스템 조정이 있는 3차에는 사용자가 명시한 1·원본 bbox도 해당 필드의 사용자 override로 보존한다. 3차의 사용자·시스템 조정 합성 우선순위(null 해제 후 적용 포함)는 미정이다. 시스템 조정 자체의 생성 입력·버전·재사용/무효화/재계산 조건은 미정이며 렌더 결과 최신성과 구분해 관리한다. [BE–AI §4.2] [합의 관리표 9.1.3]
+- 2차 저장·응답에서는 배율 1.0이면 `fontScale`만, 원본 bbox와 같으면 `box`만 null로 정규화한다. 두 필드 모두 조정이 없을 때만 `layoutAdjust`가 null이다. 시스템 조정이 있는 3차에는 사용자가 명시한 1·원본 bbox도 해당 필드의 사용자 override로 보존한다. 3차의 해제 의미는 BE가 동의했고 FE 확인 전이다: 필드 생략은 기존 사용자 값 유지, 사용자 조정 객체 null은 사용자 조정 전체 해제, 안쪽 필드 null은 그 필드의 사용자 지정만 해제, 해제된 필드는 시스템 값이 있으면 시스템 값·없으면 원본, 원본 박스·배율 1.0 명시는 사용자 값으로 보존해 시스템 값보다 우선한다. 현재 2차는 해제하면 원본으로 돌아가므로 FE 확인 뒤 BE가 OpenAPI와 2차 정규화·저장·렌더를 함께 맞춘다. [BE 회신 2026-11-30 PR #168 issuecomment-7272468480] 시스템 조정의 저장 형식·실행 단계·측정은 BE 확인 중이다(#87). 시스템 조정 자체의 생성 입력·버전·재사용/무효화/재계산 조건은 미정이며 렌더 결과 최신성과 구분해 관리한다. [BE–AI §4.2] [합의 관리표 9.1.3]
 
 ### 6.6 이미지 경계 이탈과 출력 제한 — Q-07, 3차 범위
 
@@ -487,7 +487,7 @@ is_product_label OR is_brand_logo
 - 규칙의 regulated·conditional 매칭은 `type=regulatory`로 보존하며 `dictionary_verdict_status`·사전 ID·span을 유지한다. 매칭을 위반 확정으로 표시하지 않는다. Notion A9에 따라 내부 원판정·조건·근거를 보존한다. 2차 공개 신호는 금지·조건부 모두 `prohibited_expression`으로 FE·PM 확정이며, 두 판정을 구별할 공개 필드의 이름·값은 미정이다. 강제 용어 미적용은 `type=mandatory_term_unapplied`이며 `producer=glossary_validation`이 소유·교체한다. A9의 확정 전 확인 대상 제외 제안은 Notion에서 PM 미승인이다. 이 제안과 별도로 OpenAPI의 2차 ConfirmRequest는 포함 섹션의 `translation_failed`만 필수 확인 대상으로 명시한다. 강제 용어 근거는 보존한다. [BE–AI §3.3 A9]
 - producer별 소유·교체 원칙은 BE–AI 채택이다. 아래 LLM 예제의 추가 필드(`judgment` · `undetermined_reason` · `location_key`)와 위치 네 필드의 null 표현은 AI 내부 형식이며 외부 저장/API 스키마는 공동 확정 전이다. [통합 D12] [BE–AI §3.3]
 - `translation_llm_review` 항목은 `detected_by: "llm"`이며 `judgment`(risk · undetermined) · `undetermined_reason` · `location_key`를 더 갖는다. no_risk는 항목을 만들지 않는다. 위치마다 1건이고 위치 없는 undetermined는 `problem_text` · `start` · `end` · `location_key` 네 필드가 모두 null인 1건이다(네 필드는 모두 있거나 모두 null). `location_key`는 한 보고의 블록 결과 안에서만 유일하므로 시도와 함께 식별한다. 근거 ID는 원본 `external_id`로 받으며 DB id 변환은 BE가 한다. [통합 D12]
-- LLM 판단 이유(`reason`) · 미확인 조건(`unverified_conditions`)은 위 flag 항목에 없고 보고의 블록 판정(`judgments[]`)에만 있다 — 같은 블록 · 같은 `external_id`의 판정 1건이 대응한다. 이를 저장하고 화면 신호로 전달하는 형식은 **정하지 않았다**(미합의 제안 `be-handoff.md` 8.13, `open-questions.md` #91). [통합 D12]
+- LLM 판단 이유(`reason`) · 미확인 조건(`unverified_conditions`)은 위 flag 항목에 없고 보고의 블록 판정(`judgments[]`)에만 있다 — 같은 블록 · 같은 `external_id`의 판정 1건이 대응한다. AI flag 형식은 바꾸지 않는다. BE가 채택 때 그 판정의 `reason` · `unverified_conditions`를 flag로 복사해 보존하고, 신호 `reason`에 판단 이유를 싣는다(`basisArticle`은 null). `insufficient_evidence` · `insufficient_context` 판정은 보존하되 표시가 정해질 때까지 신호로 내지 않는다. 세부와 남은 출처 표시는 `be-handoff.md` 8.13 · `open-questions.md` #91. [통합 D12] [BE 회신 2026-11-30 PR #168 issuecomment-7270936024]
 
 ```json
 {"type": "regulatory", "producer": "translation_llm_review", "revision": 4, "external_id": "RG-001",
@@ -604,7 +604,7 @@ N2 병합 · N4 번역의 요청 시간 제한·최대 호출 수는 `pipeline.m
 - 스타일은 측정값과 역할 기본값의 적용값을 분리한다. 역할 기본값은 D11 사용자 승인값이고 설정 자료 정본은 `pipeline/data/style_defaults.json`이다. 이 밖의 값을 임의로 추가하지 않는다. [통합 D9] [통합 D11] 기본 정렬도 역할별 값이다(6.4). [사용자 결정 2026-11-05]
 - 유효한 측정 글자색·크기·정렬은 유지하고 NULL인 항목만 역할 기본값으로 채운다. ⑦ 실패는 실패로 남기고 세 항목 모두 기본값으로 조판한다. 측정 크기는 원본 px이므로 기준 폭 배율·em_ratio를 다시 곱하지 않는다. 기본 크기 = 기준 크기 × 원본 폭 / 375(반올림 없음). [통합 D11]
 - 폰트 패밀리·자간(적용 크기 대비 비율)·행간(적용 크기 × 1.2)은 역할 설정이며 측정값으로 기록하지 않는다. 처리 제외 블록·빈 원문·번역 없는 칸은 기본값으로 조판하지 않고, bg_color로 배경을 칠하지 않는다. 넘침을 이유로 유효 측정값 교체·자동 축소·문구 축약을 하지 않는다. [통합 D11]
-- 굵기는 ⑦이 잰 값(`font_weight` — 100 · 300 · 500 · 700 · 900)이 있고 그 굵기의 글꼴 파일이 설정 자료에 있을 때만 측정 굵기를 쓰고, 없으면(NULL · ⑦ 실패 · 굵기 측정 전 결과 · 글꼴 미등록) 역할 굵기를 쓴다. 측정 굵기의 저장 키(`text_block.style`) · BE 채택 · 렌더 글꼴 추가는 아직 연결되지 않았다(`open-questions.md` #101). [사용자 결정 2026-11-26]
+- 굵기는 ⑦이 잰 값(`font_weight` — 100 · 300 · 500 · 700 · 900)이 있고 그 굵기의 글꼴 파일이 설정 자료에 있을 때만 측정 굵기를 쓰고, 없으면(NULL · ⑦ 실패 · 굵기 측정 전 결과 · 글꼴 미등록) 역할 굵기를 쓴다. 측정 굵기의 저장(`text_block.style`의 선택 키) · BE 채택 · 렌더 글꼴 추가는 아직 연결되지 않았다(`open-questions.md` #101). [사용자 결정 2026-11-26] 저장 방식과 글꼴 담당(렌더 글꼴은 BE · FE, 설정 자료 등록은 AI)은 BE가 확인했고 일정은 미정이다. 글꼴 등록은 렌더 입력 지문을 바꾸므로 BE · FE · AI가 순서를 맞춰 넣는다(`be-handoff.md` 6.10). [BE 회신 2026-11-30 PR #168 issuecomment-7270936024]
 
 ## 12. 코드와 계약의 차이
 
@@ -621,4 +621,4 @@ N2 병합 · N4 번역의 요청 시간 제한·최대 호출 수는 `pipeline.m
 | ⑥ 운영 시간 제한 | 운영값 미정(#75) | BE가 `limits`를 넘기지 않아 개발용 config 값을 쓰고 기록에 `dev_config`로 남긴다 | 미정 유지 | #75 |
 | 정책만 다시 계산 | 정책 변경만으로 AI 추론을 다시 실행하지 않는다(1.2 · 9장) | 운영 인계는 판정과 정책을 한 번에 수행하며(`run_judgment`) 정책만 다시 계산하는 경로가 없다 | 코드 지연 | 구현 시점 |
 | 재포함 섹션의 결과 재사용 | 유효한 결과 재사용(9장) | proceed마다 하류 파생값을 지우고 다시 계산한다(`_clear_previous`) | 코드 지연 | 구현 시점 |
-| 번역 후 검사 · 수정 재검증 | 번역문 수정 시 규제 · 강제 용어 재검증(5.1 · 7.2) | 검사 함수(`run_text_check`)는 있으나 BE가 부르지 않고 `compliance_flags`는 초기화만 한다 | 코드 지연 | BE 연결(`open-questions.md` 0.1) |
+| 번역 후 검사 · 수정 재검증 | 번역문 수정 시 규제 · 강제 용어 재검증(5.1 · 7.2) | 규칙 검사(`run_text_check`)는 BE가 번역 직후와 N5 수정 뒤에 등록해 부르고 결과를 `compliance_flags`에 채택한다(`app/flows/text_check.py`, PR #127 · #132). `PIXLATE_ACTIVE_CHECKS` 기본값이 비어 있어 `rule`을 넣지 않으면 검사를 돌리지 않는다. 번역문 LLM 규제 판정(`translation_review`)은 stage 허용만 있고 BE가 부르지 않는다(`develop` `0e5b2c1` 코드 정적 대조 2026-11-27) | 규칙 검사는 연결 · 기본 꺼짐, LLM 판정은 코드 지연 | 규칙 검사는 `PIXLATE_ACTIVE_CHECKS=rule`로 dev 검증 뒤 운영 반영(BE 회신 2026-11-30), LLM 판정은 12월 최종 통합에서 연결(`be-handoff.md` 8.8 · 8.13, `open-questions.md` 0.1 · #83) |

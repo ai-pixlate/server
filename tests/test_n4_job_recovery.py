@@ -572,7 +572,8 @@ def test_zero_target_retry_section_successes_kept_in_job_wide_count(env, monkeyp
     A 를 대상 섹션으로 세어 다른 섹션은 빈 칸 대체 진행, [다시 시도] 가 받아져야 한다."""
     import app.tasks as tasks
 
-    # 번역 한도 1: 다른 섹션은 자동 재시도 1회로 한도를 다 쓰고(성공분 0), A 의 부분 실패는 자동 재시도가 없어 사용자 재시도 1회가 남는다
+    # 번역 한도 1: 작업 자동 재시도는 없으며 각 섹션에 사용자 재시도 1회가 남는다.
+    # 다른 섹션은 아래에서 사용자 재시도를 실행해 한도를 소진한다(성공분 0).
     monkeypatch.setitem(downstream.MAX_RETRY, "translate", 1)
     ids = _to_n3(env)
     c, job = ids["c"], ids["job"]
@@ -610,9 +611,28 @@ def test_zero_target_retry_section_successes_kept_in_job_wide_count(env, monkeyp
         cur = _q("SELECT id, status, target_count FROM job_async_task WHERE id = :t", t=new)[0]
         assert (cur["status"], cur["target_count"]) == ("done", 0)
         assert _successes(cur, a)["hasSuccess"] is True  # 앞 시도 보존분(+ 직접 입력)이 유효
-        oth = _q("SELECT status, retry_count, max_retry, target_count FROM job_async_task WHERE job_id = :j AND stage = 'translate' "
+        # 한도가 남은 실패 섹션은 JOB-08에서 빈 칸 대체가 아니라 재시도 대상으로 분류한다.
+        before = _plan(job)
+        retry_items = [i for i in before["retry"] if i["stage"] == "translate"]
+        assert before["available"] is True and before["blocking"] == []
+        assert {i["sectionId"] for i in retry_items} == set(others)
+        assert all(i["retryCount"] == 0 and i["maxRetry"] == 1 for i in retry_items)
+        for item in retry_items:
+            db = _session()
+            try:
+                att = dict(db.execute(text("SELECT * FROM job_async_task WHERE id = :t"),
+                                      {"t": item["taskId"]}).mappings().one())
+                plan = downstream.translate_retry_plan(db, att)
+                assert plan["target_count"] > 0
+                retried = execution.create_retry(db, att["id"], "user", **plan)
+                db.commit()
+            finally:
+                db.close()
+            tasks.run_translate(retried)
+        oth = _q("SELECT status, retry_origin, retry_count, max_retry, target_count FROM job_async_task WHERE job_id = :j AND stage = 'translate' "
                  "AND is_current AND unit_id = ANY(:s)", j=job, s=others)
-        assert oth and all(o["status"] == "failed" and o["retry_count"] >= o["max_retry"] and o["target_count"] > 0 for o in oth)
+        assert oth and all(o["status"] == "failed" and o["retry_origin"] == "user"
+                           and o["retry_count"] == o["max_retry"] == 1 and o["target_count"] > 0 for o in oth)
         assert _state(ids) == ("failed", "N4", "failed")
 
         p = _plan(job)

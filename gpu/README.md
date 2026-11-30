@@ -173,6 +173,14 @@ EC2에는 `cpu` 워커·`adopt` 워커(GPU 결과 채택 `run_adopt` 전용)·AP
 | ocr | `/data/venv-ocr-gpu` (PaddleOCR GPU — paddlepaddle-gpu 3.3.1·CUDA 12.6, torch 없음) | `/data/ocr-worker.log` | `celery -A app.celery_app:celery_app worker -Q ocr --pool=solo --concurrency=1 -n ocr@%h` |
 
 - 두 워커 모두 `--pool=solo --concurrency=1`입니다. prefork로 띄우지 않습니다(LaMa는 spawn 자식 프로세스를 쓰고, OCR은 프로세스 하나가 수 GiB를 씁니다).
+- **동시 처리 = 같은 큐의 프로세스 수**: `/data/pixlate/<큐>.instances` 에 1~4 한 숫자(파일이 없으면 1 — 지금까지와 같음).
+  `worker.sh <큐> start` 가 그 수만큼 독립 프로세스를 띄우고, `stop` 은 모두 웜 종료합니다.
+  - 1번 프로세스: 노드 `<큐>@%h` · `<큐>.pid` · `/data/<큐>-worker.log`(그대로). k번(2~4): 노드 `<큐>k@%h` · `<큐>-k.pid` · `/data/<큐>-worker-k.log`.
+  - 1번의 ready 는 호출자(AWS `gpu-env.sh`)가 확인하고, 2번부터는 `worker.sh` 가 ready 를 기다립니다. 하나라도 확인하지 못하면 실패로 끝내되
+    이미 뜬 프로세스는 끊지 않습니다(작업을 받았을 수 있음 — `stop` 절차로 정리).
+  - 프로세스마다 모델을 따로 올려 GPU 메모리를 그만큼 더 씁니다(gpu · ocr 한 벌 약 4.6GiB — T4 15GiB). `gpu-env.sh` 의 시작 전 여유 확인(기본 6144MiB)은
+    한 벌 기준이므로, 수를 올릴 때는 담당자가 여유를 따로 확인합니다. `status` 는 첫 두 줄 형식이 그대로이고 2개 이상이면 `instances=…` 줄이 붙습니다.
+  - 시험: `bash gpu/tests/worker_multi.sh`(가짜 celery · 일회용 컨테이너).
 - 두 venv를 섞지 않습니다. OCR venv에 `requirements-gpu.txt`·torch·iopaint를 넣지 않고, gpu venv에 PaddleOCR을 넣지 않습니다.
 - **인페인팅·OCR 은 GPU 로만 돕니다(2026-10-19).** `worker.sh` 가 시작할 때 venv 의 CUDA 사용 가능 여부(gpu: torch, ocr: paddle CUDA 빌드·GPU 수)를
   확인하고, 안 되면 CPU 로 시작하지 않습니다. 인페인팅 코드도 CUDA 가 없으면 초기화를 거부합니다(`pipeline/stages/inpaint_lama.py`).

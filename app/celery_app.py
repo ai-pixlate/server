@@ -49,6 +49,16 @@ BROKER_SOCKET_TIMEOUT = float(os.getenv("CELERY_BROKER_SOCKET_TIMEOUT", "30"))
 from celery.signals import worker_init, worker_process_init  # noqa: E402
 
 
+@worker_process_init.connect
+def _fresh_db_pool(**_kw):
+    """prefork 자식은 부모의 DB 연결 풀을 복제해 받는다. 같은 소켓을 두 프로세스가 쓰지 않게 자식은 빈 풀로 시작한다
+    (close=False — 부모 쪽 연결은 닫지 않는다). 아래 공급자 설치보다 먼저 연결한다(자식에서 DB 를 쓰기 전에).
+    solo 워커에서는 불리지 않는다."""
+    from app import db
+
+    db.engine.dispose(close=False)
+
+
 @worker_init.connect
 @worker_process_init.connect
 def _install_check_providers(**_kw):

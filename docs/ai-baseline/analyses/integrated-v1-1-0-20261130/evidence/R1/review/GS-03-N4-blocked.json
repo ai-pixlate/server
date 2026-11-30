@@ -1,0 +1,357 @@
+{
+  "at": "2026-11-30T03:56:49.636740+00:00",
+  "status": "GS-03 N4 blocked; process exited normally after recording failure",
+  "job_id": 9,
+  "job_step": "N4",
+  "job_status": "failed",
+  "user_N3": "review/GS-03-N3-response.json",
+  "N5_confirmation": null,
+  "product_commit": "b04f3c37be9c1fffb88f8a7867d252e0dd1e696b",
+  "failed_current_tasks": [
+    {
+      "id": 460,
+      "stage": "translate",
+      "unit_id": 65,
+      "status": "failed",
+      "error_code": "TRANSLATE_PARTIAL",
+      "error_message": "번역하지 못한 블록 1개",
+      "attempt_no": 1,
+      "retry_origin": null,
+      "source_key": "GS-03-IMG-009"
+    },
+    {
+      "id": 445,
+      "stage": "translate",
+      "unit_id": 59,
+      "status": "failed",
+      "error_code": "TRANSLATE_PARTIAL",
+      "error_message": "번역하지 못한 블록 1개",
+      "attempt_no": 1,
+      "retry_origin": null,
+      "source_key": "GS-03-IMG-004"
+    },
+    {
+      "id": 484,
+      "stage": "translate",
+      "unit_id": 77,
+      "status": "failed",
+      "error_code": "TRANSLATE_PARTIAL",
+      "error_message": "번역하지 못한 블록 1개",
+      "attempt_no": 1,
+      "retry_origin": null,
+      "source_key": "GS-03-IMG-017"
+    },
+    {
+      "id": 475,
+      "stage": "translate",
+      "unit_id": 72,
+      "status": "failed",
+      "error_code": "TRANSLATE_PARTIAL",
+      "error_message": "번역하지 못한 블록 12개",
+      "attempt_no": 1,
+      "retry_origin": null,
+      "source_key": "GS-03-IMG-014"
+    },
+    {
+      "id": 493,
+      "stage": "translate",
+      "unit_id": 64,
+      "status": "failed",
+      "error_code": "TRANSLATE_PARTIAL",
+      "error_message": "번역하지 못한 블록 1개",
+      "attempt_no": 1,
+      "retry_origin": null,
+      "source_key": "GS-03-IMG-008"
+    },
+    {
+      "id": 505,
+      "stage": "translate",
+      "unit_id": 54,
+      "status": "failed",
+      "error_code": "TRANSLATE_PARTIAL",
+      "error_message": "번역하지 못한 블록 1개",
+      "attempt_no": 1,
+      "retry_origin": null,
+      "source_key": "GS-03-IMG-002"
+    },
+    {
+      "id": 545,
+      "stage": "translate",
+      "unit_id": 76,
+      "status": "failed",
+      "error_code": "TRANSLATE_ALL_FAILED",
+      "error_message": "번역하지 못한 블록 1개",
+      "attempt_no": 2,
+      "retry_origin": "auto",
+      "source_key": "GS-03-IMG-016"
+    }
+  ],
+  "blocking_section": 76,
+  "blocking_source": "GS-03-IMG-016",
+  "blocking_block": 667,
+  "original_observed": "HOW TO USE (lower portion cropped in section)",
+  "ocr_text": "HOW\nTOSF",
+  "translation_error": "모델 명시 실패: 원문에 오탈자 또는 판독 불가능한 문자열(TOSF)이 포함되어 있어 의미를 명확히 파악할 수 없음",
+  "automatic_translation_attempts": [
+    481,
+    545
+  ],
+  "preserved_preview_sections": [
+    {
+      "section_id": 52,
+      "source_key": "GS-03-IMG-002",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\67dd6e64a66de54ef53867c1ffa4fdc282e9cb80d9975354ebe00e25f928f634",
+      "sha256": "67dd6e64a66de54ef53867c1ffa4fdc282e9cb80d9975354ebe00e25f928f634"
+    },
+    {
+      "section_id": 63,
+      "source_key": "GS-03-IMG-008",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\4e17e7edd5d3c38880e1464c357e1d7752ed2106a474fbe8a50efbf8ebb65765",
+      "sha256": "4e17e7edd5d3c38880e1464c357e1d7752ed2106a474fbe8a50efbf8ebb65765"
+    },
+    {
+      "section_id": 77,
+      "source_key": "GS-03-IMG-017",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\ab8bbf753addc1a6478f5e525cc0a40dc06400a91e8fefcbbc4c3b836ccdb306",
+      "sha256": "ab8bbf753addc1a6478f5e525cc0a40dc06400a91e8fefcbbc4c3b836ccdb306"
+    },
+    {
+      "section_id": 78,
+      "source_key": "GS-03-IMG-018",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\b62825184a14624381e56c9966154c47268bde35170057d56343a7ed5ecb7fb0",
+      "sha256": "b62825184a14624381e56c9966154c47268bde35170057d56343a7ed5ecb7fb0"
+    },
+    {
+      "section_id": 67,
+      "source_key": "GS-03-IMG-010",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\91e44ab0ae6484ff124c830eb272c7532ac0e089535ffb4506d831a7c9f3b835",
+      "sha256": "91e44ab0ae6484ff124c830eb272c7532ac0e089535ffb4506d831a7c9f3b835"
+    },
+    {
+      "section_id": 74,
+      "source_key": "GS-03-IMG-014",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\e12969ba3174012cfcfe7599da7240030cfb83e2b0e22b6dc144952364ad729d",
+      "sha256": "e12969ba3174012cfcfe7599da7240030cfb83e2b0e22b6dc144952364ad729d"
+    },
+    {
+      "section_id": 87,
+      "source_key": "GS-03-IMG-018",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\3a22025a2f8269c337e90db16a6e45c691445283b443f5b77b9d4c3ef63409c1",
+      "sha256": "3a22025a2f8269c337e90db16a6e45c691445283b443f5b77b9d4c3ef63409c1"
+    },
+    {
+      "section_id": 51,
+      "source_key": "GS-03-IMG-001",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\7d9d2ef47daedcbc9b151c19fb0f72718d77f322d422d887bdbc16e21caeaee8",
+      "sha256": "7d9d2ef47daedcbc9b151c19fb0f72718d77f322d422d887bdbc16e21caeaee8"
+    },
+    {
+      "section_id": 58,
+      "source_key": "GS-03-IMG-003",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\3b350f970837de3d508c513231b75c43eeba60f1188347fda2cfae72854503b1",
+      "sha256": "3b350f970837de3d508c513231b75c43eeba60f1188347fda2cfae72854503b1"
+    },
+    {
+      "section_id": 59,
+      "source_key": "GS-03-IMG-004",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\f02901c32a79176fadce0f85ae602e79ced30996b393e3fc5cfa8717968c44a6",
+      "sha256": "f02901c32a79176fadce0f85ae602e79ced30996b393e3fc5cfa8717968c44a6"
+    },
+    {
+      "section_id": 62,
+      "source_key": "GS-03-IMG-007",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\e32c45e4f40cca95c231b9e30a60dc0a507361ce7a761925b37ec0fc70056814",
+      "sha256": "e32c45e4f40cca95c231b9e30a60dc0a507361ce7a761925b37ec0fc70056814"
+    },
+    {
+      "section_id": 66,
+      "source_key": "GS-03-IMG-010",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\5b177fa363bf9f7d414045abbbb95a9498b9de3806733dd7c822c87c1c3d6b3a",
+      "sha256": "5b177fa363bf9f7d414045abbbb95a9498b9de3806733dd7c822c87c1c3d6b3a"
+    },
+    {
+      "section_id": 69,
+      "source_key": "GS-03-IMG-011",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\90a537daa52d69659a6de7d87dc5b128dc632960002a2296873bc3dec1fb4b44",
+      "sha256": "90a537daa52d69659a6de7d87dc5b128dc632960002a2296873bc3dec1fb4b44"
+    },
+    {
+      "section_id": 70,
+      "source_key": "GS-03-IMG-012",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\637e7034364a2b4b913e8b69216ee495f0fb181d06bf5bfe384d13e80c1fd219",
+      "sha256": "637e7034364a2b4b913e8b69216ee495f0fb181d06bf5bfe384d13e80c1fd219"
+    },
+    {
+      "section_id": 71,
+      "source_key": "GS-03-IMG-013",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\660af99f3e310a0bb26599d31f91be32ad7d36c3383b86a44644907e514617c3",
+      "sha256": "660af99f3e310a0bb26599d31f91be32ad7d36c3383b86a44644907e514617c3"
+    },
+    {
+      "section_id": 75,
+      "source_key": "GS-03-IMG-015",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\2933ca977a7ade4eeee0b571973e98848c3b4370768d14dba8c7ee08012ce424",
+      "sha256": "2933ca977a7ade4eeee0b571973e98848c3b4370768d14dba8c7ee08012ce424"
+    },
+    {
+      "section_id": 53,
+      "source_key": "GS-03-IMG-002",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\0925a760e0864cdec4845b06ed448ede0dccbf5804a8f25f294f2694c03516ad",
+      "sha256": "0925a760e0864cdec4845b06ed448ede0dccbf5804a8f25f294f2694c03516ad"
+    },
+    {
+      "section_id": 79,
+      "source_key": "GS-03-IMG-018",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\fb585c9645b5aad19d1b47fb408e92c7ae8c2b5e9e2582b611e7f529103c4bac",
+      "sha256": "fb585c9645b5aad19d1b47fb408e92c7ae8c2b5e9e2582b611e7f529103c4bac"
+    },
+    {
+      "section_id": 68,
+      "source_key": "GS-03-IMG-010",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\83ebb0d63e4c2ae56cc16bffbcfbb9f24ac59581f0390b0c8282bf6fb04d1a2c",
+      "sha256": "83ebb0d63e4c2ae56cc16bffbcfbb9f24ac59581f0390b0c8282bf6fb04d1a2c"
+    },
+    {
+      "section_id": 55,
+      "source_key": "GS-03-IMG-002",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\5559c8608423e64a0d9be4f13156a3757c6f4c4a3c7b12e7d586e93e0d222922",
+      "sha256": "5559c8608423e64a0d9be4f13156a3757c6f4c4a3c7b12e7d586e93e0d222922"
+    },
+    {
+      "section_id": 81,
+      "source_key": "GS-03-IMG-018",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\56d33eabdd1cd89860a9f72c09a4973f632f5b58a515f65ebcf469a1c8e7ef2f",
+      "sha256": "56d33eabdd1cd89860a9f72c09a4973f632f5b58a515f65ebcf469a1c8e7ef2f"
+    },
+    {
+      "section_id": 56,
+      "source_key": "GS-03-IMG-002",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\b2ada033a48896be7c3ec9d7ecf2e01dac3a2d01e846b74ff4a09f9161db54cc",
+      "sha256": "b2ada033a48896be7c3ec9d7ecf2e01dac3a2d01e846b74ff4a09f9161db54cc"
+    },
+    {
+      "section_id": 82,
+      "source_key": "GS-03-IMG-018",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\d7b08e9328d4b82b9d7fc8cff8ee9f5e446d611c875d2ea92d298685c1cd4008",
+      "sha256": "d7b08e9328d4b82b9d7fc8cff8ee9f5e446d611c875d2ea92d298685c1cd4008"
+    },
+    {
+      "section_id": 57,
+      "source_key": "GS-03-IMG-002",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\96a108acace710fe725b4d40479d587481ae811b613e6c343c0e59e6adbb9d8d",
+      "sha256": "96a108acace710fe725b4d40479d587481ae811b613e6c343c0e59e6adbb9d8d"
+    },
+    {
+      "section_id": 86,
+      "source_key": "GS-03-IMG-018",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\a104b394a09a3847356cb2c958ab8b9ca6ed370d9c06b2a71cdcef6c4d1f0405",
+      "sha256": "a104b394a09a3847356cb2c958ab8b9ca6ed370d9c06b2a71cdcef6c4d1f0405"
+    },
+    {
+      "section_id": 65,
+      "source_key": "GS-03-IMG-009",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\4d7c36344e34bb397c350240c6a0cf40e0778ec848a12f6a14d85c1b8023a883",
+      "sha256": "4d7c36344e34bb397c350240c6a0cf40e0778ec848a12f6a14d85c1b8023a883"
+    },
+    {
+      "section_id": 84,
+      "source_key": "GS-03-IMG-018",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\a5564941da01492a70e3f76f521e937a646deaf88bc4ae692ad3584da259961a",
+      "sha256": "a5564941da01492a70e3f76f521e937a646deaf88bc4ae692ad3584da259961a"
+    },
+    {
+      "section_id": 73,
+      "source_key": "GS-03-IMG-014",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\321d4347b428e3cb4dd970162414355ee29c2546a4b21aa239f2b02fe29ce002",
+      "sha256": "321d4347b428e3cb4dd970162414355ee29c2546a4b21aa239f2b02fe29ce002"
+    },
+    {
+      "section_id": 61,
+      "source_key": "GS-03-IMG-006",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\91a75b170dec963beae598571ce45bb0b8060841efde2cc3d6e3061a1a71120f",
+      "sha256": "91a75b170dec963beae598571ce45bb0b8060841efde2cc3d6e3061a1a71120f"
+    },
+    {
+      "section_id": 54,
+      "source_key": "GS-03-IMG-002",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\0e913e13c70d7afd183eaa1bcdf61d5c559dd56d2d270c5e10a458d6fafb2439",
+      "sha256": "0e913e13c70d7afd183eaa1bcdf61d5c559dd56d2d270c5e10a458d6fafb2439"
+    },
+    {
+      "section_id": 72,
+      "source_key": "GS-03-IMG-014",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\c51fdc86be2479f3f797b9dcd1844ceb7acbd7e0b8c6742cad1d4f9a943676b0",
+      "sha256": "c51fdc86be2479f3f797b9dcd1844ceb7acbd7e0b8c6742cad1d4f9a943676b0"
+    },
+    {
+      "section_id": 60,
+      "source_key": "GS-03-IMG-005",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\4133a5b635cb8bb4dfc4b4995ee7cc704b543909535a771f8b6bc4f1b013eca8",
+      "sha256": "4133a5b635cb8bb4dfc4b4995ee7cc704b543909535a771f8b6bc4f1b013eca8"
+    },
+    {
+      "section_id": 64,
+      "source_key": "GS-03-IMG-008",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\98881d644ed0b0f3ae4339870bc321817acf3037635aa8f80f0df516b8d975aa",
+      "sha256": "98881d644ed0b0f3ae4339870bc321817acf3037635aa8f80f0df516b8d975aa"
+    },
+    {
+      "section_id": 80,
+      "source_key": "GS-03-IMG-018",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\fcc8c0c3ea6e61204a39f0d2e48764c1d9f41c4fac21815e705ddf068259c4f4",
+      "sha256": "fcc8c0c3ea6e61204a39f0d2e48764c1d9f41c4fac21815e705ddf068259c4f4"
+    },
+    {
+      "section_id": 83,
+      "source_key": "GS-03-IMG-018",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\985ae031a46a6dd1d09e527167012bae5e9bf9e6a3bd63533c5449c0830396ed",
+      "sha256": "985ae031a46a6dd1d09e527167012bae5e9bf9e6a3bd63533c5449c0830396ed"
+    },
+    {
+      "section_id": 85,
+      "source_key": "GS-03-IMG-018",
+      "path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\release-1.1.0-eval-prep-20261128\\evaluation\\session\\objects\\ef40fadcc192126346c0ae7a73240431d1a55bc0051cffa3ae0e48fb3900f0fa",
+      "sha256": "ef40fadcc192126346c0ae7a73240431d1a55bc0051cffa3ae0e48fb3900f0fa"
+    }
+  ],
+  "checkpoint_note": "36개 부분 미리보기는 N4 진단 산출물. N5 미도달로 machine_snapshot/service_final로 대체 지정하지 않음.",
+  "API": {
+    "calls": 408,
+    "known_token_totals": {
+      "prompt_token_count": 858960,
+      "candidates_token_count": 99144,
+      "thoughts_token_count": 324028
+    },
+    "estimated_usd": 2.17563975,
+    "unconfirmed_calls": [
+      18,
+      23,
+      58,
+      92,
+      93,
+      110,
+      112,
+      123,
+      131,
+      139,
+      198,
+      208,
+      218,
+      219,
+      221,
+      234,
+      247,
+      280,
+      329,
+      346,
+      399,
+      407
+    ],
+    "reservation_usd": 22.880000000000003,
+    "occupancy_usd": 25.055639750000005,
+    "actual_billed_usd": null,
+    "max_amount": 50,
+    "max_calls": 1367
+  },
+  "quality_evaluation_status": "미채점; 실행 실패 및 진단 이미지 보존; PM 검수 전"
+}

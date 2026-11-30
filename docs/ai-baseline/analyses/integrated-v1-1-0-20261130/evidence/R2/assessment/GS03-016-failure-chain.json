@@ -1,0 +1,405 @@
+{
+  "block": [
+    {
+      "id": 674,
+      "section_id": 77,
+      "block_order": 1,
+      "role": "title",
+      "source_ko": "HOW\nTOSF",
+      "source_lines": [
+        {
+          "bbox": {
+            "h": 90,
+            "w": 301,
+            "x": 593,
+            "y": 218
+          },
+          "text": "HOW",
+          "regions": [
+            {
+              "bbox": {
+                "h": 90,
+                "w": 301,
+                "x": 593,
+                "y": 218
+              },
+              "poly": [
+                [
+                  593,
+                  218
+                ],
+                [
+                  894,
+                  218
+                ],
+                [
+                  894,
+                  308
+                ],
+                [
+                  593,
+                  308
+                ]
+              ],
+              "text": "HOW",
+              "score": 0.9942218661308289,
+              "region_key": "reg_0001"
+            }
+          ],
+          "line_key": "line_001"
+        },
+        {
+          "bbox": {
+            "h": 52,
+            "w": 429,
+            "x": 463,
+            "y": 351
+          },
+          "text": "TOSF",
+          "regions": [
+            {
+              "bbox": {
+                "h": 52,
+                "w": 429,
+                "x": 463,
+                "y": 351
+              },
+              "poly": [
+                [
+                  463,
+                  351
+                ],
+                [
+                  892,
+                  351
+                ],
+                [
+                  892,
+                  403
+                ],
+                [
+                  463,
+                  403
+                ]
+              ],
+              "text": "TOSF",
+              "score": 0.6005229353904724,
+              "region_key": "reg_0002"
+            }
+          ],
+          "line_key": "line_002"
+        }
+      ],
+      "bbox": {
+        "h": 185,
+        "w": 431,
+        "x": 463,
+        "y": 218
+      },
+      "style": {
+        "align": null,
+        "bg_color": "#FFF120",
+        "font_color": "#2F2D13",
+        "est_font_px": 63.9
+      },
+      "block_status": "machine",
+      "trans_1": null,
+      "trans_2": null,
+      "origin_block_ids": null,
+      "char_count": null,
+      "char_limit": null,
+      "overflow": false,
+      "compliance_flags": null,
+      "ocr_confidence": "0.6005",
+      "layout_adjust": null,
+      "updated_at": "2026-11-30 17:50:06.379273+09:00",
+      "revision": 0,
+      "is_product_label": false,
+      "is_brand_logo": false,
+      "is_excluded": false
+    }
+  ],
+  "section": {
+    "id": 77,
+    "job_id": 3,
+    "source_image_id": 32,
+    "section_order": 1,
+    "top_offset": 0,
+    "height": 403,
+    "bbox": {
+      "h": 403,
+      "w": 1000,
+      "x": 0,
+      "y": 0
+    },
+    "category": null,
+    "bucket": "include",
+    "exclusion_reason": null,
+    "excluded_stage": null,
+    "original_verdict": {
+      "bucket": "include",
+      "verdict_ids": [],
+      "local_status": "ok",
+      "schema_version": "1",
+      "analysis_task_id": 329,
+      "exclusion_reason": null,
+      "regulatory_status": "ok"
+    },
+    "inpaint_status": "done",
+    "inpaint_image_url": "verified/3/489/479/312/05ca615a0b2cd7dde4f77b6ce32f43f0237fac1772cce0c327fd1c1a1a6638db.png",
+    "mask_image_url": "verified/3/489/479/313/3a38212050379417919464a8d6342b568d372b4e0a9805ebf5f243eacda3effc.png",
+    "residual_ratio": null,
+    "warning_badge": null,
+    "created_at": "2026-11-30 17:27:32.972069+09:00",
+    "updated_at": "2026-11-30 17:57:09.751263+09:00",
+    "image_key": "verified/3/330/321/255/6a768b3a51a1a87458c8bb09b66ab6bdde2d5eeeef5f2cb2480b6b855afc38c4.png",
+    "render_image_key": null,
+    "content_findings": {
+      "findings": [
+        {
+          "reason": "사용법(HOW TO USE) 헤더 섹션으로 기획 구성 안내 내용이 없다.",
+          "status": "absent",
+          "finding_key": "f_01",
+          "content_type": "local_bundle_offer",
+          "evidence_source": "text",
+          "evidence_block_ids": [
+            674
+          ]
+        },
+        {
+          "reason": "사용법 헤더 섹션으로 국내 연락처 정보가 없다.",
+          "status": "absent",
+          "finding_key": "f_02",
+          "content_type": "local_contact_info",
+          "evidence_source": "text",
+          "evidence_block_ids": [
+            674
+          ]
+        },
+        {
+          "reason": "사은품이나 증정품 관련 내용이 없다.",
+          "status": "absent",
+          "finding_key": "f_03",
+          "content_type": "local_purchase_gift",
+          "evidence_source": "text",
+          "evidence_block_ids": [
+            674
+          ]
+        },
+        {
+          "reason": "교환이나 반품 규정 관련 내용이 없다.",
+          "status": "absent",
+          "finding_key": "f_04",
+          "content_type": "local_return_policy",
+          "evidence_source": "text",
+          "evidence_block_ids": [
+            674
+          ]
+        },
+        {
+          "reason": "이벤트나 프로모션 응모 안내 내용이 없다.",
+          "status": "absent",
+          "finding_key": "f_05",
+          "content_type": "local_promotion_event",
+          "evidence_source": "text",
+          "evidence_block_ids": [
+            674
+          ]
+        },
+        {
+          "reason": "원화 가격 정보가 포함되어 있지 않다.",
+          "status": "absent",
+          "finding_key": "f_06",
+          "content_type": "local_krw_price",
+          "evidence_source": "text",
+          "evidence_block_ids": [
+            674
+          ]
+        },
+        {
+          "reason": "공식판매처 또는 정품 인증 관련 안내가 없다.",
+          "status": "absent",
+          "finding_key": "f_07",
+          "content_type": "local_sales_authentication",
+          "evidence_source": "text",
+          "evidence_block_ids": [
+            674
+          ]
+        },
+        {
+          "reason": "국내 쇼핑몰명 언급이 없다.",
+          "status": "absent",
+          "finding_key": "f_08",
+          "content_type": "local_marketplace_listing",
+          "evidence_source": "text",
+          "evidence_block_ids": [
+            674
+          ]
+        }
+      ],
+      "schema_version": "1"
+    },
+    "analysis_task_id": 329,
+    "revision": 0
+  },
+  "attempts": [
+    {
+      "id": 491,
+      "job_id": 3,
+      "task_type": "translate",
+      "unit_type": "section",
+      "unit_id": 77,
+      "status": "failed",
+      "retry_count": 0,
+      "max_retry": 2,
+      "error_code": "TRANSLATE_ALL_FAILED",
+      "error_message": "번역하지 못한 블록 1개",
+      "started_at": "2026-11-30 17:50:06.396069+09:00",
+      "finished_at": "2026-11-30 17:50:21.358945+09:00",
+      "revision": null,
+      "execution_schema_version": 1,
+      "parent_task_id": 369,
+      "run_kind": null,
+      "run_scope": null,
+      "stage": "translate",
+      "attempt_no": 1,
+      "is_current": false,
+      "supersedes_task_id": null,
+      "retry_origin": null,
+      "lease_owner": "DESKTOP-PG9FMRQ:23596",
+      "lease_epoch": 1,
+      "lease_expires_at": null,
+      "heartbeat_at": "2026-11-30 17:50:06.396069+09:00",
+      "dispatch_count": 1,
+      "last_dispatched_at": "2026-11-30 17:46:26.081390+09:00",
+      "input_manifest": {
+        "stage": "translate",
+        "supply": {
+          "instructions": [],
+          "bundle_sha256": "7c67c4308fe444586c19b074c72f431be2398e92c9ac8356556a1476b4bb3703",
+          "glossary_sha256": "05bab6ce6c4bd17ca063e51458239cc08f4093ef9a453172878cbd6e3f2ab596",
+          "bundle_handoff_id": 321,
+          "instructions_rule": "translate-instructions@2026-11-03.1",
+          "glossary_selection": {
+            "rules": "glossary-select@2026-11-08.1",
+            "categories": [
+              "G10",
+              "common"
+            ],
+            "target_lang": "en"
+          }
+        },
+        "targets": [
+          {
+            "block_id": 674,
+            "revision": 0
+          }
+        ],
+        "expected": [
+          674
+        ],
+        "blocks_fp": "8796c75df31dd0722f4944e399332b340abf3d99214f0bbf696b08cd85be174a",
+        "preserved": [],
+        "section_id": 77,
+        "translator": "translate-handoff@2026-10-08.1@cfg:b97956e0c0dcb76e",
+        "target_lang": "en"
+      },
+      "input_fingerprint": "eb072a072ecd126e81a5ea693a883614f6214bb30508b6c5497b385e32835656",
+      "skip_reason": null,
+      "target_count": 1,
+      "cancelled_at": null
+    },
+    {
+      "id": 555,
+      "job_id": 3,
+      "task_type": "translate",
+      "unit_type": "section",
+      "unit_id": 77,
+      "status": "failed",
+      "retry_count": 1,
+      "max_retry": 2,
+      "error_code": "TRANSLATE_ALL_FAILED",
+      "error_message": "번역하지 못한 블록 1개",
+      "started_at": "2026-11-30 17:57:09.768460+09:00",
+      "finished_at": "2026-11-30 17:57:24.256237+09:00",
+      "revision": null,
+      "execution_schema_version": 1,
+      "parent_task_id": 369,
+      "run_kind": null,
+      "run_scope": null,
+      "stage": "translate",
+      "attempt_no": 2,
+      "is_current": true,
+      "supersedes_task_id": 491,
+      "retry_origin": "auto",
+      "lease_owner": "DESKTOP-PG9FMRQ:23596",
+      "lease_epoch": 1,
+      "lease_expires_at": null,
+      "heartbeat_at": "2026-11-30 17:57:09.768460+09:00",
+      "dispatch_count": 1,
+      "last_dispatched_at": "2026-11-30 17:50:21.625486+09:00",
+      "input_manifest": {
+        "stage": "translate",
+        "supply": {
+          "instructions": [],
+          "bundle_sha256": "7c67c4308fe444586c19b074c72f431be2398e92c9ac8356556a1476b4bb3703",
+          "glossary_sha256": "05bab6ce6c4bd17ca063e51458239cc08f4093ef9a453172878cbd6e3f2ab596",
+          "bundle_handoff_id": 321,
+          "instructions_rule": "translate-instructions@2026-11-03.1",
+          "glossary_selection": {
+            "rules": "glossary-select@2026-11-08.1",
+            "categories": [
+              "G10",
+              "common"
+            ],
+            "target_lang": "en"
+          }
+        },
+        "targets": [
+          {
+            "block_id": 674,
+            "revision": 0
+          }
+        ],
+        "expected": [
+          674
+        ],
+        "blocks_fp": "8796c75df31dd0722f4944e399332b340abf3d99214f0bbf696b08cd85be174a",
+        "preserved": [],
+        "section_id": 77,
+        "translator": "translate-handoff@2026-10-08.1@cfg:b97956e0c0dcb76e",
+        "target_lang": "en"
+      },
+      "input_fingerprint": "eb072a072ecd126e81a5ea693a883614f6214bb30508b6c5497b385e32835656",
+      "skip_reason": null,
+      "target_count": 1,
+      "cancelled_at": null
+    }
+  ],
+  "final_job": {
+    "id": 3,
+    "seller_id": 3,
+    "brand_id": 3,
+    "parent_job_id": null,
+    "status": "failed",
+    "current_step": "N4",
+    "user_facing_status": "failed",
+    "target_country": "US",
+    "regulatory_class": "cosmetic",
+    "target_lang": "en",
+    "spec_type": "original",
+    "channel_spec_id": null,
+    "display_category_id": 157,
+    "internal_category": "G10",
+    "image_type": null,
+    "is_saved": false,
+    "saved_at": null,
+    "expire_at": null,
+    "created_at": "2026-11-30 17:06:52.459100+09:00",
+    "updated_at": "2026-11-30 17:57:24.256237+09:00",
+    "product_name": "b3+ 브라이트닝 세럼 톤 코렉팅 미백 톤업 바디로션",
+    "product_code": null,
+    "current_analysis_task_id": 329
+  },
+  "interpretation": "OCR HOW/TOSF와 동일 블록의 두 번역 실패 연결 확인. OCR 오류가 번역 실패의 단독 원인이라는 인과는 미확정."
+}

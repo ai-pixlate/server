@@ -1,0 +1,91 @@
+{
+  "run_id": "gs03-supplement-20261127-task457-600",
+  "scope": "GS03 별도 보완 실험 / 공식 Baseline 미합산",
+  "formal_complete": false,
+  "assessment": "PM 검수 반영본; 재집계 재확인 대기",
+  "generated_images": 17,
+  "manual_exclusion": "GS03_016 section27: 번역 실패에 따른 실험상 수동 제외·미생성",
+  "n5": "예람이 15블록 번역 실패 경고를 확인하고 무수정 계속 승인",
+  "metrics": {
+    "H02": {
+      "counts": {
+        "B": 7,
+        "C": 7,
+        "A": 3
+      },
+      "measured": 17,
+      "no_output": 1,
+      "coverage": "17/18",
+      "A_rate_percent": 17.65
+    },
+    "H03": {
+      "counts": {
+        "B": 7,
+        "C": 7,
+        "A": 3
+      },
+      "measured": 17,
+      "no_output": 1,
+      "coverage": "17/18",
+      "A_rate_percent": 17.65
+    },
+    "H04_machine_snapshot": {
+      "numerator": 51,
+      "denominator": 67,
+      "percent": 76.12,
+      "not_applicable": 11,
+      "undetermined": 0,
+      "no_output": 0,
+      "coverage_percent": 100,
+      "note": "GS03_016에는 동결 critical_fact가 없어 이미지 미생성 1건과 H04 분모를 혼동하지 않음."
+    },
+    "H04_service_final": {
+      "numerator": 51,
+      "denominator": 67,
+      "percent": 76.12,
+      "not_applicable": 11,
+      "undetermined": 0,
+      "no_output": 0,
+      "coverage_percent": 100,
+      "note": "GS03_016에는 동결 critical_fact가 없어 이미지 미생성 1건과 H04 분모를 혼동하지 않음."
+    }
+  },
+  "warning_blocks": 15,
+  "cost": {
+    "family_calls": 241,
+    "family_budget_occupied_usd": "24.02973200",
+    "this_retry_api_calls": 1,
+    "this_retry_estimated_usd": "0.08466675",
+    "actual_invoice_usd": null,
+    "budget_cap_usd": "50",
+    "additional_n6_api_calls": 0,
+    "token_based_estimated_usd": "1.14973200",
+    "unconfirmed_requests": 22,
+    "unconfirmed_reservations_usd": "22.88"
+  },
+  "distinct_other_series": [
+    {
+      "run": "r2",
+      "calls": 124,
+      "occupied_usd": "4.88021225"
+    },
+    {
+      "run": "r3 후속 복제/재시도 계열 (n4restart까지; 하위회차 중복합산 안함)",
+      "calls": 164,
+      "occupied_usd": "10.25462925"
+    },
+    {
+      "run": "baseline-reuse 최초 경로 실패",
+      "calls": 3,
+      "occupied_usd": "0.00621375"
+    }
+  ],
+  "root_defects": {
+    "major": 16,
+    "critical": 8,
+    "minor": 2
+  },
+  "root_note": "GS03_016 실행 실패·미생성은 execution-issues.json에 별도 보존. 실제 이미지 품질 결함만 집계하고 checkpoint manifestation은 중복 합산하지 않음.",
+  "pm_source": "https://github.com/ai-pixlate/server/pull/161#issuecomment-7258842251",
+  "A_grade_context": "A 3장 중 003·007은 글자가 없는 이미지, 번역이 포함된 A는 017 한 장"
+}

@@ -1,0 +1,356 @@
+{
+  "source": {
+    "body": "## PM 검수 — GS-03 보완 실험 Codex 최초 채점 (task457-600, 20c4f5a)\r\n\r\n예람 님, 검수 결과 남겨요. 원본·최종 이미지를 나란히 놓고 봤어요. 이번 회차는 N5 무수정이라 아래 판정은 machine_snapshot · service_final **둘 다**에 똑같이 적용해 주세요. 이 결과는 말씀대로 별도 보완 실험으로 두고, 공식 Baseline에는 합산하지 않아요.\r\n\r\n### 1. 그대로 동의\r\n- **A/B/C 경계** — 17장 등급(A 3 · B 7 · C 7)과 critical · major · minor 심각도 동의. GS03-007-capsule-dash는 국소 복원 수정이라 minor 유지.\r\n- **A등급 표본 GS-03_017** — 두 체크포인트 모두 A 동의.\r\n- **H04 실패 16건** — 아래 2번의 GS-03_002-REF-001을 빼고 모두 실패 동의. 경계 통과 항목 중 GS-03_015-REF-004(31 women aged 25–59)는 읽혀서 보존 유지.\r\n- **hypoallergenic** — 011 · 012 · 014 · 018 모두 major 유지(#155와 같은 기준).\r\n- **K07~K09** — K07 수상 영역 판독 실패, K08 루틴 · 제품 영역, K09 기존 정책 제외 · 적용 제외 11개 처리 동의.\r\n- **실험 예외** — GS-03_016 수동 제외 · 미생성 처리, 번역 실패 경고 15블록 별도 기록 동의.\r\n\r\n### 2. 판정 바꿈\r\n| 대상 | Codex | PM |\r\n|---|---|---|\r\n| GS-03_002-REF-001 제품명 | 판독 실패 | **보존.** 「2-in-1 Tone」이 겹치지만 원본 없이도 「Brightening Serum Tone Correcting Body Lotion / b.clinicx」를 끝까지 읽을 수 있음. root_defect_ids에서 GS03-002-layout 연결 해제 |\r\n| GS-03_014-REF-002 피부 대상 저자극 테스트 | 보존(각주 근거) | **실패 · 의미 오류(accuracy false).** 각주 2)는 「Skin irritation test completed」로 맞지만, 카드 제목이 「Skin Hypoallergenic Tested」로 뜻이 바뀜. 011 · 012와 같은 기준으로 맞춤. root는 GS03-014-hypoallergenic, 그 결함의 h04_reference_ids에도 추가 |\r\n\r\n### 3. Codex가 놓친 결함 — 새로 추가 (등급 변화 없음)\r\n- **GS-03_002 수치 오인식 — critical · 원인 OCR.** 원본 「9.9% 개선」을 OCR이 「9.99 %개선」으로 읽어(text_block 87) 최종에 「9.99% Improvement」가 들어감. GS-03_002-REF-013은 실패 그대로 두되 accuracy도 false로, root에 이 결함 추가(겹침 결함 연결은 유지). GS-03_002는 이미 C.\r\n- **브랜드 영문 오표기 — major · 원인 번역 · 이미지별 1개씩.** 「비클리닉스」가 b.clinicx가 아니라 **b.clinix**로 번역됨.\r\n  - GS-03_005: 제목 「b.clinix's exclusive key ingredients」와 본문 첫 줄(text_block 114, 115). 이미 C.\r\n  - GS-03_014: 시험 문서 요약 · 각주 1)(text_block 204, 210, 211, 216). B 유지.\r\n  - H04 판정은 바꾸지 않아요.\r\n\r\n### 4. 원인 단계 보완\r\n- **GS-03_016** — 원본 016의 아래 경계에서 「HOW TO USE」의 「TO USE」가 잘려 있고, 그걸 OCR이 「HOW\\nTOSF」로 읽었어요. 원인 단계를 미확정 대신 **OCR(원본 이미지 경계에서 잘린 글자)**로 적어 주세요. 017 맨 위 번역 실패 블록 「..-」(block 232)도 같은 글자의 아래쪽 절반이에요.\r\n\r\n### 5. 예상 재집계 (확인용)\r\n- H02 · H03 — 측정 17장 · A 3 · B 7 · C 7, 미생성 1장(변화 없음)\r\n- H04 — 체크포인트별 51/67 = 76.12%, 실패 16 · 적용 제외 11(REF-001 보존 +1, 014-REF-002 실패 −1)\r\n- 결함 — 26개(critical 8 · major 16 · minor 2)\r\n\r\n집계가 이 숫자와 다르면 알려 주세요.\r\n\r\n### 6. 부탁\r\n1. 위 내용을 #155 때처럼 Codex 최초 기록은 그대로 두고 별도 검수 기록으로 반영한 뒤 다시 집계해 주세요. 반영되면 다시 확인할게요.\r\n2. PR은 아직 병합하지 않을게요.\r\n\r\n### 참고 (평가 밖)\r\n- **루틴 → Rutin** — GS-03_018 「b3 바디 브라이트닝 루틴」이 번역 기록에서 「b3 Body Brightening Rutin」이에요(text_block 259). 최종 이미지에서는 다른 글자에 가려 안 보여서 결함으로는 넣지 않았어요. 다만 성분 용어집(9/22판)에 「루틴 → Rutin, 강제」 행이 있어서 #155의 콩 · 쌀과 같은 매칭으로 보여요. 셀러가 N5에서 박스를 옮기면 그대로 드러나니, 지금 적재된 용어집에도 이 행이 있는지 콩 · 쌀 건과 함께 봐 주세요.\r\n- **브랜드 영문 표기** — 같은 상품 안에서 b.clinicx와 b.clinix가 섞여 나왔어요. 브랜드 정보의 영문 표기가 번역에 고정으로 들어가는지 제품 쪽 확인이 필요해 보여요.\r\n- **A 3장의 구성** — A 중 003 · 007은 글자가 없는 이미지라, 번역이 들어간 A는 017 한 장이에요. 결과를 설명할 때 이 점을 같이 밝혀 주세요.\r\n",
+    "created_at": "2026-11-29T16:21:42Z",
+    "html_url": "https://github.com/ai-pixlate/server/pull/161#issuecomment-7258842251",
+    "updated_at": "2026-11-29T16:21:42Z",
+    "user": "i-dAb-i"
+  },
+  "applies_to": [
+    "machine_snapshot",
+    "service_final"
+  ],
+  "H04_changes": [
+    {
+      "reference_unit_id": "GS-03_002-REF-001",
+      "checkpoint": "machine_snapshot",
+      "before": {
+        "metric_id": "H04",
+        "source_key": "GS-03-IMG-002",
+        "checkpoint": "machine_snapshot",
+        "reference_unit_id": "GS-03_002-REF-001",
+        "expected": "비클리닉스 브라이트닝 세럼 톤 코렉팅 바디로션",
+        "status": "measured",
+        "passed": false,
+        "accuracy": true,
+        "legibility": false,
+        "reason": "제품명 전체를 표시한 첫 제목 부분이 큰 2-in-1 문구에 가려져 온전히 판독하기 어려움.",
+        "root_defect_ids": [
+          "GS03-002-layout"
+        ],
+        "evidence": [
+          "visual/002-00000.jpg",
+          "visual/002-01400.jpg",
+          "visual/002-02800.jpg",
+          "visual/002-04200.jpg",
+          "visual/002-05600.jpg",
+          "visual/002-07000.jpg",
+          "visual/002-08400.jpg",
+          "visual/002-09800.jpg",
+          "visual/002-11200.jpg",
+          "visual/002-12600.jpg"
+        ],
+        "pm_review_status": "pending"
+      },
+      "after": {
+        "metric_id": "H04",
+        "source_key": "GS-03-IMG-002",
+        "checkpoint": "machine_snapshot",
+        "reference_unit_id": "GS-03_002-REF-001",
+        "expected": "비클리닉스 브라이트닝 세럼 톤 코렉팅 바디로션",
+        "status": "measured",
+        "passed": true,
+        "accuracy": true,
+        "legibility": true,
+        "reason": "PM: 2-in-1 Tone과 겹치지만 원본 없이도 Brightening Serum Tone Correcting Body Lotion / b.clinicx를 끝까지 읽을 수 있음.",
+        "root_defect_ids": [],
+        "evidence": [
+          "visual/002-00000.jpg",
+          "visual/002-01400.jpg",
+          "visual/002-02800.jpg",
+          "visual/002-04200.jpg",
+          "visual/002-05600.jpg",
+          "visual/002-07000.jpg",
+          "visual/002-08400.jpg",
+          "visual/002-09800.jpg",
+          "visual/002-11200.jpg",
+          "visual/002-12600.jpg"
+        ],
+        "pm_review_status": "pending"
+      }
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-001",
+      "checkpoint": "service_final",
+      "before": {
+        "metric_id": "H04",
+        "source_key": "GS-03-IMG-002",
+        "checkpoint": "service_final",
+        "reference_unit_id": "GS-03_002-REF-001",
+        "expected": "비클리닉스 브라이트닝 세럼 톤 코렉팅 바디로션",
+        "status": "measured",
+        "passed": false,
+        "accuracy": true,
+        "legibility": false,
+        "reason": "제품명 전체를 표시한 첫 제목 부분이 큰 2-in-1 문구에 가려져 온전히 판독하기 어려움.",
+        "root_defect_ids": [
+          "GS03-002-layout"
+        ],
+        "evidence": [
+          "visual/002-00000.jpg",
+          "visual/002-01400.jpg",
+          "visual/002-02800.jpg",
+          "visual/002-04200.jpg",
+          "visual/002-05600.jpg",
+          "visual/002-07000.jpg",
+          "visual/002-08400.jpg",
+          "visual/002-09800.jpg",
+          "visual/002-11200.jpg",
+          "visual/002-12600.jpg"
+        ],
+        "pm_review_status": "pending"
+      },
+      "after": {
+        "metric_id": "H04",
+        "source_key": "GS-03-IMG-002",
+        "checkpoint": "service_final",
+        "reference_unit_id": "GS-03_002-REF-001",
+        "expected": "비클리닉스 브라이트닝 세럼 톤 코렉팅 바디로션",
+        "status": "measured",
+        "passed": true,
+        "accuracy": true,
+        "legibility": true,
+        "reason": "PM: 2-in-1 Tone과 겹치지만 원본 없이도 Brightening Serum Tone Correcting Body Lotion / b.clinicx를 끝까지 읽을 수 있음.",
+        "root_defect_ids": [],
+        "evidence": [
+          "visual/002-00000.jpg",
+          "visual/002-01400.jpg",
+          "visual/002-02800.jpg",
+          "visual/002-04200.jpg",
+          "visual/002-05600.jpg",
+          "visual/002-07000.jpg",
+          "visual/002-08400.jpg",
+          "visual/002-09800.jpg",
+          "visual/002-11200.jpg",
+          "visual/002-12600.jpg"
+        ],
+        "pm_review_status": "pending"
+      }
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-013",
+      "checkpoint": "machine_snapshot",
+      "before": {
+        "metric_id": "H04",
+        "source_key": "GS-03-IMG-002",
+        "checkpoint": "machine_snapshot",
+        "reference_unit_id": "GS-03_002-REF-013",
+        "expected": "목 뒤 톤 균일도 9.9% 개선",
+        "status": "measured",
+        "passed": false,
+        "accuracy": true,
+        "legibility": false,
+        "reason": "9.9% 및 목 뒤 부위 문구가 겹치고 Improvement가 오른쪽에서 잘림.",
+        "root_defect_ids": [
+          "GS03-002-layout"
+        ],
+        "evidence": [
+          "visual/002-00000.jpg",
+          "visual/002-01400.jpg",
+          "visual/002-02800.jpg",
+          "visual/002-04200.jpg",
+          "visual/002-05600.jpg",
+          "visual/002-07000.jpg",
+          "visual/002-08400.jpg",
+          "visual/002-09800.jpg",
+          "visual/002-11200.jpg",
+          "visual/002-12600.jpg"
+        ],
+        "pm_review_status": "pending"
+      },
+      "after": {
+        "metric_id": "H04",
+        "source_key": "GS-03-IMG-002",
+        "checkpoint": "machine_snapshot",
+        "reference_unit_id": "GS-03_002-REF-013",
+        "expected": "목 뒤 톤 균일도 9.9% 개선",
+        "status": "measured",
+        "passed": false,
+        "accuracy": false,
+        "legibility": false,
+        "reason": "9.9% 및 목 뒤 부위 문구가 겹치고 Improvement가 오른쪽에서 잘림. PM: 원본 9.9%를 OCR이 9.99 %개선으로 인식하여 최종 9.99% Improvement로 출력. 기존 겹침 실패도 유지.",
+        "root_defect_ids": [
+          "GS03-002-layout",
+          "GS03-002-numeric-ocr"
+        ],
+        "evidence": [
+          "visual/002-00000.jpg",
+          "visual/002-01400.jpg",
+          "visual/002-02800.jpg",
+          "visual/002-04200.jpg",
+          "visual/002-05600.jpg",
+          "visual/002-07000.jpg",
+          "visual/002-08400.jpg",
+          "visual/002-09800.jpg",
+          "visual/002-11200.jpg",
+          "visual/002-12600.jpg"
+        ],
+        "pm_review_status": "pending"
+      }
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-013",
+      "checkpoint": "service_final",
+      "before": {
+        "metric_id": "H04",
+        "source_key": "GS-03-IMG-002",
+        "checkpoint": "service_final",
+        "reference_unit_id": "GS-03_002-REF-013",
+        "expected": "목 뒤 톤 균일도 9.9% 개선",
+        "status": "measured",
+        "passed": false,
+        "accuracy": true,
+        "legibility": false,
+        "reason": "9.9% 및 목 뒤 부위 문구가 겹치고 Improvement가 오른쪽에서 잘림.",
+        "root_defect_ids": [
+          "GS03-002-layout"
+        ],
+        "evidence": [
+          "visual/002-00000.jpg",
+          "visual/002-01400.jpg",
+          "visual/002-02800.jpg",
+          "visual/002-04200.jpg",
+          "visual/002-05600.jpg",
+          "visual/002-07000.jpg",
+          "visual/002-08400.jpg",
+          "visual/002-09800.jpg",
+          "visual/002-11200.jpg",
+          "visual/002-12600.jpg"
+        ],
+        "pm_review_status": "pending"
+      },
+      "after": {
+        "metric_id": "H04",
+        "source_key": "GS-03-IMG-002",
+        "checkpoint": "service_final",
+        "reference_unit_id": "GS-03_002-REF-013",
+        "expected": "목 뒤 톤 균일도 9.9% 개선",
+        "status": "measured",
+        "passed": false,
+        "accuracy": false,
+        "legibility": false,
+        "reason": "9.9% 및 목 뒤 부위 문구가 겹치고 Improvement가 오른쪽에서 잘림. PM: 원본 9.9%를 OCR이 9.99 %개선으로 인식하여 최종 9.99% Improvement로 출력. 기존 겹침 실패도 유지.",
+        "root_defect_ids": [
+          "GS03-002-layout",
+          "GS03-002-numeric-ocr"
+        ],
+        "evidence": [
+          "visual/002-00000.jpg",
+          "visual/002-01400.jpg",
+          "visual/002-02800.jpg",
+          "visual/002-04200.jpg",
+          "visual/002-05600.jpg",
+          "visual/002-07000.jpg",
+          "visual/002-08400.jpg",
+          "visual/002-09800.jpg",
+          "visual/002-11200.jpg",
+          "visual/002-12600.jpg"
+        ],
+        "pm_review_status": "pending"
+      }
+    },
+    {
+      "reference_unit_id": "GS-03_014-REF-002",
+      "checkpoint": "machine_snapshot",
+      "before": {
+        "metric_id": "H04",
+        "source_key": "GS-03-IMG-014",
+        "checkpoint": "machine_snapshot",
+        "reference_unit_id": "GS-03_014-REF-002",
+        "expected": "피부 대상 저자극 테스트",
+        "status": "measured",
+        "passed": true,
+        "accuracy": true,
+        "legibility": true,
+        "reason": "각주 Skin irritation test completed를 읽음. 카드 제목의 hypoallergenic 확대는 별도 major로 남김.",
+        "root_defect_ids": [],
+        "evidence": [
+          "visual/014-00000.jpg",
+          "visual/014-01400.jpg",
+          "visual/014-02800.jpg"
+        ],
+        "pm_review_status": "pending"
+      },
+      "after": {
+        "metric_id": "H04",
+        "source_key": "GS-03-IMG-014",
+        "checkpoint": "machine_snapshot",
+        "reference_unit_id": "GS-03_014-REF-002",
+        "expected": "피부 대상 저자극 테스트",
+        "status": "measured",
+        "passed": false,
+        "accuracy": false,
+        "legibility": true,
+        "reason": "PM: 각주 Skin irritation test completed는 맞지만 카드 제목 Skin Hypoallergenic Tested가 의미를 바꿈. 011·012와 동일 기준.",
+        "root_defect_ids": [
+          "GS03-014-hypoallergenic"
+        ],
+        "evidence": [
+          "visual/014-00000.jpg",
+          "visual/014-01400.jpg",
+          "visual/014-02800.jpg"
+        ],
+        "pm_review_status": "pending"
+      }
+    },
+    {
+      "reference_unit_id": "GS-03_014-REF-002",
+      "checkpoint": "service_final",
+      "before": {
+        "metric_id": "H04",
+        "source_key": "GS-03-IMG-014",
+        "checkpoint": "service_final",
+        "reference_unit_id": "GS-03_014-REF-002",
+        "expected": "피부 대상 저자극 테스트",
+        "status": "measured",
+        "passed": true,
+        "accuracy": true,
+        "legibility": true,
+        "reason": "각주 Skin irritation test completed를 읽음. 카드 제목의 hypoallergenic 확대는 별도 major로 남김.",
+        "root_defect_ids": [],
+        "evidence": [
+          "visual/014-00000.jpg",
+          "visual/014-01400.jpg",
+          "visual/014-02800.jpg"
+        ],
+        "pm_review_status": "pending"
+      },
+      "after": {
+        "metric_id": "H04",
+        "source_key": "GS-03-IMG-014",
+        "checkpoint": "service_final",
+        "reference_unit_id": "GS-03_014-REF-002",
+        "expected": "피부 대상 저자극 테스트",
+        "status": "measured",
+        "passed": false,
+        "accuracy": false,
+        "legibility": true,
+        "reason": "PM: 각주 Skin irritation test completed는 맞지만 카드 제목 Skin Hypoallergenic Tested가 의미를 바꿈. 011·012와 동일 기준.",
+        "root_defect_ids": [
+          "GS03-014-hypoallergenic"
+        ],
+        "evidence": [
+          "visual/014-00000.jpg",
+          "visual/014-01400.jpg",
+          "visual/014-02800.jpg"
+        ],
+        "pm_review_status": "pending"
+      }
+    }
+  ],
+  "new_defect_ids": [
+    "GS03-002-numeric-ocr",
+    "GS03-005-brand-spelling",
+    "GS03-014-brand-spelling"
+  ],
+  "execution_issue_change": "GS03-016 원인 OCR(원본 경계 잘림), 017 block232 연결 설명",
+  "agreements": [
+    "A/B/C·심각도 및 007 minor 유지",
+    "017 A표본",
+    "015-REF-004 보존",
+    "hypoallergenic major",
+    "K07~K09·적용제외11",
+    "016 수동제외·15블록 경고"
+  ],
+  "reconfirmation_pending": true
+}

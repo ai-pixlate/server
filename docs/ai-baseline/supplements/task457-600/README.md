@@ -1,8 +1,8 @@
 # GS-03 task457-600 PM 검수
 
-> **2026-11-30 PM 검수 반영:** [별도 검수본·재집계](pm-review/README.md)를 확인해 주세요. 재집계 재확인 대기이며 최종 확정 전입니다. 아래 표와 링크는 Codex 최초 기록입니다. A 3장 중 003·007은 글자가 없고, 번역이 포함된 A는 017 한 장입니다.
+> **2026-11-30 PM 검수 반영:** [별도 검수본·재집계](pm-review/README.md)를 확인해 주세요. [PM 최종 승인](https://github.com/ai-pixlate/server/pull/161#pullrequestreview-6105855279)에 따라 보완 실험 평가가 확정됐습니다 (`formal_complete=true`). 아래 표와 링크는 Codex 최초 기록입니다. A 3장 중 003·007은 글자가 없고, 번역이 포함된 A는 017 한 장입니다.
 
-**Codex 최초 판정·PM 검수 전 (`formal_complete=false`). 공식 Baseline에 합산하지 않는 별도 보완 실험입니다.**
+**아래는 보존된 Codex 최초 판정입니다. 현재 확정 결과는 [PM 검수본](pm-review/summary.json)을 따르며 공식 Baseline에는 합산하지 않습니다.**
 
 | 지표 | 최초 결과 |
 |---|---|

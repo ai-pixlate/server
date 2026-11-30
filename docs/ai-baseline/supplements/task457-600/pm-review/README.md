@@ -1,6 +1,6 @@
 # PM 검수 반영·재집계 (2026-11-30)
 
-[PM 원문](https://github.com/ai-pixlate/server/pull/161#issuecomment-7258842251)의 변경을 두 체크포인트에 동일하게 적용했습니다. **재집계 결과의 PM 재확인 대기이며 formal_complete=false**입니다. 공식 Baseline에 합산하지 않습니다.
+[PM 원문](https://github.com/ai-pixlate/server/pull/161#issuecomment-7258842251)의 변경을 두 체크포인트에 동일하게 적용했습니다. **[PM 최종 승인](https://github.com/ai-pixlate/server/pull/161#pullrequestreview-6105855279)에 따라 formal_complete=true로 확정**입니다. 공식 Baseline에 합산하지 않습니다.
 
 | 항목 | 반영 후 |
 |---|---|
@@ -25,4 +25,6 @@
 - 현재 적재 용어집에 「루틴 → Rutin, 강제」가 있는지 콩·쌀 부분 매칭 건과 함께 별도 확인 요청. 018 text_block259는 최종에서 가려 보이지 않아 이번 결함에 추가하지 않음.
 - 상품 브랜드 영문 표기가 번역 입력에 고정 공급되는지 제품 경로 별도 확인 요청. 이번에는 조사·설정 수정하지 않음.
 
-PM께서는 두 H04 판정 교환, 002 수치 오류의 추가 연결, 신규 결함 3개 및 위 재집계를 재확인해 주세요. 최초 판정은 보존했으며 최종 확정·병합은 하지 않았습니다.
+PM이 `07bbc02`의 판정·결함·재집계와 최초 기록 보존을 최종 승인했습니다. 이번 확정은 GS-03 별도 보완 실험에만 적용하며 공식 Baseline에 합산하지 않습니다. PR은 병합하지 않았습니다.
+
+`review-history.json`, `validation.json` 및 reviewed JSONL·CSV의 재확인 대기 표시는 07bbc02 작성 시점의 이력으로 보존합니다. 현재 확정 상태의 정본은 `summary.json`과 위 승인 리뷰입니다. `apply_review.py`는 승인 전 반영본 재현용이므로 확정 폴더에서 다시 실행하지 않습니다.

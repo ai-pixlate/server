@@ -1,6 +1,6 @@
 # H02·H03 PM 검수 반영
 
-PM 의견 반영·재집계 재확인 대기. [원본·두 체크포인트](../images.md).
+[PM 최종 승인](https://github.com/ai-pixlate/server/pull/161#pullrequestreview-6105855279) 완료·별도 보완 실험 확정. [원본·두 체크포인트](../images.md).
 
 | 원본 | 지표 | 상태 | 등급 | critical | major | minor | 결함 |
 |---|---|---|---|---|---|---|---|

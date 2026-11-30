@@ -69,7 +69,7 @@ API 명세(`docs/openapi.yaml`)는 서버 코드와 같은 저장소에서 관�
 - **presigned URL**: 이미지·파일 URL은 응답 시 발급(만료 5분), DB엔 S3 키만. 대상: BRD-05/06 · SRC-01/02 · SEC(preview)·INP-01 · CFM-03 · FIN-02/05 · LIB-01.
 - **멱등·동시성**: `POST /jobs`는 `Idempotency-Key` 헤더 · `PATCH /jobs/{jobId}/blocks/{blockId}`는 `revision` 낙관적 잠금(409 REVISION_CONFLICT).
 - **비동기 202 + taskId**: `/analyze`·`/sections/proceed`·`/render`·`/export/reupload-csv`·`PATCH /blocks`는 taskId 반환, 진행은 `GET /jobs/{jobId}/tasks` 폴링(2초). `/resume`(JOB-08)은 202 이지만 taskId 하나가 아니라 `JobResumeAccepted`(`retriedTaskIds` · `fallbackSectionIds` — 7.8 ⑤)를 돌려준다.
-- **userFacingStatus**: 영문 enum 8종(`draft·analyzing·section_review·translating·reviewing·done·failed·archived`). 한글은 FE 표시용이며 API 값 아님.
+- **userFacingStatus**: 영문 enum 10종(`draft·analyzing·section_review·translating·reviewing·rendering·awaiting_save·done·failed·cancelled`) — develop 계약 기준(배포 판과 구분). 한글은 FE 표시용이며 API 값 아님.
 - **파생 필드**(응답 전용·미저장): `verdictType`(배지 6종 파생)·`displayTop`·`scale`·`previewHeight`·`maxOriginalWidth`·`signals[]`·`uiStatus`·`stages[]`.
 
 ### 릴리스 스코프
@@ -135,16 +135,16 @@ npx @redocly/cli@1 lint docs/openapi.yaml
 스펙 내 `TODO` 주석으로 표시된 미확정 항목:
 - **Error code 전체 15종** — 근거(회신문 종합 1-C-5) 확정 시 `Error.code`를 enum으로 고정.
 - **🔵12월 스텁**: JOB-01 · INP-02 · LIB-02 · LIB-03 · ADM-01~07 — 상세 Request/Response 12월 확정. (AUTH-06 소셜 로그인은 2차에 계약 확정 — 7.1)
-- **📌조건부**: JOB-08 `resume` — PM 확정 후 계약 채움. (`PATCH /jobs/{jobId}` 는 jobPatch 로 확정·구현됨) → 11-27: PM 정책 확정 · FE 계약 동의로 N4 작업 단위 재시도 계약을 채웠다(7.8 ⑤ 「N4 [다시 시도]」) → 11-28: 응답 세부 FE 합의로 **미확정(TODO) 항목에서 빠졌다**(스펙의 `TODO` 제거). 공개 경로 · JOB-05 연결은 로컬 구현(feature/job-auto-cancel · #157 미병합) · 미배포. 개수 집계(📌 · 미합산)만 그대로 둔다.
+- **📌조건부**: JOB-08 `resume` — PM 확정 후 계약 채움. (`PATCH /jobs/{jobId}` 는 jobPatch 로 확정·구현됨) → 11-27: PM 정책 확정 · FE 계약 동의로 N4 작업 단위 재시도 계약을 채웠다(7.8 ⑤ 「N4 [다시 시도]」) → 11-28: 응답 세부 FE 합의로 **미확정(TODO) 항목에서 빠졌다**(스펙의 `TODO` 제거). 공개 경로 · JOB-05 연결은 구현 완료(#157 develop 병합) · 미배포. 개수 집계(📌 · 미합산)만 그대로 둔다.
 - **verify 노드 분리**(N2 판정 vs N4 규제검증) — 오케스트레이션 §15-1 미결(스펙엔 영향 없음).
 
 ## 7. 2차 통합(PRD v3.5.10 · 11/6) 확정 명세 공개 현황
 
 `openapi.yaml`(명세 3.5.10 — PRD v3.5.10 기준 · 2차 통합 API 계약)은 2차 확정 계약 공개본이다 — FE·AI가 타입·Mock·화면 개발에 쓴다. 표기 규칙은 `openapi.yaml` 머리말 「2차 통합 반영 표기」를 따른다. 이 표의 구현 상태는 develop 기준이며 서버 배포 완료를 뜻하지 않는다.
 운영 서버는 1.0.0 릴리즈 계약(명세 3.4.2) 기준이고, 2차 항목은 어느 서버(운영·dev 샌드박스)에도 아직 배포되지 않았다. 남은 계약 항목·3차 항목은 명세에 싣지 않는다(7.3·7.4). 전체 서버 구현 완료는 공개의 선행 조건이 아니다.
-/preview 행은 그 구현 PR(#108) 머지를 전제로 적었다.
+/preview 구현 PR #108은 develop에 병합됐다. 아래 표는 코드 반영과 환경별 배포·연동 확인을 구분하며, 과거 날짜의 배포 기록을 현재 모든 환경의 상태로 일반화하지 않는다.
 
-서버 상태 표기: `계약 확정·서버 구현 대기`(계약 확정, develop 서버 코드 없음) · `구현 완료·서버 배포 대기`(develop에 구현됨, 어느 서버에도 배포 안 됨) · `서버 배포·연동 확인 완료`(실제 서버 배포와 FE 연동까지 확인 — 지금 2차 항목 중 해당 없음) · `현행`(지금 운영 서버 동작, 3.4.2 계약) · `화면`(FE 동작). 구현 PR 안에서 남은 경로(`서버 미완료`·`미착수`)는 7.2에서 추적한다.
+서버 상태 표기: `계약 확정·서버 구현 대기`(계약 확정, develop 서버 코드 없음) · `구현 완료·서버 배포 대기`(develop에 구현됨, 어느 서버에도 배포 안 됨) · `서버 배포·연동 확인 완료`(실제 서버 배포와 FE 연동까지 확인) · `현행`(지금 운영 서버 동작, 3.4.2 계약) · `화면`(FE 동작). 구현 PR 안에서 남은 경로(`서버 미완료`·`미착수`)는 7.2에서 추적한다.
 
 ### 7.1 2차 공개 항목
 
@@ -189,10 +189,10 @@ npx @redocly/cli@1 lint docs/openapi.yaml
 | 로그인 세션(S안) — **정본 「refresh 서버 상태 없음」 변경**: 로그인마다 서버 세션(Redis), access는 세션에 묶여 요청마다 확인, refresh 쿠키 회전(동시 요청 하나만 성공·30초 유예·재사용 시 그 세션 폐기·거절은 Set-Cookie 없음), 비활성 7일·최대 30일, **활동 = 로그인·refresh 성공만**(시연용 허용 — 실제 조작 기준 정책과 다름), 로그아웃 = 자격이 가리키는 살아 있는 세션만 폐기(쿠키는 서명이 맞으면 세대와 관계없이 식별), 유효한 refresh 쿠키만으로도 로그아웃(계약 — FE 요청), 이미 종료된 세션의 재로그아웃 204(FE 11-10), 검증할 수 없는 자격은 401 `invalid_token`·무변경, 같은 브라우저 재로그인은 이전 세션 폐기, 세션 없는 이전 access 401, 저장소 장애 503(사유 없음) | PM 11-09(7일·30일·서버 무효화)·11-10(다중 탭·로그아웃·refresh 활동 허용) · 2026-11-10 구현 방향 결정(BE·사용자 — PM 회신만으로 확정 아님) · FE 회신 11-10(화면 흐름 수용) | 공통 규칙 「로그인 세션」·authLogin·authRefresh·authLogout | 구현·시험 완료(#124) · BE 병합·dev 배포 완료(release/1.1.0) · production FE 세션 연결은 로컬 가짜 제공자 검증 완료(P1) · 실제 제공자·배포 HTTPS 미검증. Origin 허용 목록 검사(`PIXLATE_AUTH_ORIGINS`, 비면 거절). access 수명은 `JWT_TTL` 우선(기본 15분). 재사용 탐지 = 세대 + 서명(더 오래된 발급 refresh도 `refresh_reused`로 그 세션 폐기, 서명이 틀린 값은 아무것도 바꾸지 않음). **한계:** 같은 쿠키 동시 재로그인은 새 세션 둘(개발용 — 한 브라우저 한 계정 완전 보장 아님). **FE 11-10 합의:** refresh 뒤 `/auth/me` 확인 순서, 경합 복구 수치(대기 2초·갱신 2회·원 요청 1회·잠금 10초), `origin_not_allowed` 401, 저장소 장애 503 사유 없음, 로그아웃 결과별 처리. refresh 실패별 처리(503 = 세션 종료로 보지 않음·자동 반복 없음 — 서버 상태는 회전 전/후 실패에 따라 다름, `reused`·`invalid` = G1, `rotated` 한도 초과 = G1이지만 서버 세션 유지). 로그아웃 네 항목(같은 계정 두 세션·만료 access·유효 Bearer + 검증 불가 쿠키·자격 없음 204) 사용자 11-10 확정. 검증 불가 쿠키만 있는 로그아웃 = 401 `refresh_invalid` + 쿠키 삭제, 그 값으로는 세션 폐기 없음, FE는 대기 해제·G1·정상 로그아웃과 구분(FE 11-10 최종 합의 · 구현 완료 · 연동 검증 대기). 함께 온 소셜 결속을 서버에서 확인하면 그 결속의 진행 중 로그인·결속 세션은 정리(11-11 결함 수정 — C, 응답 동일, 결속 처리 중 저장소 장애는 503). 로그아웃 세부 중 PM 확정은 정상·다른 계정 두 세션, 나머지 네 항목은 사용자 11-10 확정, 검증 불가 쿠키만은 FE 11-10 최종 합의 | `feature/auth-session`(A #123 위) |
 | 브랜드 생성 시점 스냅샷 | PM 11-04 | jobCreate | 계약 확정·서버 구현 대기 | 미정 |
 | `/blocks`의 `overflow`는 유지하되 넘침 판정에 쓰지 않음 | FE | `TextBlock.overflow` | 현행 | — |
-| `/preview` 공통 렌더 입력·현재 시도/표시 결과·입력 지문, `/blocks` 섹션 입력 지문·지문 A·B·C 비교 | FE 11-04·11-05 | reviewPreview 「렌더 입력과 시도·결과」·응답 예시 6개·`PreviewRender*`·`TextBlock.sectionInputFingerprint`·blockList | 구현 완료·서버 배포 대기(#108 머지 전제). 서버 미완료 1건: ① 하류 실행 없는 N5 섹션의 미리보기 확보. ② 적용 박스를 읽을 수 없는 섹션의 렌더 실패 기록은 구현(#157 · 미병합 · 서버 배포 전 — 7.2 ②) | #108 |
+| `/preview` 공통 렌더 입력·현재 시도/표시 결과·입력 지문, `/blocks` 섹션 입력 지문·지문 A·B·C 비교 | FE 11-04·11-05 | reviewPreview 「렌더 입력과 시도·결과」·응답 예시 6개·`PreviewRender*`·`TextBlock.sectionInputFingerprint`·blockList | develop 구현 완료(#108 병합), 환경별 배포·연동 확인은 별도. 서버 미완료 1건: ① 하류 실행 없는 N5 섹션의 미리보기 확보. ② 적용 박스를 읽을 수 없는 섹션의 렌더 실패 기록은 구현(#157 · develop 병합 완료 · 서버 배포 전 — 7.2 ②) | #108 |
 | `/preview` 키 제공 규칙 — `required` 키 항상, 상태별 null(외곽 8키·섹션 16키) | #100 계약안·FE 11-05 | `ReviewPreview` 「키 제공 규칙」 | 구현 완료·서버 배포 대기 | #108 |
 | 배치 요청의 `trans1` 필수(현재 공개안) — 생략 허용은 후속 협의(7.3) | FE 11-03 | `BlockPatch`·blockPatch 「블록 배치」·예시 `missingTrans1` | 현행(현행 서버도 `trans1` 필수) | — |
-| 서버 렌더러의 FE 공통 렌더 일치(HTML/Playwright·번들) | 실행계획 BE 8번·R-18 | `PreviewRenderer` — 현행 Pillow·`bundleId = null`·자간 미적용 | 미착수(7.2 ③) | 미정 |
+| 서버 렌더러의 FE 공통 렌더 일치(HTML/Playwright·번들) | 실행계획 BE 8번·R-18 | `PreviewRenderer` · FE 번들 식별 · Chromium 렌더 | develop 구현 완료(#147 · #148). 실제 환경의 FE 번들·글꼴·실행 판 대조는 별도 | #148 |
 | 소셜 로그인(카카오·Google) — start·완료, 자동 가입, 제공자+회원번호 식별, FE 콜백 `/login/callback/{provider}`, PKCE·state·nonce 서버 관리, 한 브라우저 한 세션 교체, 완료 응답 = `LoginResponse`(신규·기존 같은 모양), 오류 `error.code` + `details.reason` (`UNAUTHORIZED`: `state_invalid`·`provider_auth_failed`·`origin_not_allowed` / `DUPLICATE`: `login_in_progress` / `SERVICE_UNAVAILABLE`: `provider_unavailable` 또는 사유 없음), 완료 요청은 같은 코드로 재전송하지 않음, 의도적 비활성 404 · 켰지만 필수 설정 오류 503(공개 오류에 비밀·설정값 없음). **FE 보장과 서버 내부 값 구분:** 시도 수명(C 초기 기본값 10분)·점유 상한(C 초기 기본값 60초)은 서버 설정이며 공개 계약이 아니다 — 명세에는 「수명이 지나면 `state_invalid`」「409는 끝없이 이어지지 않음」「상한 뒤 늦은 제공자 응답은 세션을 만들지 않음」만 싣는다. FE 대기 종료는 FE 요청 timeout | PRD F-ACC-05 · PM 11-09·11-10 · FE F-A 회신 · FE 기술 확인 회신 11-10(F6·start·F7) · 사용자 11-10(U6, 10분·60초 초기 기본값 채택) | 공통 규칙 「소셜 로그인」·authSocialStart·authSocial·`Error.details`·`SocialStartResponse`·`SocialLoginRequest`·`LoginResponse` | 계약 확정·구현·대역 시험 완료(C #128) · BE 병합·dev 배포 완료(release/1.1.0) · production FE 세션 연결은 로컬 가짜 제공자 검증 완료(P1) · 실제 제공자·배포 HTTPS 미검증. 공개 계약(요청·응답·오류·FE 보장)과 서버 보장(브라우저 세션 교체·로그아웃 뒤 늦은 완료 차단·점유 만료·늦은 제공자 응답)을 구분 — 서버 보장은 C에서 구현해 제공자 대역·실제 Redis 경합 시험으로 확인, 브라우저 연동은 로컬 가짜 제공자로만 확인(P1)·실제 제공자 연동 검증 전. 10분·60초는 실제 제공자 코드 유효 시간·외부 호출 timeout과 대조해 C에서 검증 | `fix/auth-social-contract`(#126 명세) · `feature/auth-social`(#128 구현) |
 | 간이 로그인 환경별 차단(U7) — 서버 설정 `PIXLATE_AUTH_LOCAL_LOGIN` = `enabled`·`disabled`(미설정 = `enabled`, 빈 문자열 포함 그 밖의 값 = API 기동 실패, 오류 메시지에 입력값 없음). `disabled`면 authLogin 404 `NOT_FOUND` — 새 간이 로그인 발급(판매자·세션·refresh 쿠키)만 막고 본문 필드 검증보다 먼저 판정(빈 본문·필드 누락도 404, JSON 문법 오류는 기존 422). 이미 발급된 세션(local 포함)·refresh·로그아웃·소셜 로그인은 바꾸지 않는다 | 사용자 11-13(U7 결정) | 공통 규칙 「소셜 로그인」 끝 · authLogin | 구현(이 변경)·dev 환경 미적용 — 팀원용 session 환경은 `disabled` 명시 + 외부 공개 전 FE 프록시 경유·BE 직접 모두 차단 확인. 기존 local 세션 정리는 별도 운영 작업 | `fix/auth-local-login-gate` |
 | 로그인 허용 목록(시험 기간 운영 설정, 12/7 최종 발표까지 · PRD 밖) — 스위치 `PIXLATE_AUTH_ALLOWLIST` = `enabled`·`disabled`(미설정 = `disabled`, 그 밖의 값 = API 기동 실패)와 허용 이메일 목록 `PIXLATE_AUTH_ALLOWED_EMAILS`를 따로 둠. 켜짐 + 빈 목록 = 아무도 안 됨. 매 로그인(authSocial·authLogin)과 갱신(authRefresh)에서 검사, 목록 밖 = 401 `UNAUTHORIZED` + `account_not_allowed`(소셜·간이 로그인은 계정·세션을 만들지 않음, 갱신은 그 세션 폐기·Set-Cookie 없음). 목록에서 빼기만 하면 이미 발급된 access는 수명까지 유효(갱신 거절로 세션이 폐기되면 그 세션의 access도 다음 요청부터 401). 판정은 제공자 구분 없이 이메일만 비교. 서버 로그(API 계약 아님): **허용 목록 활성화 시 이메일 기록** — 스위치가 켜져 있으면 로그인·계정 생성·거절 로그에 판정·처리에 쓴 이메일을 `%r`로(한 줄 유지) 남기고, 꺼져 있으면 이메일 필드를 생략(판매자 id·제공자는 유지, 계정 생성 전 거절은 판매자 id 없음). 환경 구분 규칙이 아니라 스위치 규칙이며, 스위치를 꺼도 이미 남은 로그는 지워지지 않음 | PM 11-18(Google 테스트 중이라도 기본 범위만이면 목록 밖 계정 로그인 — 제공자 쪽으로 막을 수 없음) · FE 11-18(응답 형태 수용 — 로그인은 G1에 남아 안내, refresh 는 자동 갱신 중단·인증 초기화 뒤 G1 안내) · 사용자 11-19(이메일 로그는 허용 목록 켜짐일 때만) | 공통 규칙 「로그인 허용 목록」 · authSocial · authLogin · authRefresh | 계약 확정·구현·dev 배포(6b96562, 스위치 꺼짐) — FE 안내 분기는 FE release/1.1.0 반영 예정(반영 전에는 일반 401 처리) · 이메일 로그는 `fix/auth-login-log-email`(release 미병합) | `fix/auth-allowlist` · `fix/auth-login-log-email` |
@@ -207,8 +207,8 @@ npx @redocly/cli@1 lint docs/openapi.yaml
 | # | 항목 | 지금 동작 | 영향 | 명세 위치 | 상태 |
 |---|---|---|---|---|---|
 | ① | 진행 중인 하류 실행이 없는 N5 섹션의 미리보기 확보 | 시도를 만들지 않아 `render.attempt = null`로 남는다 | 화면은 원본 + 미리보기 없음 | reviewPreview 「구현 상태」·sectionPatch | 서버 미완료(#108 범위) |
-| ② | 적용 박스를 읽을 수 없는 섹션의 렌더 실패 기록 | 이전: 그 섹션의 블록 저장 · 자동 진행 · N4 작업 단위 재시도가 실패 시도를 남기지 못하고 500(롤백)으로 끝났다. 이제: 미리보기 시도를 만들 자리(자동 진행 · N4 작업 단위 재시도 · 블록 저장 뒤 재렌더 · N5 복원)에서 실패 시도(`errorCode: RENDER_INPUT_INVALID` · 재시도 불가)를 남기고 대기열로 보내지 않는다. 상태 전이는 다른 미리보기 실패와 같고(D9-3), 같은 오류 상태로 반복해도 새 시도 · 재시도 횟수 소모가 없으며, 입력을 고치면 정상 미리보기로 돌아온다. 블록 저장 응답 `rerenderTaskId`는 null. /preview 의 그 시도 `attempt.inputFingerprint` · `pendingBlockIds` 는 null(시도 자체가 입력 오류 기록 — 다른 시도 · 이전 결과의 값은 그대로) | 그런 데이터가 실제로 있는지는 DB를 조회하지 않아 모른다. **남은 것**: 이제 그 섹션이 있어도 N5 로 가지만, 확정(최종 렌더 입력)에서는 같은 오류가 그대로 500 이다(확정 전 필수 확인에도 없음) — 처리안은 계약이 필요해 따로 정한다. 섹션 크기를 읽을 수 없는 경우 · 박스 범위 오류(/preview 는 RENDER_INPUT_INVALID)는 이 기록 범위 밖 | reviewPreview 「구현 상태」·blockPatch | 구현(#157 · 미병합 · 서버 배포 전) |
-| ③ | 서버 HTML/Playwright 공통 렌더 연결 | 현행 Pillow 조판(`bundleId = null`, 자간 미적용) | FE 로컬 렌더와 서버 이미지가 다를 수 있다 — 넘침·최신 판정은 서버 값만 쓴다 | `PreviewRenderer` | 미착수 — 번들 반입(R-FE-6)·렌더러 전환 이전 작업 처리(PM-R0)에 의존 |
+| ② | 적용 박스를 읽을 수 없는 섹션의 렌더 실패 기록 | 이전: 그 섹션의 블록 저장 · 자동 진행 · N4 작업 단위 재시도가 실패 시도를 남기지 못하고 500(롤백)으로 끝났다. 이제: 미리보기 시도를 만들 자리(자동 진행 · N4 작업 단위 재시도 · 블록 저장 뒤 재렌더 · N5 복원)에서 실패 시도(`errorCode: RENDER_INPUT_INVALID` · 재시도 불가)를 남기고 대기열로 보내지 않는다. 상태 전이는 다른 미리보기 실패와 같고(D9-3), 같은 오류 상태로 반복해도 새 시도 · 재시도 횟수 소모가 없으며, 입력을 고치면 정상 미리보기로 돌아온다. 블록 저장 응답 `rerenderTaskId`는 null. /preview 의 그 시도 `attempt.inputFingerprint` · `pendingBlockIds` 는 null(시도 자체가 입력 오류 기록 — 다른 시도 · 이전 결과의 값은 그대로) | 그런 데이터가 실제로 있는지는 DB를 조회하지 않아 모른다. **남은 것**: 이제 그 섹션이 있어도 N5 로 가지만, 확정(최종 렌더 입력)에서는 같은 오류가 그대로 500 이다(확정 전 필수 확인에도 없음) — 처리안은 계약이 필요해 따로 정한다. 섹션 크기를 읽을 수 없는 경우 · 박스 범위 오류(/preview 는 RENDER_INPUT_INVALID)는 이 기록 범위 밖 | reviewPreview 「구현 상태」·blockPatch | 구현(#157 · develop 병합 완료 · 서버 배포 전) |
+| ③ | 서버 HTML/Playwright 공통 렌더 연결 | develop은 FE 내부 렌더 경로를 Chromium으로 실행하고 결과를 채택한다(#148). Pillow는 최종 이미지 합성 등에 사용하며 조판 경로와 구분한다 | 실제 환경의 FE 번들·렌더러·글꼴 판과 공동 검증 여부는 별도 확인한다 | `PreviewRenderer` | develop 구현 완료(#147 · #148) — 미착수 표기 정정 |
 | ④ | 훼손된 저장값이 `/blocks`에 그대로 나가는 문제 | `bbox` 저장값이 형식에 맞지 않으면(문자열·불리언 좌표) `/blocks`가 검사 없이 200으로 돌려줘 `TextBlock` 스키마에 어긋난다. /preview는 같은 데이터를 `inputError`로 알린다. 형식이 맞지 않는 조정값은 블록 배치 구현 이후 `layoutAdjust`·`autoAdjust`를 null로 내고 원본을 저장소에 보존한다 | 그런 데이터가 실제로 있는지는 DB를 조회하지 않아 모른다. 이를 허용하도록 스키마를 넓히지 않는다 | `TextBlock` | 미해결 — 처리 방침 미정 |
 | ⑤ | 카테고리 매핑 충돌 500의 `retryable` | `retryable: true`로 나가지만 데이터를 고칠 때까지 결과가 같다 | 명세에는 현재 값을 적었다. 서버 값 변경은 하지 않았다 | jobCreate 500 | 미해결 — 서버 변경 여부 미정 |
 | ⑥ | 매핑 대상 밖 400의 `details.fields` | `productName` 누락(`/analyze`)·원본 순서 변경 3종·JSON 객체가 아닌 본문(`PATCH /jobs`)에는 `details.fields`가 없고, 내보내기 구성 오류는 `details.unsupported`다 | `error.code`는 맞다. `productName`은 요청 본문의 값이 아니라 `loc`을 정할 근거가 없어 임의로 만들지 않았다 | `Error.details` | 미해결 — 형식 미정 |
@@ -350,7 +350,7 @@ FE 타입 재생성이 필요한 것은 `isExcluded`·`retryAction`·`TextBlock.
 
 ### 7.8 작업 상태 10종 · 24시간 자동 취소 · 처리 시간 상한 (PRD v3.6.4 · 3차)
 
-[PRD v3.6.4 · PM 확정(11-24 · 11-25) · 계약안 — 11/26 FE 공유 · 로컬 구현 · 미배포] 실행계획 G17 15번(archived → cancelled) · 24번(24시간 자동 취소) · 25번(처리 시간 상한) · 10번 중 「상태 구분」 — 번호는 PM 후속 번호다(실행계획 v3.6.4 G17 목록은 23번까지). 10번의 「N6 렌더 실패 → [다시 시도] · [중단](→ N5)」은 이 절에 넣지 않는다(기존 10번 일정).
+[PRD v3.6.4 · PM 확정(11-24 · 11-25) · 11/26 FE 공유 · develop 구현 완료(#157) · 미배포] 실행계획 G17 15번(archived → cancelled) · 24번(24시간 자동 취소) · 25번(처리 시간 상한) · 10번 중 「상태 구분」 — 번호는 PM 후속 번호다(실행계획 v3.6.4 G17 목록은 23번까지). 10번의 N6 실패 → [중단] → N5 복귀는 #169에서 develop에 반영했다(아래 JOB-07 N6 확장). 실제 배포·FE 공동 검증은 별도다.
 이 절이 develop에 머지돼도 실제 서버 응답은 서버 배포 때 바뀐다. 계약 공유 · Mock 통과는 실제 연동 완료가 아니다.
 
 | 구분 | 내용 | 상태(11-25) |
@@ -358,7 +358,7 @@ FE 타입 재생성이 필요한 것은 `isExcluded`·`retryAction`·`TextBlock.
 | PM 확정 | 상태 10종 · `cancelled` · 대상 5상태 · 24시간 · 30분 · `PROCESSING_TIMEOUT` · 삭제 범위 · 늦은 결과 미채택 · 일정 · **N6 렌더 실패 → 자동 재시도가 없거나 끝나면 바로 `failed · N6`(PM 11-25 — PRD 개정 불필요)** | 다시 묻지 않음 |
 | 계약안(확정 전) | 이 절의 응답 · 전이 · 409 표 · 「마지막 움직임」으로 세는 요청 목록(④) | 11/26 확정 · FE 공유 |
 | PM 확인 대기 | 작업 이벤트 나머지 목록(⑦) | 일정안은 작업 계획 |
-| 로컬 구현 | `feature/job-auto-cancel` — 독립 검토 AC-01~03 수정 포함 · 경합 결함 독립 재검토 완료 | develop 병합은 11/26 FE 계약 공유 뒤 |
+| develop 구현 완료 | #157(`69f28e6`) — 독립 검토 AC-01~03 보완 및 /resume 공개 연결 포함 | 첫 다운로드 #160 · N6 복귀 #169도 병합 완료. 실제 서버 배포는 별도 |
 | 검증 | 로컬 일회용 PostgreSQL 시험만 — 실제 서버 · FE 연동 · 실제 24시간/30분 대기 없음 | 11/28 dev 공동 확인 예정 |
 | 배포 | dev · 운영 모두 미배포(0017 은 서버 코드와 함께만) | 별도 승인 |
 
@@ -459,7 +459,7 @@ FE 타입 재생성이 필요한 것은 `isExcluded`·`retryAction`·`TextBlock.
 
 ##### N4 [다시 시도] — 작업 단위 재시도 (JOB-08 `/resume` · JOB-05 `jobRetry`)
 
-상태: 정책 = PM 확정(11-27 1차 · 2차). 계약 = FE 동의(11-27 회신) · 응답 세부 FE 합의(11-28 회신, 아래 「응답 세부」). 구현 = 로컬 구현(feature/job-auto-cancel · #157 미병합 — 판정 · 공개 경로 JOB-08 · JOB-05 `jobRetry`) · **미배포.** 이 절은 develop · 운영 · dev 반영을 뜻하지 않는다.
+상태: 정책 = PM 확정(11-27 1차 · 2차). 계약 = FE 동의(11-27 회신) · 응답 세부 FE 합의(11-28 회신, 아래 「응답 세부」). 구현 = develop 구현 완료(#157 — 판정 · 공개 경로 JOB-08 · JOB-05 `jobRetry`) · **미배포.** develop 반영과 실제 dev · 운영 배포를 구분한다.
 
 - **요청:** `POST /jobs/{jobId}/resume`, 본문 없음. 받는 상태는 `failed · N4`(진행 중인 하류 실행이 있을 때)만 — 그 밖(이미 처리 중인 중복 요청 · 취소 등)은 409 `INVALID_STATE`. 남의 작업 · 없는 작업은 404.
 - **판정(시도마다 셋 중 하나):**
@@ -470,7 +470,7 @@ FE 타입 재생성이 필요한 것은 `isExcluded`·`retryAction`·`TextBlock.
 - **성공 202:** `jobId` · `status` · `currentStep` · `retriedTaskIds` · `fallbackSectionIds`(`JobResumeAccepted`, 아래 「응답 세부」). 다시 처리 중이 되면 30분을 새로 센다. 다시 실행할 것이 없으면 같은 요청에서 바로 `review · N5`가 될 수 있다. FE 는 202 뒤 JOB-05 재조회 — `processing · N4`면 진행 화면, `review · N5`면 진행 화면 없이 N5.
 - **늦은 결과:** 시간 초과로 닫힌 옛 시도의 결과는 재시도 뒤에도 채택하지 않는다(위 「늦게 끝난 결과」).
 - **JOB-05 `jobRetry`:** `{available, blocking}` — `failed · N4`이고 진행 중인 하류 실행이 있을 때만 싣고, 그 밖(`failed · N4`가 아닌 상태 · `failed · N4`인데 진행 중인 하류 실행이 없음 — JOB-08 은 INVALID_STATE)은 속성 생략(null 아님). 속성이 없다는 것은 재시도 가능 · 불가를 정한 값이 아니다. JOB-08 과 같은 판정 함수. 조회 뒤 상태가 바뀔 수 있어 JOB-08 이 잠근 뒤 다시 판정하므로 `available: true`가 요청 성공을 보장하지 않는다. `items[].retryable`(시도 하나의 JOB-06 가능 여부) · HTTP `error.retryable`과 다른 값이며, 이 속성이 없는 서버 응답에서 FE 는 `items[].retryable`로 작업 전체 가능 여부를 추정하지 않는다.
-- **응답 세부(FE 11-28 합의 · 로컬 구현 · 미배포 — 배포된 서버는 아직 이 값들을 내지 않는다):**
+- **응답 세부(FE 11-28 합의 · develop 구현 완료(#157) · 미배포 — 배포된 서버는 아직 이 값들을 내지 않는다):**
   1. 202 목록 — `retriedTaskIds`(이번 요청이 새로 만든 재시도 시도만, 후속 처리 미포함) · `fallbackSectionIds`(대체 진행 처리가 있는 섹션, 중복 제거 · 오름차순, 그 섹션 처리 완료를 뜻하지 않음). 둘 다 항상 싣고, 없으면 빈 배열. 진행 · 완료 판단은 JOB-05.
   2. `blocking[].stage` — 차단 전용 값 `label` · `logo` · `translate`(JOB-05 `TaskType`은 그대로 — TaskType 으로는 라벨 · 로고 · 스타일이 `section` 하나로 합쳐진다).
   3. `blocking[].reason` — 대응표: 누적 한도 소진 → `retry_limit_exceeded`, 한도는 남았지만 다시 할 수 없음(라벨 · 로고 일반 실패) → `not_retryable`, 작업 전체 번역 성공 0 → `job_translation_zero`. 지금 정책에서 생기지 않는 내부 사유(정책 표 변경 · 등록 밖 단계)는 공개 값을 두지 않고, 생기면 다른 값으로 바꾸지 않는다(서버 오류로 드러낸다).
@@ -496,7 +496,7 @@ FE 타입 재생성이 필요한 것은 `isExcluded`·`retryAction`·`TextBlock.
 
 #### ⑧ 첫 다운로드 = 완료 (F-FIN-03 · PM 11-25 D1~D4)
 
-[PM 11-25 확정 · FE D1 동의(11-25) · 로컬 구현 `feature/first-download-complete` · 미배포] 정본(F-FIN-03 · 05 상태 정책 · 용어집 「완료」)은 **[저장]과 첫 다운로드 중 먼저 일어난 것이 완료**다. 지금까지는 FIN-06 저장만 완료를 만들어, 내려받기만 한 작업이 저장 대기로 남고 24시간 자동 취소(④) 대상이 됐다.
+[PM 11-25 확정 · FE D1 동의(11-25) · develop 구현 완료(#160 · `294226a`) · 미배포] 정본(F-FIN-03 · 05 상태 정책 · 용어집 「완료」)은 **[저장]과 첫 다운로드 중 먼저 일어난 것이 완료**다. 지금까지는 FIN-06 저장만 완료를 만들어, 내려받기만 한 작업이 저장 대기로 남고 24시간 자동 취소(④) 대상이 됐다.
 
 - **D1 — `POST /jobs/{jobId}/exports/{artifactId}/download`**(요청 본문 없음, 응답은 GET 과 같은 `DownloadResponse`). N6 의 두 다운로드 동선(선택 항목 내보내기 · 행별 개별 다운로드)이 부른다. 두 동선 모두 먼저 `POST /jobs/{jobId}/export`(FIN-04 — 묶음은 고른 구성요소, 행별은 `{components:[그 타입]}`)로 산출물을 만들고 응답 `ExportResponse.artifactId` 로 이 경로를 부른다(FE 현행도 두 동선이 같은 artifactId 다운로드 함수를 쓰고 타입별 GET `…/export/download?artifactType=` 은 부르지 않는다). 그래서 타입별 GET 에는 POST 짝을 두지 않는다.
 - **처리 순서**(저장 대기 · 완료 공통 — 산출물 검증을 건너뛰는 분기 없음): 소유 확인(404) → 작업 행 잠금(취소 · 자동 취소 · 저장과 같은 잠금) → 상태 판정 → 산출물 검증(그 작업 소속 · 배포 가능 · 생성됨 · 파일 키 — 아니면 404, 상태 변화 없음) → 링크 서명 → (저장 대기면) 완료 기록 → 커밋 → **커밋이 성공한 뒤에만 링크 응답**.

@@ -3,6 +3,24 @@
 데이터팀 규제사전(`regulation_dict*.xlsx` — 전달본마다 파일명이 다르다, 4절)·현지부적합 사전(`locale_unsuitable_dict.xlsx`)을 RDS `expression_dictionary`·
 `expression_dictionary_evidence`에 넣는 방법입니다. 스키마는 Alembic `0006`, 적재는 `python -m app.dictionary_ingest`가 합니다.
 
+## 현재 적재 상태 — 2026-11-30 확인
+
+**dev 사전은 9월 적재본에 머물러 있지 않다.** 2026-11-10 전체 교체와 11-30 읽기 조회를 기준으로 다음 상태를 확인했다. 아래 4절의 9월 기록과 6절의 최초 설치 명령은 당시 이력이며, 현재 DB에 다시 실행하는 절차가 아니다. v9 형식·전체 교체 도구는 8절을 따른다.
+
+| 근거 시점 | 환경·결과 |
+| --- | --- |
+| 2026-11-10 전체 교체 | dev, RUN `dict-full-20261109-01`. 규제 26 · 현지 8 · 채널 4 = 사전 38행, 근거 30행, 용어집 21,144행, 카테고리 노드 200 · 매핑 148행 |
+| 2026-11-24 계정 이전 | 운영에 dev 기준 자료 5표(`expression_dictionary`, `expression_dictionary_evidence`, `glossary`, `category_master`, `category_mapping`)를 복사하고 지문 대조. 당시 건수는 위와 같음 |
+| 2026-11-30 읽기 조회 | dev 사전 26/8/4 · 근거 30 · 용어집 21,144행, RG-025 검출 표현 11개로 11-10 적재 상태와 일치. 운영은 이날 재조회하지 않았으므로 11-24 이후 상태까지 보장하지 않음 |
+
+근거는 BE 운영 기록의 11-10 전체 교체 RUN, 11-24 계정 이전 X5-4d, 11-30 사용자 실행 읽기 조회다. 이번 문서 갱신은 새 적재나 서버 변경이 아니다. 전체 교체 도구의 고정 파일 해시·기대 건수는 `app/dictionary_full_reload.py`도 함께 대조한다.
+
+- dev에 적재된 규제 파일: `규제사전_v12_시드_2026-10-30_최종.xlsx`, SHA-256 `472ee17586ba88007eb5be68c506aa1ed8d4bee94c407f6755c303da034c4cee`.
+- `confirmed_date`는 파일 본문의 `verified_at`(근거 확인일)이며 **적재일이 아니다**. 11월 적재본에도 9월 날짜가 있다. 서비스 묶음의 버전은 `app/dictionary_bundle.py`의 DB 내용 해시(`db-sha256:…`)다. `pipeline/data/dict/synthetic/`의 9월 자료는 시험용이며 dev 적재 원본이 아니다.
+- **v12 적재와 모노그래프 열쇠 연결은 별개다.** `monograph_key`는 전달 파일에 있으나 develop의 적재·DB·묶음·AI 공급에는 반영되지 않았다. [PR #103](https://github.com/ai-pixlate/server/pull/103)은 미병합이며, 당시 마이그레이션 번호 `0009`는 최신 계보에 맞춰 다시 정해야 한다. v12에 OTC 종류가 여러 개 있으므로 열쇠 기반 판정이 구현된 것으로 해석하지 않는다.
+- **11-27 수정본은 미적용**: `규제사전_v12_2026-11-27.xlsx`, SHA-256 `d68110b1d0e12b76304521005296c5cbe8d90e7e923b85a27229aea6f4ee1ba3`. RG-025의 한국어 검출 표현 6개 추가와 version 3→4가 데이터 변경이며, 다른 25행·근거·대체 표현은 같다. 로컬에서 갱신 1·변경 없음 25, 재비교와 옛 파일 복구를 확인했지만 dev·운영에는 적용하지 않았다. 규제사전 수정과 문구 임베딩 적재는 서로 다른 작업이다.
+- RG-021·022의 대체 표현 미해결 경고는 남아 있다. 적재 완료를 번역 표현의 사용 준비 완료로 표시하지 않는다.
+
 ## 1. 무엇이 바뀌나
 
 | 구분 | 내용 |
@@ -86,7 +104,7 @@ dict_type별 판정 허용값: `regulatory → regulated·conditional·allowed` 
 - `source_expression`은 NULL 허용이라 NULL 끼리는 내용 키 UNIQUE 가 막지 못한다(0006 사전 검사도 같은 기준으로 NULL 행을 뺀다). 로더는 필수로 검사한다.
 - 대체 표현에 한국어가 남은 항목은 적재하되 `⚠ 미해결`로 따로 출력한다. **적재됐다고 프롬프트에 쓸 수 있는 상태가 아니다.**
 
-## 4. 전달본 현황과 적재 기록
+## 4. 최초 전달본과 적재 기록 — 2026-09-30 당시 이력
 
 | 전달본 | 상태 |
 | --- | --- |
@@ -110,15 +128,15 @@ dict_type별 판정 허용값: `regulatory → regulated·conditional·allowed` 
 | 실행 로그 | EC2 `~/dictionary-load-20260930.log`(48줄) — 적재 원본과 같은 S3 폴더에 `dictionary-load-20260930.log`로 보관 |
 | 남은 것 | RG-021·022 대체 표현 미정정(`⚠ 미해결`) — 번역 사용 불가. 정정본을 받으면 새 `<날짜>` 폴더로 E·F를 다시 한다(E-1 해시·E-2 `FILES` 파일명도 새 전달본으로). 데이터팀이 두 행만 고쳤다면 RG-021·022만 갱신, 나머지 22행은 변경 없음이어야 한다 |
 
-**DB 적재 완료와 AI 서비스 연결 완료는 다르다.** 이 문서의 완료 기준은 DB 적재까지다. 아래 연결은 BE·AI 합의 후 진행한다(미결 목록은 `docs/ai/open-questions.md`).
+**DB 적재 완료와 AI 서비스 연결 완료는 다르다.** 이 문서의 완료 기준은 DB 적재까지다. 아래는 현재 코드의 연결 여부와 남은 확인을 구분한 표다(미결 목록은 `docs/ai/open-questions.md`).
 
-| 단계 | 지금 | 연결 전에 확정할 것 |
+| 단계 | 2026-11-30 develop 기준 | 남은 확인 |
 | --- | --- | --- |
-| DB 적재(이 문서) | 가능 — 정정본 검증 후 | — |
-| DB → AI 사전 공급 | 합의 후 | 판정값 대응(`rewritable` 정규화·원값 열), `alternative_expression` 문자열(DB) ↔ 문자열 배열(AI 사전) 변환, 원본 ID를 `section_verdict.dictionary_id`의 내부 PK로 연결하는 책임 주체·변환 시점·조회 방식 |
-| AI 판정 결과의 DB 저장(`section_verdict.dictionary_id`) | 합의 후 | 원본 ID → 내부 PK 연결. AI가 사전 JSON 묶음을 계속 읽더라도 결과를 DB에 저장하려면 필요하다 |
+| DB 적재(이 문서) | dev 전체 교체 완료, 최신 건수는 문서 첫 절 | 11-27 RG-025 수정본은 미적용 |
+| DB → AI 사전 공급 | `app/dictionary_bundle.py`의 고정 묶음·`to_ai_bundle()` 및 `HandoffJudge` 연결 | 현지 v9 값의 서비스 대응은 8절. 채널 공급과 monograph_key 기반 조회는 미연결 |
+| AI 판정 결과의 DB 저장(`section_verdict.dictionary_id`) | BE가 원본 ID를 고정 묶음의 내부 PK로 연결해 저장 | 새 사전 적재가 이미 저장한 판정을 자동 갱신하지 않음 |
 | RG-021·022 번역 적용 | 합의 후 | 검증된 상품별 수치와 원본 reason에 적힌 적용 조건의 확인·전달 방식, 미확인 시 처리 |
-| 사전 변경 후 기존 결과 재사용 | 합의 후 | 실행에 쓴 사전 버전 식별, 재실행 기준 |
+| 사전 변경 후 기존 결과 재사용 | 실행의 고정 묶음·내용 해시를 사용 | 새 파일 적재만으로 과거 작업이 재분석되지는 않음. 대상 dev 작업의 재분석은 별도 확인 |
 
 ## 5. 로컬에서 실행·테스트 (Windows PowerShell)
 
@@ -131,7 +149,9 @@ python -m app.dictionary_ingest validate --regulatory "C:\경로\regulation_dict
 | `GLOSSARY_TEST_DATABASE_URL` | `tests/test_dictionary_db.py`(용어집 DB 테스트와 같은 변수) — 테스트마다 전용 DB를 만들고 지운다. `DATABASE_URL`만 있으면 실행하지 않는다. 운영 주소인지 자동 판별하지 않으므로 운영 DB를 지정하지 않는다 |
 | `DICT_XLSX_DIR` | 실제 전달본 검증 — 아래 파일을 **이 이름 그대로** 둔 폴더. 파일이 없는 테스트는 건너뛴다(`locale_unsuitable_dict.xlsx`는 두 경우 공통으로 필요)<br>· `regulation_dict.xlsx`(9/28 원본): 대표 근거 날짜 누락으로 validate 가 거부하는지(회귀) — `tests/test_dictionary_ingest.py`<br>· `regulation_dict_20260930.xlsx`(9/30 정정본): validate 통과(규제 16·대표 근거 16·현지 8) — `tests/test_dictionary_ingest.py`. 전용 DB에 두 번 적재해 사전 24·대표 근거 16, 두 번째는 변경 없음, 판정 원값 `rewritable` 2행(RG-008·030) — `tests/test_dictionary_db.py`(`GLOSSARY_TEST_DATABASE_URL` 필요) |
 
-## 6. EC2 → RDS 적용 (Linux Bash) — 4절의 날짜 보완 후
+## 6. 최초 EC2 → RDS 적용 — 2026-09-30 이력 (현재 DB에 재실행 금지)
+
+이 절의 `0005 → 0006`, 빈 사전, 24/16행, 옛 버킷·배포 스크립트는 당시 조건이다. 현재 환경에는 적용하지 않는다. 이후 전체 교체는 8절의 도구와 승인된 대상·파일·실행 기록으로 판단한다.
 
 | 자리표시자 | 값 |
 | --- | --- |
@@ -306,14 +326,14 @@ dict_recheck
   `alembic downgrade 0005`는 추가한 열(현지 맥락·판정 원값·근거 원본 ID)과 그 값을 지운다. 적재한 행을 지우는 것은 영구 삭제이고
   `section_verdict.dictionary_id`·`compliance_flags.dictionary_id`가 PK 를 참조할 수 있으므로 기본 복구 절차가 아니다.
 
-## 7. 이번에 하지 않은 것
+## 7. 최초 로더 범위와 남은 것 — 2026-11-30 구분
 
 | 항목 | 상태 |
 | --- | --- |
 | 근거 N건 전부 적재(D-9 정규화) | 10월 |
-| 섹션 제외 사유 `auto_local_needs_check`, 판정 명칭 변경(needs_fix→needs_check) | 섹션·API 쪽, 10월 |
-| 채널 사전(`channel`) · 12월 편집 콘솔 | 범위 밖 |
-| 판정 엔진(리터럴 매칭)·프롬프트 주입 | 모델팀 |
+| 섹션 제외 사유 `auto_local_needs_check`, 판정 명칭 변경(needs_fix→needs_check) | v9 DB 원값과 서비스 대응은 8절. 공개 API의 이름 이관은 별도 계약 |
+| 채널 사전(`channel`) · 편집 콘솔 | 채널 4행 적재 완료. 분석 묶음 공급·서비스 판정 연결과 편집 콘솔은 별도 |
+| 판정 엔진·프롬프트 주입 | AI 구현과 BE 호출이 존재. 적재와 서비스 연결·품질 검증은 구분 |
 | 적재 기록 DB 테이블(파일 해시·실행 이력) | 후속 — 지금은 S3 원본 + 로그 파일 |
 | `source_expression` NOT NULL | 후속 검토 |
 

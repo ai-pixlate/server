@@ -1,5 +1,10 @@
 # GPU 서버 환경 (PyTorch 기본)
 
+> **적용 환경 주의 — 2026-11-30 기록 기준**
+> 이 문서의 KubeSphere·V100·학교 `/data` 설치 절차는 과거 학교 GPU 환경을 설명한다. 학교 환경은 폐기됐고, 현재 dev·운영은 AWS GPU 호스트를 공유한다. 아래 명령·경로를 현재 호스트에 그대로 실행하지 않는다.
+> 현재 호스트의 관리 스크립트는 `/opt/pixlate-gpu/gpu-env.sh`다. 확인된 dev 점검은 `expect.env`의 기대 DB revision과 DB의 단일 revision 행을 비교하며, 저장소 Alembic head와 비교하는 검사가 아니다. `start`는 시작 시점의 여유 GPU 메모리를 확인하지만 `preflight`만으로는 메모리 조건을 확인하지 못한다.
+> 실제 환경별 코드·DB·기동 조건 및 복귀 절차는 별도로 검증해야 한다. dev 작업 때문에 공유 호스트의 운영 워커를 변경하지 않는다.
+
 학교 GPU 서버(KubeSphere · V100 32GB)에서 쓸 PyTorch 기본 컨테이너입니다.
 이미지에는 PyTorch·SSH·OCR 런타임 라이브러리만 있고, 서버 코드와 워커 venv는 `/data`에 둡니다(4장).
 

@@ -31,7 +31,7 @@ info:
       - `구현 완료·서버 배포 대기` = develop에 구현됐고 어느 서버(운영·dev 샌드박스)에도 배포되지 않았다.
       - `서버 배포·연동 확인 완료` = 실제 서버 배포와 FE 연동까지 확인됐다. 지금 2차 항목 중 해당하는 것은 없다.
       - 그 밖에 `현행` = 지금 운영 서버 동작과 같다(3.4.2 계약), `화면` = FE 동작, `서버 미완료`·`미착수` = 구현 PR 안에서 남은 경로(`docs/README.md` 7.2에서 추적).
-    - /preview 렌더 입력·지문·시도/결과는 그 구현 PR(#108) 머지를 전제로 `구현 완료·서버 배포 대기`로 적는다.
+    - /preview 렌더 입력·지문·시도/결과의 구현 PR #108은 develop에 병합됐다. 환경별 배포·FE 연동 확인은 코드 반영과 구분한다.
     - 합의 전 후보·미결은 싣지 않는다. 확정되면 그때 추가한다(남은 계약 항목은 `docs/README.md` 7.3, 서버 미완료·의존 작업 추적은 7.2).
     - 3.5.10 공개 뒤 서버 실제 응답에 맞춘 보정은 버전을 올리지 않고 `docs/README.md` 7.6 「3.5.10 보정 이력」에 남긴다.
     - `[PRD v3.5.10 · 계약 확정(FE 11-05)]` = FE가 필드 설계를 BE에 맡긴 /preview 렌더 입력·지문·시도/결과다. BE 계약안을 FE가 11-05에 수용해 확정했다.
@@ -113,7 +113,7 @@ tags:
   - name: M1 Library
     description: 'M1 보관함 — 보관함 카드 (F-LST) · 🟢9월 (LIB-02/03 🔵12월)'
   - name: S0 Job
-    description: 'S0 프로세스 바(전역) — 작업 골격·상태·제어 (F-JOB·F-SRC) · 🟢9월 (JOB-01 🔵12월 · PATCH /jobs draft-first 확정 · JOB-08 resume = N4 작업 단위 재시도, FE 11-27·11-28 계약 합의 · 로컬 구현(feature/job-auto-cancel) · 미배포)'
+    description: 'S0 프로세스 바(전역) — 작업 골격·상태·제어 (F-JOB·F-SRC) · 🟢9월 (JOB-01 🔵12월 · PATCH /jobs draft-first 확정 · JOB-08 resume = N4 작업 단위 재시도, FE 11-27·11-28 계약 합의 · develop 구현 완료(#157) · 미배포)'
   - name: Master
     description: '마스터 데이터 읽기 전용 시드 (F-LNG·F-CH·F-SRC) · 🟢9월 (전용 화면 O3는 🔵12월)'
   - name: Admin
@@ -520,7 +520,7 @@ components:
     JobResumeAccepted:
       type: object
       description: >
-        JOB-08 202 응답 [FE 11-27·11-28 합의 · 로컬 구현(feature/job-auto-cancel) · 미배포]. 화면 전환은 `status` · `currentStep`과 이어지는 JOB-05 재조회로 한다
+        JOB-08 202 응답 [FE 11-27·11-28 합의 · develop 구현 완료(#157) · 미배포]. 화면 전환은 `status` · `currentStep`과 이어지는 JOB-05 재조회로 한다
         (`processing · N4` → 진행 화면, `review · N5` → 바로 N5). 두 목록은 정보 확인용이며 FE 가 재시도 대상 · 진행률을 따로 계산하지 않는다.
         실제 처리 진행 · 완료 여부는 JOB-05 로 판단한다.
       required: [jobId, status, currentStep, retriedTaskIds, fallbackSectionIds]
@@ -543,7 +543,7 @@ components:
     JobRetry:
       type: object
       description: >
-        JOB-05 작업 단위 재시도 판정 [FE 11-27·11-28 합의 · 로컬 구현(feature/job-auto-cancel) · 미배포] — N4 오류 화면 [다시 시도] 버튼 상태의 기준.
+        JOB-05 작업 단위 재시도 판정 [FE 11-27·11-28 합의 · develop 구현 완료(#157) · 미배포] — N4 오류 화면 [다시 시도] 버튼 상태의 기준.
         JOB-08 과 같은 서버 판정 함수로 계산한다. 조회 뒤 상태가 바뀔 수 있어 JOB-08 이 다시 판정하므로 `available: true`가 요청 성공을 보장하지 않는다.
         `items[].retryable`(시도 하나의 JOB-06 가능 여부) · HTTP `error.retryable`과 다른 값이다. 이 속성이 없는 서버 응답에서 FE 는
         `items[].retryable`을 조합해 작업 전체의 재시도 가능 여부를 추정하지 않는다.
@@ -557,7 +557,7 @@ components:
     JobRetryBlockingItem:
       type: object
       description: >
-        작업 단위 재시도의 차단 항목 [FE 11-27 요청 필드 · 11-28 값 합의 · 로컬 구현(feature/job-auto-cancel) · 미배포].
+        작업 단위 재시도의 차단 항목 [FE 11-27 요청 필드 · 11-28 값 합의 · develop 구현 완료(#157) · 미배포].
         FE 는 `sectionId`를 사용자용 번호로 그대로 보이지 않고 작업의 섹션 순서와 잇는다.
         이 항목은 JOB-08 409 · JOB-05 `jobRetry` 응답 시점의 판정이다 — [중단] 뒤 N3 에서 다시 조회할 수 있는 실패 정보가 아니다.
       required: [sectionId, stage, reason]
@@ -584,7 +584,7 @@ components:
     JobStatus:
       type: string
       description: >
-        DB job.status (6종). [PRD v3.6.4 · 계약안 11/26 · 로컬 구현(feature/job-auto-cancel) · 미배포] `archived` → `cancelled` 이름 바꾸기(G17 15번).
+        DB job.status (6종). [PRD v3.6.4 · 계약안 11/26 · develop 구현 완료(#157) · 미배포] `archived` → `cancelled` 이름 바꾸기(G17 15번).
         서버 배포 전까지 운영 응답은 `archived`다 — FE는 둘 다 취소로 다룬다(README 7.8 ⑥ⓓ).
         처리가 도는 중은 `processing`(N2 · N4 · **N6 최종 렌더 중**), 셀러 차례는 `review`(README 7.8 ②).
       enum: [draft, processing, review, done, failed, cancelled]
@@ -595,7 +595,7 @@ components:
       type: string
       description: >
         사용자 노출 상태 영문 enum 10종(PRD 05 상태표 · F-JOB-04. 한글은 FE i18n gloss, API 값 아님).
-        [PRD v3.6.4 · PM 확정 11-25 · 계약안 11/26 · 로컬 구현(feature/job-auto-cancel) · 미배포] 새 값 `rendering`(최종 렌더 중 = processing · N6) ·
+        [PRD v3.6.4 · PM 확정 11-25 · 계약안 11/26 · develop 구현 완료(#157) · 미배포] 새 값 `rendering`(최종 렌더 중 = processing · N6) ·
         `awaiting_save`(저장 대기 = review · N6), `archived` → `cancelled`. 지금 서버는 N6에서 렌더 중 · 저장 대기 모두 `reviewing`이고
         취소는 `archived`다 — 분리 뒤 저장 대기는 `awaiting_save`로 바뀐다. 대응표 · 전이는 README 7.8 ② · ③.
       enum: [draft, analyzing, section_review, translating, reviewing, rendering, awaiting_save, done, failed, cancelled]
@@ -997,7 +997,7 @@ components:
         jobRetry:
           allOf: [ { $ref: '#/components/schemas/JobRetry' } ]
           description: >
-            [FE 11-27·11-28 합의 · 로컬 구현(feature/job-auto-cancel) · 미배포] 작업이 `failed · N4`이고 진행 중인 하류 실행이 있을 때만 싣는다. 그 밖(`failed · N4`가 아닌 상태,
+            [FE 11-27·11-28 합의 · develop 구현 완료(#157) · 미배포] 작업이 `failed · N4`이고 진행 중인 하류 실행이 있을 때만 싣는다. 그 밖(`failed · N4`가 아닌 상태,
             `failed · N4`이지만 진행 중인 하류 실행이 없는 경우 — 이때 JOB-08 은 409 INVALID_STATE)에서는 **속성을 생략한다(null 을 보내지 않음)** —
             analysisProgress 와 같은 규칙. **속성이 없다는 것은 재시도 가능 · 불가를 정한 값이 아니다** — FE 는 이때 `items[].retryable`을
             조합해 작업 전체 가능 여부를 추정하지 않는다. 기존 필드의 값·의미는 바꾸지 않는다.
@@ -2537,7 +2537,7 @@ paths:
         status=archived + 종속 리소스 정리(DELETE) + audit_log. 🟢9월.
         [PRD v3.5.10 · 계약 확정(FE 11-06) · 현행] 응답은 200 `{jobId, status}`다. 이미 취소한 작업을 다시 취소해도 같은 200이다.
         없는 작업과 남의 작업은 404 NOT_FOUND `job_not_found`로 구분하지 않는다(존재 은닉).
-        [PRD v3.6.4 · 계약안 11/26 · 로컬 구현(feature/job-auto-cancel) · 미배포] 상태 값 `archived` → `cancelled`(G17 15번, 응답 `status`도 같다 — 배포 전 서버는 `archived`).
+        [PRD v3.6.4 · 계약안 11/26 · develop 구현 완료(#157) · 미배포] 상태 값 `archived` → `cancelled`(G17 15번, 응답 `status`도 같다 — 배포 전 서버는 `archived`).
         작업 이벤트(`event_log`)는 지우지 않는다(F-JOB-07 남는 것). 24시간 자동 취소(G17 24번)도 이 처리와 같다 — 대상 · 기산점 · 삭제 범위 ·
         취소 뒤 조작 응답은 README 7.8 ④.
       responses:
@@ -2649,7 +2649,7 @@ paths:
       x-screen: 'N4'
       x-source: API-JOB-08
       description: >
-        [PM 11-27 정책 · FE 11-27·11-28 계약 합의 · 로컬 구현(feature/job-auto-cancel) · 미배포] N4 오류 화면의 [다시 시도]는 이 요청 하나로 잇는다
+        [PM 11-27 정책 · FE 11-27·11-28 계약 합의 · develop 구현 완료(#157) · 미배포] N4 오류 화면의 [다시 시도]는 이 요청 하나로 잇는다
         (FE 는 개별 시도를 모아 JOB-06 으로 각각 보내지 않는다. JOB-06 은 N5 개별 미리보기 재시도 등 기존 화면에서 그대로).
         요청 본문 없음. 받는 상태는 `failed · N4`(진행 중인 하류 실행이 있을 때)만이다 — 그 밖(이미 처리 중인 중복 요청 포함)은
         409 `INVALID_STATE`이고 FE 는 작업을 다시 조회한다(이미 처리 중이면 진행 화면).
@@ -3426,11 +3426,11 @@ paths:
       description: >
         **2차 상태**(PRD v3.5.10 기준)
 
-        - 구현 완료·서버 배포 대기: 공통 렌더 입력·지문 B·현재 시도/표시 결과·키 제공 규칙(required 키 항상·상태별 null)(#108)
+        - develop 구현 완료(#108 병합): 공통 렌더 입력·지문 B·현재 시도/표시 결과·키 제공 규칙(required 키 항상·상태별 null). 환경별 배포·연동 확인은 별도
 
-        - 서버 미완료(`docs/README.md` 7.2 ①): 진행 중인 하류 실행이 없는 N5 섹션의 미리보기 확보. ② 적용 박스를 읽을 수 없는 섹션의 렌더 실패 기록은 구현(#157 · 미병합 · 서버 배포 전 — 아래 「구현 상태」 ②)
+        - 서버 미완료(`docs/README.md` 7.2 ①): 진행 중인 하류 실행이 없는 N5 섹션의 미리보기 확보. ② 적용 박스를 읽을 수 없는 섹션의 렌더 실패 기록은 구현(#157 · develop 병합 완료 · 서버 배포 전 — 아래 「구현 상태」 ②)
 
-        - 미착수(`docs/README.md` 7.2 ③): 서버 HTML/Playwright 공통 렌더 연결 — 현행 Pillow
+        - develop 구현 완료(`docs/README.md` 7.2 ③ · #147 · #148): 서버 HTML/Playwright 공통 렌더 연결. 실제 환경의 FE 번들·렌더러·글꼴 판 대조는 별도
 
 
         displayTop·scale·previewHeight 서버 계산(미저장). scale=previewWidth/maxOriginalWidth · align=left.
@@ -3476,10 +3476,10 @@ paths:
           서버가 확인한 등록 실패나 서버 결함으로 확정하지 않으며, ②·③으로 다시 확인할 수 있다.
           렌더러 전환 때 새 시도를 등록하는 방식과 완료 시간은 BE 배포 설계에서 정한다(현행 서버는 전환 때 일괄 등록하지 않는다).
         - **렌더 대상 블록 0개**(`renderInput.blocks = []`)는 판정의 예외가 아니다 — 결과 이미지는 배경만 그린 이미지이고, 현재 결과면 `overflow = {}`다.
-        - **렌더러 제약**: 서버 이미지는 Pillow 조판이며 자간을 적용하지 않는다(PreviewRenderer). style 8키 제공은 FE·서버 렌더 일치를 뜻하지 않는다 — 서버 HTML/Playwright 공통 렌더 연결은 2차 의존 작업이다.
-        - **구현 상태**(FE의 응답 표현 수용 11-05와 별개로, 아래 경로는 서버 처리가 끝나지 않았다):
+        - **렌더러 구분**: develop은 FE 공통 HTML/CSS 렌더 경로를 Chromium으로 실행한다(#148). 실제 환경의 FE 번들·rendererId·글꼴 판을 대조해야 하며, style 8키 제공만으로 FE·서버 렌더 일치를 보장하지 않는다. Pillow 최종 이미지 합성은 조판과 별개다.
+        - **구현 상태**(FE의 응답 표현 수용 11-05와 별개로, 항목별 코드 반영·남은 경로를 구분한다):
           ① 진행 중인 하류 실행이 없는 N5 섹션의 미리보기 확보 — **서버 미완료**. 시도를 만들지 않아 `attempt = null`(→ 원본 + 미리보기 없음)로 남는다.
-          ② 적용 박스를 읽을 수 없는 섹션의 렌더 실패 기록 — **구현(#157 · 미병합 · 서버 배포 전)**. 미리보기 시도를 만들 자리(자동 진행 · N4 작업 단위 재시도 ·
+          ② 적용 박스를 읽을 수 없는 섹션의 렌더 실패 기록 — **구현(#157 · develop 병합 완료 · 서버 배포 전)**. 미리보기 시도를 만들 자리(자동 진행 · N4 작업 단위 재시도 ·
           블록 저장 뒤 재렌더 · N5 복원)에서 그 섹션의 렌더 입력을 만들 수 없으면(블록의 적용 박스를 읽을 수 없음), 렌더할 시도 대신 실패 시도
           (`attempt.status = failed` · `errorCode: RENDER_INPUT_INVALID` · `retryable: false`)를 남기고 실행 대기열로 보내지 않는다. 정상 입력 · 지문은 만들지 않는다
           (/preview 는 지금처럼 `inputError` RENDER_INPUT_INVALID · `inputFingerprint` null — 위 렌더 판정 c 와 「표시 결과가 없을 때」의 입력 오류 안내가 함께 적용된다.
@@ -3488,7 +3488,7 @@ paths:
           입력이 고쳐지면 다음 진행 · 저장 · 복원 때 정상 미리보기 시도를 만든다. 이 경우 블록 저장 응답의 `rerenderTaskId`는 null 이다(실행할 재렌더 시도가 없음).
           최종 렌더 입력(확정)에서 같은 오류가 나는 경로는 포함하지 않았다 — 그 섹션이 있으면 확정이 아직 500 이다(처리안 별도).
           섹션 크기를 읽을 수 없는 경우 · 박스 범위 오류는 /preview 가 RENDER_INPUT_INVALID 로 답하지만 이 기록 범위 밖이다.
-          ③ 서버 HTML/Playwright 공통 렌더 연결 — **미착수**(현행 Pillow).
+          ③ 서버 HTML/Playwright 공통 렌더 연결 — **develop 구현 완료(#147 · #148)**. 실제 배포 환경과 FE 공동 검증은 별도다.
       responses:
         '200':
           description: '다폭 프리뷰'
@@ -3619,7 +3619,7 @@ paths:
 
 
         전 섹션 제외 차단. acknowledgedWarnings 정합 아니면 409 INVALID_STATE(+현재 경고 목록).
-        job→processing/N6(userFacingStatus `rendering` — 최종 렌더 중) [PRD v3.6.4 · 계약안 11/26 · 로컬 구현(feature/job-auto-cancel) · 미배포 —
+        job→processing/N6(userFacingStatus `rendering` — 최종 렌더 중) [PRD v3.6.4 · 계약안 11/26 · develop 구현 완료(#157) · 미배포 —
         배포 전 서버는 job→review/N6(`reviewing`)]. 렌더가 성공하면 review/N6(`awaiting_save`), 자동 재시도가 없거나 끝난 실패면 바로
         failed/N6(PM 확정 11-25 — 사용자 [다시 시도]는 JOB-05 `retryable` 에 따름, README 7.8 ③). confirm 트랜잭션에서 렌더 task(job_async_task)를 서버가 자동 등록 —
         FE는 N6에서 JOB-05 폴링만(A4·Q9 채택). 수동 재렌더는 FIN-01 POST /render 유지 — 단, 저장 대기(review/N6 `awaiting_save`)에서는

@@ -421,7 +421,7 @@ python -m pipeline.run ocr --split pipeline/samples/synthetic_01/expected/split.
 | E4 | 확정 — 신호 `reason`에 판단 이유(조건부면 확인할 조건 포함), `basisArticle`은 null |
 | E5 | 확정(BE 수정안) — `insufficient_evidence` · `insufficient_context` 판정은 결과를 보존하되 신호로 내지 않는다. 표시는 #81에서 정한다 |
 | E6 | 이번 확정 대상에서 뺀다 — 규칙 검사 신호의 `reason`은 지금처럼 null |
-| E7 | 시간 제한 · 재시도만 확정 — 요청당 90초, 일시 오류 재요청 1회. N2 · N4와 같은 방식(SDK 내부 재시도 끔, 호출부 최대 2회)으로 다른 계층의 재시도가 겹치지 않게 한다. PM 확인을 받았다(사용자 전달 2026-11-30). AI 설정 · 호출 반영은 후속이다. 출력 상한 · 분할 크기는 정하지 않았다 |
+| E7 | 시간 제한 · 재시도만 확정 — 요청당 90초, 일시 오류 재요청 1회. N2 · N4와 같은 방식(SDK 내부 재시도 끔, 호출부 최대 2회)으로 다른 계층의 재시도가 겹치지 않게 한다. PM 확인을 받았다(사용자 전달 2026-11-30). AI 설정(`translation_review.timeout_s` = 90) · 호출(`pipeline.md` 7.2.1절)에 반영했다. BE 작업 재실행과 겹치지 않게 하는 것은 연결 때 BE가 맞춘다. 출력 상한 · 분할 크기는 정하지 않았다 |
 
 **현재 경로(코드 대조 사실)**
 

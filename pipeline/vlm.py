@@ -2,7 +2,7 @@
 
 ③ 호출자(`GeminiMergeAssistant` · `ReplayMergeAssistant`)는 파일 끝에 있다. 실패는 ①과 같은 `VlmError`로 전파한다
 (open-questions #37). ③ 호출자는 시간 제한(`merge.llm_timeout_s`)을 SDK `HttpOptions.timeout`으로 넘기고, SDK 시도 횟수는
-명시적으로 1회로 고정한다. ③ · ⑧ 번역은 일시적 오류만 호출부에서 최대 1회 재요청한다.
+명시적으로 1회로 고정한다. ③ · ⑧ 번역 · ⑧ 번역문 LLM 규제 판정은 일시적 오류만 호출부에서 최대 1회 재요청한다.
 
 아래는 ① 설명이다.
 
@@ -660,8 +660,10 @@ def _finish_reason(resp: Any) -> str | None:
 
 
 class GeminiTranslationReviewAssistant(GeminiJudgeAssistant):
-    """google-genai로 번역문 규제 판정 JSON을 받는 기본 호출자. 호출 규약 (prompt, payload, image=None) → LlmReply(finish_reason 포함)."""
+    """google-genai로 번역문 규제 판정 JSON을 받는 기본 호출자. 호출 규약 (prompt, payload, image=None) → LlmReply(finish_reason 포함).
+    요청 정책은 ③ · ⑧ 번역과 같다 — SDK 1회 고정, 일시적 오류만 호출부에서 최대 1회 재요청(pipeline.md 7.2.1절)."""
 
+    retry_transient = True
     response_schema = TRANSLATION_REVIEW_RESPONSE_SCHEMA
     stage_name = "⑧ 번역문 LLM 규제 판정"
 
@@ -692,7 +694,11 @@ class GeminiTranslationReviewAssistant(GeminiJudgeAssistant):
         try:
             client = self._client_or_raise()
             config = self.generate_config()
-            resp = client.models.generate_content(model=self.config["model"], contents=[prompt, payload], config=config)
+            kwargs = {"model": self.config["model"], "contents": [prompt, payload], "config": config}
+            if self.retry_transient:
+                resp = _generate_with_retry(client, stage="translation_review", **kwargs)
+            else:
+                resp = client.models.generate_content(**kwargs)
             text = resp.text or ""
             um = getattr(resp, "usage_metadata", None)
             usage = um.model_dump(mode="json", exclude_none=True) if um is not None and hasattr(um, "model_dump") else None

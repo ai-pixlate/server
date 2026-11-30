@@ -52,14 +52,18 @@ def wire(monkeypatch):
     return state
 
 
-@pytest.fixture(params=["merge", "translate"])
+@pytest.fixture(params=["merge", "translate", "translation_review"])
 def caller(request):
     cfg = load_config()
     if request.param == "merge":
         obj = vlm.GeminiMergeAssistant("gemini-test", 0, cfg["merge"]["llm_timeout_s"])
         call = lambda: obj("prompt", "payload")
-    else:
+    elif request.param == "translate":
         obj = vlm.GeminiTranslateAssistant("gemini-test", 0, cfg["translate"]["timeout_s"])
+        call = lambda: obj("prompt", "payload", None)
+    else:
+        c = cfg["translation_review"]
+        obj = vlm.GeminiTranslationReviewAssistant("gemini-test", 0, c["timeout_s"], c["max_output_tokens"])
         call = lambda: obj("prompt", "payload", None)
     yield obj, call
     if obj._client is not None:

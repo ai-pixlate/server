@@ -70,6 +70,19 @@ class FakeOcr:
         return {"rec_polys": polys, "rec_texts": texts, "rec_scores": [0.97] * len(texts)}
 
 
+class Gateway504Merge:
+    """③ llm_assist가 재요청 한도(최초 포함 2회)까지 504로 끝난 상태를 흉내 낸다 — 실제 호출자가 올리는 예외 모양과 같다."""
+
+    def __call__(self, prompt: str, payload: str) -> LlmReply:
+        from google.genai.errors import ServerError  # noqa: PLC0415
+
+        e = ServerError(504, {"error": {"code": 504, "message": "합성: Deadline expired before operation could complete.",
+                                        "status": "DEADLINE_EXCEEDED"}})
+        e.gemini_attempts = 2
+        e.gemini_request_id = "example00504"
+        raise VlmError("LLM 호출 실패 model=example-merge", e) from e
+
+
 class FailingVlm:
     def __call__(self, image, prompt):
         raise VlmError("합성: VLM 호출 실패(대체 예제)")
@@ -278,6 +291,10 @@ def cases(root: Path) -> list[Case]:
     cfg_vlm["section"]["long_section_px"] = 300
     out.append(("analyze.completed_split_fallback", analyze_req("fallback"),
                 lambda r: analysis.run_analyze(r, cfg_vlm, vlm=FailingVlm(), ocr_engine=FakeOcr([["가짜치료 크림", "가격 3만원", "가짜완화 SPF50"]]))))
+    merge504 = analyze_req("merge504")
+    merge504["use_llm"] = True
+    out.append(("analyze.completed_merge_fallback", merge504,
+                lambda r: analysis.run_analyze(r, cfg, llm=Gateway504Merge(), ocr_engine=FakeOcr(texts))))
     bad = analyze_req("bad")
     bad["sources"][0]["sha256"] = "f" * 64
     out.append(("analyze.failed_input_hash", bad, lambda r: analysis.run_analyze(r, cfg, ocr_engine=FakeOcr(texts))))

@@ -310,13 +310,15 @@
           "cause": "VlmError: 합성: VLM 호출 실패(대체 예제)"
         }
       ],
+      "merge_fallbacks": [],
       "summary": {
         "sections": 1,
         "blocks": 3,
         "empty_blocks": 0,
         "sections_without_blocks": 0,
         "warnings": [],
-        "split_fallbacks": 1
+        "split_fallbacks": 1,
+        "merge_fallbacks": 0
       }
     },
     "artifacts": [

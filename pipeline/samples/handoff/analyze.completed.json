@@ -370,13 +370,15 @@
         "warnings": []
       },
       "split_fallbacks": [],
+      "merge_fallbacks": [],
       "summary": {
         "sections": 2,
         "blocks": 4,
         "empty_blocks": 0,
         "sections_without_blocks": 0,
         "warnings": [],
-        "split_fallbacks": 0
+        "split_fallbacks": 0,
+        "merge_fallbacks": 0
       }
     },
     "artifacts": [

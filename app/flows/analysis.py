@@ -148,6 +148,13 @@ def start_analysis(db: Session, job_id: int, seller_id: int) -> dict[str, Any]:
 # ---------------------------------------------------------------------------------------------------------
 # 워커: analyze
 # ---------------------------------------------------------------------------------------------------------
+def _accepts(fn: Any, name: str) -> bool:
+    try:
+        return name in inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        return False
+
+
 def _progress_kw(fn: Any, pr: Any) -> dict[str, Any]:
     if pr is None:
         return {}
@@ -202,10 +209,13 @@ def _execute_analyze(attempt_id: int, calls: dict) -> dict[str, Any]:
                 except Exception as e:  # noqa: BLE001 — 진행 표시는 분석을 실패시키지 않는다
                     log.warning("analysis progress 시작 실패 attempt=%s: %s", attempt_id, e)
                     pr = None
+                merge_fallbacks: list[dict[str, Any]] = []  # ③ 최종 504 → 섹션 heuristic_v2 대체 기록(사용자 결정 2026-11-30)
                 try:
                     if hasattr(analyzer, "analyze_with_fallbacks"):
                         fn = analyzer.analyze_with_fallbacks
                         kw = _progress_kw(fn, pr)
+                        if _accepts(fn, "merge_fallbacks"):
+                            kw["merge_fallbacks"] = merge_fallbacks
                         result, fallbacks = fn(sources, tmpd / "out", **kw)
                     else:
                         kw = _progress_kw(analyzer.analyze, pr)
@@ -236,7 +246,8 @@ def _execute_analyze(attempt_id: int, calls: dict) -> dict[str, Any]:
                 env = Envelope(
                     outcome="done", target_count=len(m["sources"]), input_fingerprint=lease.fingerprint,
                     impl_version=analyzer.impl_version,
-                    payload={"analyze_result": payload_result, "bundle": bundle, "split_fallbacks": fallbacks},
+                    payload={"analyze_result": payload_result, "bundle": bundle, "split_fallbacks": fallbacks,
+                             "merge_fallbacks": merge_fallbacks},
                     artifacts=[ArtifactSpec(kind="section_image", part_key=s.section_key, data=files.get(("section_image", s.section_key)))
                                for s in result.sections if ("section_image", s.section_key) in files],
                 )
@@ -368,10 +379,16 @@ class AnalyzeHandler:
         src_ids = {s["source_image_id"] for s in manifest["sources"]}
         if not isinstance(fallbacks, list) or any(not isinstance(f, dict) or f.get("source_image_id") not in src_ids for f in fallbacks):
             raise AdoptionRejected("split_fallbacks 형식 또는 원본 대응 오류", code="ANALYZE_RESULT_INVALID")
-        # ① 원본 전체 대체 기록(D9-1)은 채택 기록에 남긴다. 화면 표시 요구가 없어 API 로 노출하지 않는다
+        merge_fallbacks = payload.get("merge_fallbacks") or []  # 이 변경 전 인계에는 키가 없다
+        sec_src = {s.section_key: s.source_image_id for s in res.sections}
+        if not isinstance(merge_fallbacks, list) or any(
+                not isinstance(f, dict) or f.get("section_key") not in sec_src or sec_src[f["section_key"]] != f.get("source_image_id")
+                for f in merge_fallbacks) or len({f["section_key"] for f in merge_fallbacks}) != len(merge_fallbacks):
+            raise AdoptionRejected("merge_fallbacks 형식 또는 섹션 대응 오류", code="ANALYZE_RESULT_INVALID")
+        # ① 원본 전체 대체 기록(D9-1)과 ③ 최종 504 휴리스틱 대체 기록은 채택 기록에 남긴다. 화면 표시 요구가 없어 API 로 노출하지 않는다
         verify = {"key_map": key_map, "warnings": [w.model_dump(mode="json") for w in res.warnings],
                   "bundle_sha256": bundle["sha256"], "local_dictionary": bundle["local"]["status"],
-                  "split_fallbacks": fallbacks}
+                  "split_fallbacks": fallbacks, "merge_fallbacks": merge_fallbacks}
         return AdoptOutcome(status="done", verify_result=verify, dispatch=ids)
 
     def after_failure(self, db: Session, attempt: dict[str, Any], error_code: str, retryable: bool) -> list[int]:

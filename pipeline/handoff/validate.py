@@ -19,6 +19,7 @@ from pipeline.handoff.canonical import sha256_canonical, sha256_file, sha256_tex
 from pipeline.handoff.envelope import StageReport
 from pipeline.matching import MatchConflictError
 from pipeline.stages import text_check as tc
+from pipeline.stages.merge import MERGE_FALLBACK_KIND
 from pipeline.types import AnalyzeResult, ContentFinding, LabelResult, LogoResult
 
 
@@ -101,6 +102,13 @@ def _analyze(rep: StageReport, req: dict[str, Any], ctx: dict[str, Any]) -> list
     for fb in rep.payload.get("split_fallbacks", []):
         if fb.get("source_image_id") not in want_ids:
             p.append(f"대체 기록의 원본이 요청에 없다 {fb}")
+    sec_src = {s.section_key: s.source_image_id for s in ar.sections}
+    for fb in rep.payload.get("merge_fallbacks", []):
+        if fb.get("kind") != MERGE_FALLBACK_KIND or sec_src.get(fb.get("section_key")) != fb.get("source_image_id"):
+            p.append(f"③ 대체 기록의 섹션 · 원본이 결과와 맞지 않다 {fb}")
+    mkeys = [fb.get("section_key") for fb in rep.payload.get("merge_fallbacks", [])]
+    if len(set(mkeys)) != len(mkeys):
+        p.append("③ 대체 기록의 섹션 중복")
     return p
 
 

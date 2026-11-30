@@ -258,6 +258,12 @@ fi
 [ "$(stat -c '%U:%G %a' "$GEMINI_ENV")" = "root:root 600" ] || fail_closed "워커 Gemini 환경 파일 소유자·권한은 root:root 600 이어야 한다"
 [ "$(grep -cE '^[A-Za-z_][A-Za-z0-9_]*=' "$GEMINI_ENV")" = 1 ] && grep -q '^GEMINI_API_KEY=.' "$GEMINI_ENV" \
   || fail_closed "워커 Gemini 환경 파일은 비어 있지 않은 GEMINI_API_KEY 한 줄이어야 한다"
+# cpu 워커 동시 처리 수(release.conf 선택 값 CPU_CONCURRENCY — 없으면 1). 1 = 지금과 같은 solo(명령이 그대로라 컨테이너도 그대로).
+# 2 이상 = prefork 자식 프로세스 N개. 자식마다 Chromium(HTML 렌더)과 파이썬을 따로 띄우므로 하나에 약 0.45GiB 를 더 쓴다 —
+# 인스턴스 메모리를 먼저 키운 뒤에 올린다. 같은 작업의 단계가 동시에 도는 정합성은 작업 행 잠금 · 권한(lease)에 기댄다.
+CPU_CONCURRENCY=$(conf CPU_CONCURRENCY); CPU_CONCURRENCY=${CPU_CONCURRENCY:-1}
+[[ "$CPU_CONCURRENCY" =~ ^[1-8]$ ]] || fail_closed "release.conf CPU_CONCURRENCY 형식(1~8)"
+if [ "$CPU_CONCURRENCY" = 1 ]; then CPU_POOL=(--pool=solo); else CPU_POOL=(--pool=prefork --concurrency "$CPU_CONCURRENCY"); fi
 
 # 옛 워커(ocr·gpu) 정지가 확인되기 전에는 아무것도 새로 띄우지 않는다
 graceful_stop "${OFFLOADED[@]}"
@@ -269,7 +275,7 @@ no_failures || { finish live || true; die "옛 워커 정지 미완료 — live 
 # 채택 메시지 발행자인 복구보다 먼저 띄운다(소비자 먼저).
 run_managed pixlate-api unless-stopped -p 8000:8000 --env-file "$ENVFILE" "$IMAGE" "${API_CMD[@]}" \
   && run_managed pixlate-worker-cpu unless-stopped --env-file "$ENVFILE" --env-file "$GEMINI_ENV" "$IMAGE" \
-       python /opt/pixlate/bin/redact_run.py -- python -m celery -A app.celery_app:celery_app worker -Q cpu --pool=solo -n "cpu@%h" --loglevel=info \
+       python /opt/pixlate/bin/redact_run.py -- python -m celery -A app.celery_app:celery_app worker -Q cpu "${CPU_POOL[@]}" -n "cpu@%h" --loglevel=info \
   && run_managed pixlate-worker-adopt unless-stopped --env-file "$ENVFILE" "$IMAGE" \
        python /opt/pixlate/bin/redact_run.py -- python -m celery -A app.celery_app:celery_app worker -Q adopt --pool=solo -n "adopt@%h" --loglevel=info \
   && run_managed pixlate-recovery unless-stopped --env-file "$ENVFILE" "$IMAGE" \

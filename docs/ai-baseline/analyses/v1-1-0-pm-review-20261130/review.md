@@ -2,7 +2,7 @@
 
 <p><b>검수 전 초안 · PM 판단 미기입 · 공식 확정 아님</b></p>
 
-<p>기존 판정·이미지를 연결한 자료입니다. 신규 채점·모델 호출·이미지 생성 없음. 판단은 PR 코멘트의 회신 양식으로 남겨 주세요.</p>
+<p>기존 판정·이미지를 연결한 자료입니다. 신규 채점·모델 호출·이미지 생성 없음. 검토 의견은 PR 코멘트로 편하게 남겨 주세요.</p>
 
 <p><a href="#review1">1. R1 GS-02 판정</a> / <a href="#review2">2. 중단 미리보기 범위</a> / <a href="#review3">3. 마감 범위</a> / <a href="#sources">근거</a></p>
 
@@ -14,7 +14,7 @@
 
 <p>두 사실은 보존 실패(false)나 0점으로 바꾸지 않고 측정 분모에서 제외한 기존 처리의 타당성을 검수합니다. GS-02_008은 남은 포함 섹션이 모두 있지만, 정답상 필요한 내용 누락을 H02 결함으로 반영한 사례입니다.</p>
 
-</div><p><b>PM 선택: 승인 / 수정 / 보류 — PR 코멘트로 항목별 의견을 남겨 주세요.</b></p>
+</div>
 
 <table><tr><th>원본</th><th>H02 기존 등급</th><th>H04 보존/측정</th><th>no_output</th><th>검수 근거</th></tr><tr><td>GS-02-IMG-003</td><td>C</td><td>1/2</td><td>0</td><td><a href="#GS-02-IMG-003">판정·이미지·사실별 근거</a></td></tr><tr><td>GS-02-IMG-004</td><td>B</td><td>1/1</td><td>0</td><td><a href="#GS-02-IMG-004">판정·이미지·사실별 근거</a></td></tr><tr><td>GS-02-IMG-005</td><td>C</td><td>0/1</td><td>0</td><td><a href="#GS-02-IMG-005">판정·이미지·사실별 근거</a></td></tr><tr><td>GS-02-IMG-006</td><td>미산출(no_output)</td><td>1/1</td><td>1</td><td><a href="#GS-02-IMG-006">판정·이미지·사실별 근거</a></td></tr><tr><td>GS-02-IMG-007</td><td>C</td><td>9/11</td><td>0</td><td><a href="#GS-02-IMG-007">판정·이미지·사실별 근거</a></td></tr><tr><td>GS-02-IMG-008</td><td>C</td><td>8/8</td><td>1</td><td><a href="#GS-02-IMG-008">판정·이미지·사실별 근거</a></td></tr><tr><td>GS-02-IMG-009</td><td>C</td><td>16/18</td><td>0</td><td><a href="#GS-02-IMG-009">판정·이미지·사실별 근거</a></td></tr><tr><td>GS-02-IMG-010</td><td>B</td><td>3/3</td><td>0</td><td><a href="#GS-02-IMG-010">판정·이미지·사실별 근거</a></td></tr><tr><td>GS-02-IMG-011</td><td>C</td><td>2/4</td><td>0</td><td><a href="#GS-02-IMG-011">판정·이미지·사실별 근거</a></td></tr><tr><td>GS-02-IMG-012</td><td>A</td><td>5/5</td><td>0</td><td><a href="#GS-02-IMG-012">판정·이미지·사실별 근거</a></td></tr><tr><td>GS-02-IMG-013</td><td>B</td><td>4/4</td><td>0</td><td><a href="#GS-02-IMG-013">판정·이미지·사실별 근거</a></td></tr><tr><td>GS-02-IMG-014</td><td>C</td><td>20/23</td><td>0</td><td><a href="#GS-02-IMG-014">판정·이미지·사실별 근거</a></td></tr></table>
 
@@ -306,7 +306,7 @@
 
 <table><tr><th>대상</th><th>보존 내용</th><th>추천 처리</th></tr><tr><td>R1 GS-03</td><td>36개 섹션 미리보기. 기존 참고 H02 A2/B6/C9, H04 47/67</td><td>기존 참고값 보존, R1 GS-02 공식 범위 초안과 합산 금지</td></tr><tr><td>R2 GS-02·03</td><td>각각 43·36개 섹션 미리보기, 시각 채점 원장 없음</td><td>참고 산출물만 보존, 새 등급·보존율 만들지 않음</td></tr></table>
 
-<p><b>PM 선택: 승인 / 수정 / 보류 — PR 코멘트로 항목별 의견을 남겨 주세요.</b></p>
+
 
 <p><a href="evidence/session/assessment/pm-scope-review/findings.json">R1 체크포인트 검토</a> / <a href="evidence/repeat-20261130-02/session/assessment/quality-scope.json">R2 범위 기록</a></p>
 
@@ -316,7 +316,7 @@
 
 <table><tr><th>항목</th><th>마감안</th></tr><tr><td>H01 / OP01</td><td>양 회차 0/31 생성, 0/3 작업 완료. 최종 task·deliverable·저장 근거 기준. job의 review/N6 표시는 완료 아님.</td></tr><tr><td>H02/H04 최초본</td><td>Q1 판정 승인·수정 및 Q2 범위 결정에 따름.</td></tr><tr><td>H03/H04 최종본 / H05</td><td>최종본 부재로 품질 점수 미산출. H05는 범위 제외.</td></tr><tr><td>TQ01~06</td><td>TQ01 고정105 입력 OCR 전체 대응 미확보; TQ02·04 명세상 보류; TQ03 모델 평가 없음; TQ05 독립셋 결과 없음; TQ06 자동 기준 미확정.</td></tr><tr><td>OP02~07</td><td>보존 논리작업·단계시간·호출 기록만 집계. Fallback 비율 미확정. 완료시간 없는 단계는 미산출. OP06 완료 분모0·발표 제외. OP07 관찰 분포이지 검출 재현율 아님.</td></tr><tr><td>비용</td><td>R1 추정 $2.17563975 + 예약 $22.88 = 점유 $25.05563975. R2 추정 $2.39695425 + 예약 $37.44 = 점유 $39.83695425. 실제 청구액 미확인.</td></tr><tr><td>1차 비교</td><td>H01·OP01의 동일 정의 관찰값 비교 가능. H02·H04는 평가 대상 집합이 달라 단순 개선율 금지. H03·TQ는 새 점수 부재. OP02~07은 도달 범위·단위·분모·환경 한계를 병기.</td></tr><tr><td>해석 한계</td><td>R1 GS01 환경 오류·권한 만료·504를 구분. R1 GS03 및 R2의 N4 부분 실패와 섹션 전량 실패를 구분. 이전 결과 대체·PM 자동 확정 금지.</td></tr></table>
 
-<p><b>PM 선택: 승인 / 수정 / 보류 — PR 코멘트로 항목별 의견을 남겨 주세요.</b></p>
+
 
 <h2 id="sources">근거와 회신</h2>
 

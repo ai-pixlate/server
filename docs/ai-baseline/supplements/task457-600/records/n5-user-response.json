@@ -1,0 +1,69 @@
+{
+  "request_id": "bd5c9d291afe4058a60b82842db62a6f",
+  "actor": "예람",
+  "action": "continue",
+  "acknowledgedWarnings": [
+    {
+      "blockId": 57,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 108,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 130,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 195,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 197,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 198,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 200,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 201,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 202,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 206,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 207,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 208,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 209,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 212,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 232,
+      "code": "translation_failed"
+    }
+  ],
+  "user_message": "15블록 경고 확인, N5 수정 없이 계속",
+  "at": "2026-11-27T07:31:48.439367+00:00"
+}

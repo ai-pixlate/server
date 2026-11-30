@@ -1,0 +1,6 @@
+{"source_id": "GS-03", "event": "task_started", "task": "app.tasks.run_translate", "args": [494], "at": "2026-11-27T07:26:16.235629+00:00"}
+{"source_id": "GS-03", "event": "task_finished", "task": "app.tasks.run_translate", "args": [494], "seconds": 192.18700000015087, "at": "2026-11-27T07:29:28.428871+00:00"}
+{"source_id": "GS-03", "event": "task_started", "task": "app.tasks.run_preview", "args": [495], "at": "2026-11-27T07:29:28.429870+00:00"}
+{"source_id": "GS-03", "event": "task_finished", "task": "app.tasks.run_preview", "args": [495], "seconds": 0.6099999998696148, "at": "2026-11-27T07:29:29.042695+00:00"}
+{"source_id": "GS-03", "event": "task_started", "task": "app.tasks.run_render", "args": [497], "at": "2026-11-27T07:31:54.256038+00:00"}
+{"source_id": "GS-03", "event": "task_finished", "task": "app.tasks.run_render", "args": [497], "seconds": 6.968000000109896, "at": "2026-11-27T07:32:01.224966+00:00"}

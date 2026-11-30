@@ -1837,8 +1837,19 @@ def test_final_auto_retry_is_not_created_for_old_renderer_and_adoption_commits(e
     c, job = ids["c"], ids["job"]
     fr = _FinalRenderMode(monkeypatch)
     c.post(f"/v1/jobs/{job}/confirm", json={"acknowledgedWarnings": []})
-    monkeypatch.setattr(typeset, "RENDERER_VERSION", NEW_RENDERER)
-    fr.mode = "transient"  # 렌더러 검사 전에 일어나는 재시도 가능 실패
+    # 최종 렌더는 시도 시작 때 렌더 환경을 대조한다(fix/n6-partial-render-recovery — 재사용 전 대조). 그래서 렌더러가
+    # 처음부터 다르면 INPUT_CHANGED 로 먼저 멈춘다. 이 시험은 「시도 도중(시작 대조 뒤) 렌더러가 바뀌고 재시도 가능 실패가 난」
+    # 경우의 자동 재시도 차단을 본다 — 첫 섹션 렌더 직전에 렌더러를 바꾼다.
+    from app.flows import downstream as ds
+
+    inner = ds._render_section
+
+    def flip(*a, **k):
+        monkeypatch.setattr(typeset, "RENDERER_VERSION", NEW_RENDERER)
+        return inner(*a, **k)
+
+    monkeypatch.setattr(ds, "_render_section", flip)
+    fr.mode = "transient"  # 렌더러가 바뀐 뒤 일어나는 재시도 가능 실패
     env["q"].drain()
     runs, cur = _final(job)
     assert (cur["status"], cur["error_code"], cur["retry_count"]) == ("failed", "RENDER_FAILED", 0)

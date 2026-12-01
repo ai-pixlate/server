@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app import idempotency
 from app.category_mapping import CategoryMappingConflict, resolve_internal_category
 from app.db import get_db
+from app.sales_site import is_selectable as is_selectable_sales_site
 from app.security import get_current_seller
 
 router = APIRouter(tags=["Jobs"])
@@ -35,6 +36,7 @@ class JobCreate(BaseModel):
     targetLanguage: Optional[str] = Field(default="en", examples=["en"])
     specType: str = Field(default="original", examples=["original"])
     channelSpecId: Optional[int] = None
+    salesSite: Optional[str] = Field(default=None, examples=["amazon"])  # 판매 사이트 code · 생략 · null = 미선택
     categoryId: Optional[int] = None
     keywords: list[str] = Field(default_factory=list, examples=[["moisture", "cream"]])
     imageType: Optional[ImageContinuity] = None
@@ -51,6 +53,7 @@ class JobPatch(BaseModel):
     targetLanguage: Optional[str] = None
     specType: Optional[SpecType] = None
     channelSpecId: Optional[int] = None
+    salesSite: Optional[str] = None  # 생략 = 유지 · null = 선택 해제 · 값 = 확인 뒤 설정
     categoryId: Optional[int] = None
     keywords: Optional[list[str]] = None
     imageType: Optional[ImageContinuity] = None
@@ -61,8 +64,8 @@ class JobPatch(BaseModel):
 _PATCH_COLUMNS = {
     "productName": "product_name", "productCode": "product_code", "targetCountry": "target_country",
     "regulatoryClass": "regulatory_class", "targetLanguage": "target_lang", "specType": "spec_type",
-    "channelSpecId": "channel_spec_id", "imageType": "image_type",
-}
+    "channelSpecId": "channel_spec_id", "imageType": "image_type", "salesSite": "sales_site",
+}  # salesSite 는 _sales_site 확인을 통과한 뒤에만 쓴다(patch_job)
 _NOT_NULL = {"specType", "keywords"}  # DB NOT NULL(spec_type) · 계약상 배열(keywords) — null 은 받지 않는다
 
 
@@ -79,7 +82,7 @@ def job_payload(db: Session, job_id: int, seller_id: int) -> Optional[dict[str, 
         text(
             "SELECT id, status, current_step, user_facing_status, product_name, product_code, "
             "brand_id, target_country, regulatory_class, target_lang, spec_type, "
-            "channel_spec_id, display_category_id, internal_category, image_type, is_saved, "
+            "channel_spec_id, sales_site, display_category_id, internal_category, image_type, is_saved, "
             "created_at, updated_at "
             "FROM job WHERE id = :id AND seller_id = :s"
         ),
@@ -107,6 +110,7 @@ def job_payload(db: Session, job_id: int, seller_id: int) -> Optional[dict[str, 
         "targetLanguage": r["target_lang"],
         "specType": r["spec_type"],
         "channelSpecId": r["channel_spec_id"],
+        "salesSite": r["sales_site"],
         "categoryId": r["display_category_id"],
         "internalCategory": r["internal_category"],
         "keywords": keywords,
@@ -145,6 +149,17 @@ def _category(db: Session, category_id: Optional[int]) -> Optional[str]:
         raise HTTPException(status_code=500, detail={"code": "INTERNAL_ERROR", "message": "category mapping is inconsistent"}) from e
 
 
+def _sales_site(db: Session, code: Optional[str]) -> None:
+    """보낸 salesSite 확인(계약 JobCreate · JobPatch.salesSite): 판매 사이트 목록(masterSalesSites)에 있는 code 만 받는다.
+    아니면 400 VALIDATION_ERROR(details.fields loc body.salesSite — details.reason 없음)이고 아무것도 바꾸지 않는다
+    (categoryId 거절과 같은 경로). msg 는 계약 값이 아니다. None(생략 · null = 미선택)은 조회하지 않는다.
+    specType · channelSpecId 와 맞추지 않는다(규격과 다른 축 — 불일치 허용)."""
+    if code is None or is_selectable_sales_site(db, code):
+        return
+    db.rollback()
+    raise _validation_error("invalid salesSite", [{"loc": ["body", "salesSite"], "msg": "unknown or unavailable sales site"}])
+
+
 def _replace_keywords(db: Session, job_id: int, keywords: list[str]) -> None:
     db.execute(text("DELETE FROM job_keyword WHERE job_id = :j"), {"j": job_id})
     for i, kw in enumerate(keywords, start=1):
@@ -162,19 +177,20 @@ def _insert(db: Session, body: JobCreate, seller_id: int) -> tuple[int, dict[str
     ).first() is None:
         raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": "brand not found"})
     internal_category = _category(db, body.categoryId)
+    _sales_site(db, body.salesSite)
     job_id = db.execute(
         text(
             "INSERT INTO job (seller_id, brand_id, product_name, product_code, "
             "target_country, regulatory_class, target_lang, spec_type, "
-            "channel_spec_id, display_category_id, internal_category, image_type, user_facing_status) "
+            "channel_spec_id, sales_site, display_category_id, internal_category, image_type, user_facing_status) "
             "VALUES (:s, :brand, :pname, :pcode, :country, :regclass, :lang, :spec, "
-            ":chspec, :cat, :icat, :itype, 'draft') RETURNING id"
+            ":chspec, :site, :cat, :icat, :itype, 'draft') RETURNING id"
         ),
         {
             "s": seller_id, "brand": body.brandId, "pname": body.productName,
             "pcode": body.productCode, "country": body.targetCountry,
             "regclass": body.regulatoryClass, "lang": body.targetLanguage,
-            "spec": body.specType, "chspec": body.channelSpecId, "cat": body.categoryId,
+            "spec": body.specType, "chspec": body.channelSpecId, "site": body.salesSite, "cat": body.categoryId,
             "icat": internal_category, "itype": body.imageType,
         },
     ).scalar_one()
@@ -299,6 +315,8 @@ def patch_job(
         sets += ["display_category_id = :categoryId", "internal_category = :icat"]
         params["categoryId"] = body.categoryId
         params["icat"] = _category(db, body.categoryId)
+    if "salesSite" in sent:  # 보냈을 때만(생략 = 유지). 거절이면 위의 어떤 변경도 쓰지 않는다
+        _sales_site(db, body.salesSite)
     if "keywords" in sent:
         _replace_keywords(db, job_id, body.keywords)
     if sets or "keywords" in sent:

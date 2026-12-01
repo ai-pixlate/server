@@ -845,6 +845,15 @@ components:
         description: { type: [string, 'null'] }
         isActive: { type: boolean }
         release: { type: [string, 'null'] }
+    SalesSite:
+      type: object
+      required: [code, name]
+      description: >
+        [3차 · FE 동의 12-01 · 계약 확정 · 서버 구현(로컬) · 미배포] 판매 사이트(채널 규칙 검사 대상 사이트 — PRD F-CH-12 · F-LOC-03 · PL-18).
+        규격(ChannelSpec)과 다른 축이다 — 규격은 결과물 모양, 판매 사이트는 규칙 검사에 쓴다. 숫자 id 없이 문자열 code 로 식별한다.
+      properties:
+        code: { type: string, description: '식별값. 아마존 = `amazon`(표현 사전 판매 사이트 키와 같은 값). 작업의 salesSite 값' }
+        name: { type: string, description: '표시 이름(PM 확정 전 — 예 `Amazon`)' }
     UploadGuide:
       type: object
       description: '규격 종속 업로드 안내 (파생 · 미저장)'
@@ -878,6 +887,13 @@ components:
         targetLanguage: { type: string }
         specType: { $ref: '#/components/schemas/SpecType' }
         channelSpecId: { type: [integer, 'null'], format: int64 }
+        salesSite:
+          type: [string, 'null']
+          description: >
+            [3차 · FE 동의 12-01 · 계약 확정 · 서버 구현(로컬) · 미배포] 판매 사이트 code(masterSalesSites). channelSpecId 와 따로 저장한다(PM 결정 — 원본 규격에서도 선택 가능).
+            생략 · null = 미선택(채널 규칙 검사를 하지 않는 작업). 목록에 없는 code(없음 · 비활성)는 400 `VALIDATION_ERROR` — `details.fields` 에
+            `loc: [body, salesSite]` 한 항목, `details.reason` 없음, `msg` 는 계약 값이 아니다. 작업은 만들어지지 않는다(categoryId 거절과 같은 경로).
+            미선택 확인 모달 · 「다음부터 보지 않기」는 서버에 저장하지 않는다(FE).
         categoryId:
           type: integer
           format: int64
@@ -919,6 +935,12 @@ components:
           allOf: [ { $ref: '#/components/schemas/SpecType' } ]
           description: 'null 불가(400 VALIDATION_ERROR) — 생략하면 기존 값 유지. 1.0.0 은 original 만 사용(2026-10-14 결정)'
         channelSpecId: { type: [integer, 'null'], format: int64 }
+        salesSite:
+          type: [string, 'null']
+          description: >
+            [3차 · FE 동의 12-01 · 계약 확정 · 서버 구현(로컬) · 미배포] 판매 사이트 code. 생략 = 유지, null = 선택 해제(미선택과 같은 값 — 「사이트 없음」 값은 따로 없다),
+            값 = 확인 뒤 설정. 검증 · 오류는 JobCreate.salesSite 와 같다. 거절(400)이면 같은 요청의 다른 필드도 반영하지 않는다.
+            확인 순서는 기존과 같다 — 404 · 본문 400 · draft/N1 아님 409 뒤에 판매 사이트 400. specType · channelSpecId 와 맞추지 않는다(불일치 허용).
         categoryId:
           type: [integer, 'null']
           format: int64
@@ -945,6 +967,7 @@ components:
         targetLanguage: { type: [string, 'null'] }
         specType: { $ref: '#/components/schemas/SpecType' }
         channelSpecId: { type: [integer, 'null'], format: int64 }
+        salesSite: { type: [string, 'null'], description: '[3차 · 계약 확정(FE 12-01) · 미배포] 판매 사이트 code · 미선택 null. 항상 내보낸다(AbortResponse.job 포함 — N2 중단 뒤 그대로 돌아온다)' }
         categoryId: { type: [integer, 'null'], format: int64 }
         internalCategory: { type: [string, 'null'] }
         keywords: { type: array, items: { type: string } }
@@ -2364,6 +2387,24 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/UploadGuide' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /master/sales-sites:
+    get:
+      tags: [Master]
+      summary: 판매 사이트 목록 (3차 · 계약 확정 · 미배포)
+      operationId: masterSalesSites
+      x-screen: 'N1'
+      x-source: '— (인벤토리 밖 · 3차 추가안 · PRD F-CH-12)'
+      description: >
+        [3차 · FE 동의 12-01 · 계약 확정 · 서버 구현(로컬) · 미배포] 고를 수 있는 판매 사이트. 활성이고 채널 규칙 행이 있는 사이트만 보인다(F-CH-12).
+        12월은 아마존만(PM 결정). 고를 사이트가 없으면 빈 배열. 조회 실패는 기존 500 · 503.
+      responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '200':
+          description: '판매 사이트 목록'
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/SalesSite' } }
   /master/versions:
     get:
       tags: [Master]

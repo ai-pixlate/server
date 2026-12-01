@@ -1,0 +1,58 @@
+{
+  "status": "passed",
+  "files": 508,
+  "bytes": 239990503,
+  "image_files": 422,
+  "original_images": 34,
+  "section_originals": 112,
+  "N5_previews": 102,
+  "N6_final_images": 30,
+  "comparison_tiles": 144,
+  "review_pages": 34,
+  "H04_checkpoint_records": 398,
+  "uncertain_unique_facts": 13,
+  "K_regions": 9,
+  "draft_defect_observations": 71,
+  "local_link_checks": 1299,
+  "broken_links": [],
+  "local_paths_in_reader_documents": [],
+  "secret_pattern_hits": [],
+  "preserved_copy_checks": 463,
+  "hash_mismatches": [],
+  "H04_recount": {
+    "machine_snapshot": {
+      "not_applicable": 21,
+      "not_preserved": 27,
+      "preserved": 135,
+      "no_output": 3,
+      "undetermined": 13
+    },
+    "service_final": {
+      "not_applicable": 21,
+      "no_output": 28,
+      "not_preserved": 22,
+      "preserved": 115,
+      "undetermined": 13
+    }
+  },
+  "H02_H03_recount": {
+    "H02": {
+      "not_applicable": 3,
+      "no_output": 1,
+      "C": 14,
+      "B": 13,
+      "A": 3
+    },
+    "H03": {
+      "not_applicable": 3,
+      "no_output": 1,
+      "C": 14,
+      "B": 13,
+      "A": 3
+    }
+  },
+  "PM_confirmed": 0,
+  "additional_model_calls": 0,
+  "product_reruns": 0,
+  "GS01_recovery_experiment_included": false
+}

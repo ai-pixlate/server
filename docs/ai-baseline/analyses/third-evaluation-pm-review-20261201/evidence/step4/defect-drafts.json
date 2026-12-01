@@ -1,0 +1,1344 @@
+[
+  {
+    "id": "D001",
+    "source": "GS-02-IMG-003",
+    "severity_draft": "critical",
+    "type": "readability_or_layout",
+    "observation": "상단 제품명과 고함량 설명이 겹쳐 제품명을 온전히 읽기 어렵다.",
+    "tile_index": 44,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-003-s32-y0.jpg",
+    "section": 32,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D002",
+    "source": "GS-02-IMG-004",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "제목·해시태그가 중첩되고 제목이 피부 비교 사진으로 침범한다.",
+    "tile_index": 45,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-004-s33-y0.jpg",
+    "section": 33,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D003",
+    "source": "GS-02-IMG-004",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "후기 강조문이 말풍선 테두리를 넘어 본문과 충돌한다.",
+    "tile_index": 46,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-004-s33-y1800.jpg",
+    "section": 33,
+    "source_y": 1800,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D004",
+    "source": "GS-02-IMG-004",
+    "severity_draft": "major",
+    "type": "render_missing_or_clipped",
+    "observation": "흡수 깊이 설명 제목이 하단에서 잘리고 설명문과 겹친다.",
+    "tile_index": 47,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-004-s34-y0.jpg",
+    "section": 34,
+    "source_y": 3470,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D005",
+    "source": "GS-02-IMG-005",
+    "severity_draft": "critical",
+    "type": "render_missing_or_clipped",
+    "observation": "흡수 개선율 0.00%의 끝자리·단위가 원형 배지 우측에서 잘린다.",
+    "tile_index": 48,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-005-s35-y0.jpg",
+    "section": 35,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D006",
+    "source": "GS-02-IMG-006",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "상단 제목이 효능 항목 위로 내려와 중첩된다.",
+    "tile_index": 49,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-006-s36-y0.jpg",
+    "section": 36,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D007",
+    "source": "GS-02-IMG-006",
+    "severity_draft": "major",
+    "type": "protected_content_damaged",
+    "observation": "원본에 없는 큰 C 문자가 스피큘 중앙 통로 사진을 가린다.",
+    "tile_index": 50,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-006-s37-y0.jpg",
+    "section": 37,
+    "source_y": 586,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D008",
+    "source": "GS-02-IMG-006",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "흡수 기술 제목이 설명 본문과 중첩된다.",
+    "tile_index": 51,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-006-s38-y0.jpg",
+    "section": 38,
+    "source_y": 1900,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D009",
+    "source": "GS-02-IMG-007",
+    "severity_draft": "critical",
+    "type": "readability_or_layout",
+    "observation": "효능 수치·레이블이 서로 겹쳐 입꼬리 리프팅 수치 등 읽기가 어렵다.",
+    "tile_index": 53,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-007-s40-y0.jpg",
+    "section": 40,
+    "source_y": 230,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D010",
+    "source": "GS-02-IMG-007",
+    "severity_draft": "critical",
+    "type": "readability_or_layout",
+    "observation": "제품명과 800만 출고량 설명 및 제목이 중첩된다.",
+    "tile_index": 55,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-007-s41-y0.jpg",
+    "section": 41,
+    "source_y": 2687,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D011",
+    "source": "GS-02-IMG-008",
+    "severity_draft": "critical",
+    "type": "render_missing_or_clipped",
+    "observation": "핵심 효능·사용 기간 표의 글자가 중첩되고 우측 열이 잘린다.",
+    "tile_index": 57,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-008-s42-y1800.jpg",
+    "section": 42,
+    "source_y": 1800,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D012",
+    "source": "GS-02-IMG-008",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "제목이 나노 리포좀 레티날 설명과 중첩된다.",
+    "tile_index": 58,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-008-s43-y0.jpg",
+    "section": 43,
+    "source_y": 2419,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D013",
+    "source": "GS-02-IMG-008",
+    "severity_draft": "critical",
+    "type": "readability_or_layout",
+    "observation": "논문 요약 효능 문장이 배경 논문 텍스트와 심하게 중첩되어 핵심 효능 설명이 소실된다.",
+    "tile_index": 61,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-008-s45-y1800.jpg",
+    "section": 45,
+    "source_y": 5795,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D014",
+    "source": "GS-02-IMG-008",
+    "severity_draft": "major",
+    "type": "render_missing_or_clipped",
+    "observation": "고순도 정제 설명이 어두운 현미경 사진으로 넘어가 읽기 어렵고 원료 한정 각주가 잘린다.",
+    "tile_index": 62,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-008-s46-y0.jpg",
+    "section": 46,
+    "source_y": 7072,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D015",
+    "source": "GS-02-IMG-008",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "효능 제목이 원료 한정 각주와 중첩된다.",
+    "tile_index": 63,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-008-s47-y0.jpg",
+    "section": 47,
+    "source_y": 8756,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D016",
+    "source": "GS-02-IMG-009",
+    "severity_draft": "critical",
+    "type": "semantic",
+    "observation": "콜라겐 생성률 그래프 제목이 피부 탄력 표현으로 바뀌어 수치가 의미하는 지표가 달라졌다. 규제 재작성 적절성 PM 확인 필요.",
+    "tile_index": 64,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-009-s48-y0.jpg",
+    "section": 48,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D017",
+    "source": "GS-02-IMG-009",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "제목이 비교 사진으로 침범한다.",
+    "tile_index": 65,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-009-s49-y0.jpg",
+    "section": 49,
+    "source_y": 1319,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D018",
+    "source": "GS-02-IMG-009",
+    "severity_draft": "critical",
+    "type": "render_missing_or_clipped",
+    "observation": "임상시험 배지 대부분이 한글로 남고 영어 설명은 크게 넘쳐 잘린다.",
+    "tile_index": 67,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-009-s50-y0.jpg",
+    "section": 50,
+    "source_y": 3930,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D019",
+    "source": "GS-02-IMG-009",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "효능 제목·가로모공 설명과 각주가 중첩된다.",
+    "tile_index": 68,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-009-s51-y0.jpg",
+    "section": 51,
+    "source_y": 4798,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D020",
+    "source": "GS-02-IMG-010",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "각질 탈락 주기 각주가 제목에 가려지고 그래프 설명이 프레임 밖으로 넘친다.",
+    "tile_index": 73,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-010-s56-y0.jpg",
+    "section": 56,
+    "source_y": 235,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D021",
+    "source": "GS-02-IMG-011",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "제목이 깊은 이마주름 설명과 중첩되고 사용기간 레이블이 넘친다.",
+    "tile_index": 77,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-011-s59-y0.jpg",
+    "section": 59,
+    "source_y": 470,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D022",
+    "source": "GS-02-IMG-011",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "사용 만족도 제목이 설명과 중첩된다.",
+    "tile_index": 79,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-011-s60-y0.jpg",
+    "section": 60,
+    "source_y": 2621,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D023",
+    "source": "GS-02-IMG-013",
+    "severity_draft": "critical",
+    "type": "readability_or_layout",
+    "observation": "제품명 Retinal Shot이 상단 문장과 겹쳐 읽기 어렵다.",
+    "tile_index": 81,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-013-s62-y0.jpg",
+    "section": 62,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D024",
+    "source": "GS-02-IMG-014",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "적응 단계별 표의 설명이 셀 경계·손가락 그림으로 넘치며 쌀알·콩알 비유에 불필요한 성분 학명이 삽입된다.",
+    "tile_index": 85,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-014-s66-y0.jpg",
+    "section": 66,
+    "source_y": 1794,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D025",
+    "source": "GS-02-IMG-014",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "병용 제품 제목에 불필요한 1이 삽입되고 사용기간이 모공 깊이 수치와 겹친다.",
+    "tile_index": 88,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-014-s68-y0.jpg",
+    "section": 68,
+    "source_y": 6129,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D026",
+    "source": "GS-02-IMG-014",
+    "severity_draft": "critical",
+    "type": "render_missing_or_clipped",
+    "observation": "문제성 모공·주름 제목이 Problematic만 남고 나머지가 섹션 하단에서 잘린다.",
+    "tile_index": 90,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-014-s69-y0.jpg",
+    "section": 69,
+    "source_y": 8834,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D027",
+    "source": "GS-02-IMG-014",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "해시태그·각주 및 추천 대상 문장이 중첩된다.",
+    "tile_index": 91,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-014-s70-y0.jpg",
+    "section": 70,
+    "source_y": 9200,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D028",
+    "source": "GS-02-IMG-014",
+    "severity_draft": "major",
+    "type": "render_missing_or_clipped",
+    "observation": "개발 이야기 제목 하단이 잘린다.",
+    "tile_index": 94,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-014-s72-y0.jpg",
+    "section": 72,
+    "source_y": 14010,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D029",
+    "source": "GS-02-IMG-014",
+    "severity_draft": "major",
+    "type": "protected_content_damaged",
+    "observation": "제품 개발 사진 내 영문 장식 글자를 크게 재조판하여 사진을 가린다.",
+    "tile_index": 95,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-014-s73-y0.jpg",
+    "section": 73,
+    "source_y": 14443,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D030",
+    "source": "GS-03-IMG-001",
+    "severity_draft": "major",
+    "type": "render_missing_or_clipped",
+    "observation": "추천 배너 제목·해시태그가 중첩되고 여름 적합성 문장 끝이 잘린다.",
+    "tile_index": 97,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-001-s74-y0.jpg",
+    "section": 74,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D031",
+    "source": "GS-03-IMG-002",
+    "severity_draft": "critical",
+    "type": "readability_or_layout",
+    "observation": "제품명과 주제 제목이 중첩되고 얼굴까지 크게 침범한다.",
+    "tile_index": 98,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-002-s75-y0.jpg",
+    "section": 75,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D032",
+    "source": "GS-03-IMG-002",
+    "severity_draft": "critical",
+    "type": "render_missing_or_clipped",
+    "observation": "효능·시험 기간과 각주가 중첩되며 즉시 각질 개선 문장이 하단에서 잘린다.",
+    "tile_index": 99,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-002-s75-y1800.jpg",
+    "section": 75,
+    "source_y": 1800,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D033",
+    "source": "GS-03-IMG-002",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "고민 부위 설명이 표시 상자를 크게 넘쳐 사진에 침범한다.",
+    "tile_index": 100,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-002-s76-y0.jpg",
+    "section": 76,
+    "source_y": 2671,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D034",
+    "source": "GS-03-IMG-002",
+    "severity_draft": "major",
+    "type": "section_exclusion",
+    "observation": "판정 실패로 고객 고민·제품 요구 설명 섹션이 제외됨. N3 승인과 품질 적절성은 별도.",
+    "tile_index": 101,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-002-s77-y0.jpg",
+    "section": 77,
+    "source_y": 3912,
+    "checkpoints": [
+      "exclusion_review"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D035",
+    "source": "GS-03-IMG-002",
+    "severity_draft": "major",
+    "type": "protected_content_damaged",
+    "observation": "제품 사진·판매 1위 배지에 과대 제목과 중복 재조판 글자가 덮인다.",
+    "tile_index": 102,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-002-s78-y0.jpg",
+    "section": 78,
+    "source_y": 5311,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D036",
+    "source": "GS-03-IMG-002",
+    "severity_draft": "critical",
+    "type": "readability_or_layout",
+    "observation": "두 수상 내역이 서로 겹쳐 어느 수상인지 읽기 어렵다.",
+    "tile_index": 103,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-002-s78-y1800.jpg",
+    "section": 78,
+    "source_y": 7111,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D037",
+    "source": "GS-03-IMG-002",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "제품 제목이 사진 및 2주·24시간 레이블/각주와 충돌한다.",
+    "tile_index": 104,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-002-s79-y0.jpg",
+    "section": 79,
+    "source_y": 8167,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D038",
+    "source": "GS-03-IMG-002",
+    "severity_draft": "critical",
+    "type": "readability_or_layout",
+    "observation": "13.2%·9.9% 효능 수치·설명이 중첩되고 우측으로 잘린다.",
+    "tile_index": 105,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-002-s79-y1800.jpg",
+    "section": 79,
+    "source_y": 9967,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D039",
+    "source": "GS-03-IMG-002",
+    "severity_draft": "critical",
+    "type": "render_missing_or_clipped",
+    "observation": "24시간 지속 톤업 핵심 문구가 하단에서 잘리고 커버 효과 각주와 중첩된다.",
+    "tile_index": 107,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-002-s80-y0.jpg",
+    "section": 80,
+    "source_y": 13004,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D040",
+    "source": "GS-03-IMG-005",
+    "severity_draft": "critical",
+    "type": "readability_or_layout",
+    "observation": "3중 효능 설명과 커버 효과 각주가 제목과 겹쳐 읽기 어렵다.",
+    "tile_index": 110,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-005-s83-y0.jpg",
+    "section": 83,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D041",
+    "source": "GS-03-IMG-005",
+    "severity_draft": "major",
+    "type": "protected_content_damaged",
+    "observation": "크림으로 만든 숫자3 사진 위에 불필요한 큰 숫자를 재조판한다.",
+    "tile_index": 110,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-005-s83-y0.jpg",
+    "section": 83,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D042",
+    "source": "GS-03-IMG-006",
+    "severity_draft": "critical",
+    "type": "readability_or_layout",
+    "observation": "주성분 제목이 글루타치온·비타민C·산 성분 설명과 중첩된다.",
+    "tile_index": 112,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-006-s84-y0.jpg",
+    "section": 84,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D043",
+    "source": "GS-03-IMG-007",
+    "severity_draft": "major",
+    "type": "protected_content_damaged",
+    "observation": "원본 캡슐 그림 중앙에 불필요한 연노랑 직사각형이 생겼다.",
+    "tile_index": 113,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-007-s85-y0.jpg",
+    "section": 85,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D044",
+    "source": "GS-03-IMG-008",
+    "severity_draft": "critical",
+    "type": "render_missing_or_clipped",
+    "observation": "나이아신아마이드 5% 함량 설명이 제목과 겹치고 하단이 잘린다.",
+    "tile_index": 115,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-008-s87-y0.jpg",
+    "section": 87,
+    "source_y": 959,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D045",
+    "source": "GS-03-IMG-009",
+    "severity_draft": "major",
+    "type": "render_missing_or_clipped",
+    "observation": "그래프 세로축 피부톤 레이블이 사라졌다.",
+    "tile_index": 116,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-009-s88-y0.jpg",
+    "section": 88,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D046",
+    "source": "GS-03-IMG-010",
+    "severity_draft": "critical",
+    "type": "readability_or_layout",
+    "observation": "특허 번호·성분 설명이 중첩되고 각질 개선 설명이 비교 사진을 가려 읽기 어렵다.",
+    "tile_index": 118,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-010-s90-y0.jpg",
+    "section": 90,
+    "source_y": 343,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D047",
+    "source": "GS-03-IMG-010",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "650만 캡슐 설명이 제목과 중첩된다.",
+    "tile_index": 119,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-010-s91-y0.jpg",
+    "section": 91,
+    "source_y": 1919,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D048",
+    "source": "GS-03-IMG-010",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "제품 비교표 왼쪽 열이 심하게 중첩된다.",
+    "tile_index": 120,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-010-s91-y1800.jpg",
+    "section": 91,
+    "source_y": 3719,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D049",
+    "source": "GS-03-IMG-011",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "저자극 텍스처 설명이 제목과 겹친다.",
+    "tile_index": 121,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-011-s92-y0.jpg",
+    "section": 92,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D050",
+    "source": "GS-03-IMG-012",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "만족도 문구·100% 수치가 셀 밖으로 넘쳐 항목 구분이 어렵다.",
+    "tile_index": 122,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-012-s93-y0.jpg",
+    "section": 93,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D051",
+    "source": "GS-03-IMG-013",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "시트러스 향 제목이 설명문과 중첩된다.",
+    "tile_index": 123,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-013-s94-y0.jpg",
+    "section": 94,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D052",
+    "source": "GS-03-IMG-014",
+    "severity_draft": "critical",
+    "type": "readability_or_layout",
+    "observation": "피부 저자극 테스트 완료 제목이 상단 제목과 중첩된다.",
+    "tile_index": 125,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-014-s95-y0.jpg",
+    "section": 95,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D053",
+    "source": "GS-03-IMG-014",
+    "severity_draft": "major",
+    "type": "protected_content_damaged",
+    "observation": "제목 내부 검은 잔상과 사진 위 과대 조판이 보인다.",
+    "tile_index": 128,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-014-s98-y0.jpg",
+    "section": 98,
+    "source_y": 1920,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D054",
+    "source": "GS-03-IMG-015",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "4주 만족도 설명이 하단 시험 각주와 중첩된다.",
+    "tile_index": 129,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-015-s99-y0.jpg",
+    "section": 99,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D055",
+    "source": "GS-03-IMG-016",
+    "severity_draft": "major",
+    "type": "render_missing_or_clipped",
+    "observation": "번역 전량 실패 섹션의 HOW TO USE 제목이 지워진다.",
+    "tile_index": 130,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-016-s100-y0.jpg",
+    "section": 100,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D056",
+    "source": "GS-03-IMG-018",
+    "severity_draft": "major",
+    "type": "render_missing_or_clipped",
+    "observation": "추천 제목에 검은 잔상과 하단 잘림이 보인다.",
+    "tile_index": 133,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-018-s103-y0.jpg",
+    "section": 103,
+    "source_y": 369,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D057",
+    "source": "GS-03-IMG-018",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "추천 대상 목록이 중첩된다.",
+    "tile_index": 134,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-018-s104-y0.jpg",
+    "section": 104,
+    "source_y": 797,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D058",
+    "source": "GS-03-IMG-018",
+    "severity_draft": "critical",
+    "type": "render_missing_or_clipped",
+    "observation": "질문이 나이아신아마이드 5% 답변과 중첩되고 답변 하단이 잘린다.",
+    "tile_index": 135,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-018-s105-y0.jpg",
+    "section": 105,
+    "source_y": 1647,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D059",
+    "source": "GS-03-IMG-018",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "질문과 마이크로 캡슐 답변 첫 줄이 중첩된다.",
+    "tile_index": 136,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-018-s106-y0.jpg",
+    "section": 106,
+    "source_y": 2341,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D060",
+    "source": "GS-03-IMG-018",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "세정 질문이 48시간 시험 답변과 중첩된다.",
+    "tile_index": 138,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-018-s108-y0.jpg",
+    "section": 108,
+    "source_y": 4045,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D061",
+    "source": "GS-03-IMG-018",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "병용 루틴 제목과 제품 라인명이 중첩된다.",
+    "tile_index": 139,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-018-s109-y0.jpg",
+    "section": 109,
+    "source_y": 4499,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D062",
+    "source": "GS-03-IMG-018",
+    "severity_draft": "major",
+    "type": "render_missing_or_clipped",
+    "observation": "루틴 LV.2 레이블이 소실되고 2배 흡수율이 2x2)로 조판되어 각주와 구분이 어렵다.",
+    "tile_index": 140,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-018-s109-y1800.jpg",
+    "section": 109,
+    "source_y": 6299,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D063",
+    "source": "GS-03-IMG-018",
+    "severity_draft": "critical",
+    "type": "readability_or_layout",
+    "observation": "제품 비교표의 두 제품명과 효능 행명이 중첩되어 제품 구분이 어렵다.",
+    "tile_index": 142,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-018-s111-y0.jpg",
+    "section": 111,
+    "source_y": 7736,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D064",
+    "source": "GS-01-IMG-002",
+    "severity_draft": "critical",
+    "type": "readability_or_layout",
+    "observation": "제품명·용량이 제목과 중첩되어 판독 곤란. GS-01 부분 N5 진단이며 이미지 등급은 no_output 유지.",
+    "tile_index": 1,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-01-IMG-002-s2-y0.jpg",
+    "section": 2,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D065",
+    "source": "GS-01-IMG-002",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "설문 항목 설명이 수치·제목과 겹침.",
+    "tile_index": 5,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-01-IMG-002-s5-y0.jpg",
+    "section": 5,
+    "source_y": 3188,
+    "checkpoints": [
+      "machine_snapshot"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D066",
+    "source": "GS-01-IMG-002",
+    "severity_draft": "critical",
+    "type": "readability_or_layout",
+    "observation": "SPF/PA 시험 수치와 Protection Factor 글자가 겹침.",
+    "tile_index": 7,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-01-IMG-002-s6-y0.jpg",
+    "section": 6,
+    "source_y": 5808,
+    "checkpoints": [
+      "machine_snapshot"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D067",
+    "source": "GS-01-IMG-002",
+    "severity_draft": "critical",
+    "type": "readability_or_layout",
+    "observation": "15.92% 개선 수치 판독을 방해하는 겹침.",
+    "tile_index": 13,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-01-IMG-002-s10-y0.jpg",
+    "section": 10,
+    "source_y": 12962,
+    "checkpoints": [
+      "machine_snapshot"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D068",
+    "source": "GS-01-IMG-002",
+    "severity_draft": "major",
+    "type": "protected_visual",
+    "observation": "goodal 로고 형태 손상과 제목·본문 중첩.",
+    "tile_index": 33,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-01-IMG-002-s24-y0.jpg",
+    "section": 24,
+    "source_y": 33684,
+    "checkpoints": [
+      "machine_snapshot"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D069",
+    "source": "GS-01-IMG-002",
+    "severity_draft": "major",
+    "type": "readability_or_layout",
+    "observation": "18종 성분 목록·각주와 소제목 중첩.",
+    "tile_index": 34,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-01-IMG-002-s24-y1800.jpg",
+    "section": 24,
+    "source_y": 35484,
+    "checkpoints": [
+      "machine_snapshot"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D070",
+    "source": "GS-02-IMG-009",
+    "severity_draft": "critical",
+    "type": "semantic",
+    "observation": "원본 모공 4종 개선이 Quadruple Pore Improvement로 바뀜. 동결 REF-006은 4배 의미로 확대하면 안 됨.",
+    "tile_index": 68,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-02-IMG-009-s51-y0.jpg",
+    "section": 51,
+    "source_y": 4798,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  },
+  {
+    "id": "D071",
+    "source": "GS-03-IMG-004",
+    "severity_draft": "major",
+    "type": "protected_visual",
+    "observation": "그래프의 세로축 피부톤(%) 레이블이 결과에서 사라짐. 3.98% 주장은 남아 있으나 그래프 정보 손상.",
+    "tile_index": 109,
+    "evidence": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\step4\\visual\\GS-03-IMG-004-s82-y0.jpg",
+    "section": 82,
+    "source_y": 0,
+    "checkpoints": [
+      "machine_snapshot",
+      "service_final"
+    ],
+    "cause_stage": "undetermined",
+    "cause_note": "가시적 결과의 결함. 원인 단계 확정은 OCR/번역/조판 입력 추적 필요; 뒤 단계 전파를 새 결함으로 중복 가산하지 않음.",
+    "pm_status": "pending",
+    "pm_decision": null
+  }
+]

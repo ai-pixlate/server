@@ -1,0 +1,549 @@
+[
+  {
+    "source_key": "GS-01-IMG-002",
+    "section_id": 7,
+    "block_id": 96,
+    "source_ko": "F o",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 94,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      8,
+      9
+    ]
+  },
+  {
+    "source_key": "GS-02-IMG-005",
+    "section_id": 35,
+    "block_id": 418,
+    "source_ko": "AOTACE",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 318,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      48
+    ]
+  },
+  {
+    "source_key": "GS-02-IMG-005",
+    "section_id": 35,
+    "block_id": 419,
+    "source_ko": "X,um",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 318,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      48
+    ]
+  },
+  {
+    "source_key": "GS-02-IMG-005",
+    "section_id": 35,
+    "block_id": 420,
+    "source_ko": "PICTE",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 318,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      48
+    ]
+  },
+  {
+    "source_key": "GS-02-IMG-005",
+    "section_id": 35,
+    "block_id": 426,
+    "source_ko": "A0",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 318,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      48
+    ]
+  },
+  {
+    "source_key": "GS-02-IMG-005",
+    "section_id": 35,
+    "block_id": 428,
+    "source_ko": "2.,am Y.Lr",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 318,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      48
+    ]
+  },
+  {
+    "source_key": "GS-02-IMG-008",
+    "section_id": 45,
+    "block_id": 511,
+    "source_ko": "= Y",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 396,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      60,
+      61
+    ]
+  },
+  {
+    "source_key": "GS-02-IMG-008",
+    "section_id": 45,
+    "block_id": 521,
+    "source_ko": "alad",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 396,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      60,
+      61
+    ]
+  },
+  {
+    "source_key": "GS-02-IMG-008",
+    "section_id": 45,
+    "block_id": 525,
+    "source_ko": "o Mattn",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 396,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      60,
+      61
+    ]
+  },
+  {
+    "source_key": "GS-02-IMG-008",
+    "section_id": 45,
+    "block_id": 533,
+    "source_ko": "e teel aplatee o s to panad",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 396,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      60,
+      61
+    ]
+  },
+  {
+    "source_key": "GS-02-IMG-013",
+    "section_id": 63,
+    "block_id": 668,
+    "source_ko": "민제적정시안",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 369,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      82
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-002",
+    "section_id": 78,
+    "block_id": 834,
+    "source_ko": "820023 V기9",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 678,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      102,
+      103
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-004",
+    "section_id": 82,
+    "block_id": 877,
+    "source_ko": "(7)굴Ⅱ",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 609,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      109
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-009",
+    "section_id": 88,
+    "block_id": 901,
+    "source_ko": "(7)굴Ⅱ",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 624,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      116
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-014",
+    "section_id": 95,
+    "block_id": 960,
+    "source_ko": "시절지는읽시를제품 교졸표, 를 시지플의입칭피부에이로 일차자크기",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 639,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      125
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-014",
+    "section_id": 95,
+    "block_id": 961,
+    "source_ko": "시밀므",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 639,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      125
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-014",
+    "section_id": 95,
+    "block_id": 962,
+    "source_ko": "시밀의월기원",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 639,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      125
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-014",
+    "section_id": 95,
+    "block_id": 963,
+    "source_ko": "엄구기란",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 639,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      125
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-014",
+    "section_id": 95,
+    "block_id": 964,
+    "source_ko": "시밀문질급리천일자",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 639,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      125
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-014",
+    "section_id": 95,
+    "block_id": 965,
+    "source_ko": "교표,표를 시지플의 입치피부 자근트의 끄부인전에 이스업기",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 639,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      125
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-014",
+    "section_id": 95,
+    "block_id": 966,
+    "source_ko": "3리1일: 2028년 42 8일",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 639,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      125
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-014",
+    "section_id": 95,
+    "block_id": 967,
+    "source_ko": "S교기()입지질\n사주소: 서출트벌시프구일교 이\n연구소주소: 서물트털시 칼서구 마플프일10교70 입지사이입스파류 티0티\n의교기연구들을자  입지촌리립 만집없연구 기질\n기린업:  어코얼\n기원절:대프이사길 5(8)\n시밀부서: 비크업피부입업가연구소\n연구기들주소:직날미고발를 피부고,프주에시부0,5이-757\n시일일들지:연부오디\n소:읽크얼",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 639,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      125
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-014",
+    "section_id": 95,
+    "block_id": 969,
+    "source_ko": "소:에크업기부일산가의구소정뉴대고의과대 피부과교실\n연구일자:피부과전문의 교수 일\n등등역국제 프부관정동의 과",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 639,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      125
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-014",
+    "section_id": 95,
+    "block_id": 973,
+    "source_ko": "브고서 지출립: 2028널 5월 11일\n브다이트널 시절  요진질 바디교성\"를 프일한 2조의 시지플를 시라 미 절살 없인 30(날 2, 이 , 의철 소2.2±4)를 있살으교,\"비리닉스\n최프시밀으교 전료하에 피부 만전검를 필가리 접고 유의리 수포의 끄부자급지수를\n브의시교는 없어안즈하게총른을윗으교사교다",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 639,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      125
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-016",
+    "section_id": 100,
+    "block_id": 992,
+    "source_ko": "HOW\nTOSF",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_ALL_FAILED",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 645,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      130
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-017",
+    "section_id": 101,
+    "block_id": 993,
+    "source_ko": "..-",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 648,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      131
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-018",
+    "section_id": 109,
+    "block_id": 1030,
+    "source_ko": "VMDDI2COrOKEDaKIM\nLV.2",
+    "translation": null,
+    "signals": [
+      {
+        "code": "translation_failed",
+        "reason": "TRANSLATE_PARTIAL",
+        "basisArticle": null,
+        "evidenceUrl": null,
+        "taskId": 702,
+        "retryable": true
+      }
+    ],
+    "tiles": [
+      139,
+      140
+    ]
+  }
+]

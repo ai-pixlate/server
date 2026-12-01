@@ -1,0 +1,498 @@
+[
+  {
+    "id": "D016",
+    "before": {
+      "severity": "critical"
+    },
+    "after": {
+      "severity": "major"
+    },
+    "reason": "2차와 같은 콜라겐 생성률 → helps skin look firmer 결함; major 판정",
+    "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+  },
+  {
+    "id": "D023",
+    "before": {
+      "severity": "critical"
+    },
+    "after": {
+      "severity": "major"
+    },
+    "reason": "같은 원본 하단 본문·성적서에서 제품명이 읽힘",
+    "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+  },
+  {
+    "id": "D052",
+    "before": {
+      "severity": "critical"
+    },
+    "after": {
+      "severity": "major"
+    },
+    "reason": "각주 Skin tested non-irritating에서 같은 정보가 읽힘",
+    "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+  },
+  {
+    "id": "D026",
+    "before": {
+      "severity": "critical"
+    },
+    "after": {
+      "severity": "major"
+    },
+    "reason": "모공·주름 의미는 하단 해시태그에 보존. Problematic 제목 잘림은 D028 등과 같은 major",
+    "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+  },
+  {
+    "id": "D024",
+    "before": {
+      "observation": "적응 단계별 표의 설명이 셀 경계·손가락 그림으로 넘치며 쌀알·콩알 비유에 불필요한 성분 학명이 삽입된다."
+    },
+    "after": {
+      "observation": "적응 단계별 표의 설명이 셀 경계·손가락 그림으로 넘친다."
+    },
+    "reason": "학명 부분은 D072 minor로 분리; rice grain·pea-sized 비유는 보존",
+    "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+  },
+  {
+    "id": "D025",
+    "before": {
+      "observation": "병용 제품 제목에 불필요한 1이 삽입되고 사용기간이 모공 깊이 수치와 겹친다."
+    },
+    "after": {
+      "observation": "사용기간이 모공 깊이 수치와 겹친다."
+    },
+    "reason": "Serum 1+는 D073 minor로 분리",
+    "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+  },
+  {
+    "id": "D034",
+    "before": {
+      "type": "section_exclusion",
+      "checkpoints": [
+        "exclusion_review"
+      ]
+    },
+    "after": {
+      "type": "decision_wrong",
+      "checkpoints": [
+        "machine_snapshot",
+        "service_final"
+      ]
+    },
+    "reason": "동결 GS-03_002-REF-016은 모든 섹션 유지가 정답. section 77 판정 실패 제외는 품질상 판정 오류",
+    "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+  },
+  {
+    "id": "D038",
+    "before": {
+      "observation": "13.2%·9.9% 효능 수치·설명이 중첩되고 우측으로 잘린다.",
+      "reference_unit_ids": null
+    },
+    "after": {
+      "observation": "13.2%·9.9% 효능 수치·설명이 중첩되고 우측으로 잘린다. 효과 제목이 설명 본문과 줄마다 겹쳐 원본 없이 읽히지 않는다.",
+      "reference_unit_ids": [
+        "GS-03_002-REF-011"
+      ]
+    },
+    "reason": "GS-03_002-REF-011 판독 실패 근거 추가",
+    "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+  },
+  {
+    "id": "D072",
+    "before": null,
+    "after": {
+      "id": "D072",
+      "source": "GS-02-IMG-014",
+      "section": 66,
+      "severity": "minor",
+      "severity_draft": null,
+      "type": "semantic",
+      "observation": "rice grain·pea-sized 비유는 남아 있으나 불필요한 성분 학명이 삽입됨. #155·#176 기준.",
+      "checkpoints": [
+        "machine_snapshot",
+        "service_final"
+      ],
+      "tile_index": 85,
+      "evidence_link": "../review/GS-02-IMG-014.md#tile-85",
+      "evidence_links": [
+        "../review/GS-02-IMG-014.md#tile-85",
+        "../review/GS-02-IMG-014.md#tile-86"
+      ],
+      "diagnostic_only": false,
+      "cause_stage": "undetermined",
+      "pm_status": "reviewed",
+      "pm_decision": "split",
+      "split_from": "D024",
+      "reviewer": "i-dAb-i",
+      "reviewed_at": "2026-12-01",
+      "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+    },
+    "reason": "PM 분리 요청",
+    "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+  },
+  {
+    "id": "D073",
+    "before": null,
+    "after": {
+      "id": "D073",
+      "source": "GS-02-IMG-014",
+      "section": 68,
+      "severity": "minor",
+      "severity_draft": null,
+      "type": "semantic",
+      "observation": "병용 제품 제목의 불필요한 Serum 1+. #176 기준.",
+      "checkpoints": [
+        "machine_snapshot",
+        "service_final"
+      ],
+      "tile_index": 88,
+      "evidence_link": "../review/GS-02-IMG-014.md#tile-88",
+      "evidence_links": [
+        "../review/GS-02-IMG-014.md#tile-88",
+        "../review/GS-02-IMG-014.md#tile-89"
+      ],
+      "diagnostic_only": false,
+      "cause_stage": "undetermined",
+      "pm_status": "reviewed",
+      "pm_decision": "split",
+      "split_from": "D025",
+      "reviewer": "i-dAb-i",
+      "reviewed_at": "2026-12-01",
+      "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+    },
+    "reason": "PM 분리 요청",
+    "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+  },
+  {
+    "id": "D074",
+    "before": null,
+    "after": {
+      "id": "D074",
+      "source": "GS-03-IMG-002",
+      "section": 79,
+      "severity": "critical",
+      "severity_draft": null,
+      "type": "semantic",
+      "observation": "hyperpigmentation 3곳의 대체 누락을 결함 1건으로 집계. 동결 REF-015가 RG-025 영어 변형어를 결함으로 정함.",
+      "checkpoints": [
+        "machine_snapshot",
+        "service_final"
+      ],
+      "tile_index": 104,
+      "evidence_link": "../review/GS-03-IMG-002.md#tile-104",
+      "evidence_links": [
+        "../review/GS-03-IMG-002.md#tile-104",
+        "../review/GS-03-IMG-002.md#tile-105",
+        "../review/GS-03-IMG-002.md#tile-106"
+      ],
+      "diagnostic_only": false,
+      "cause_stage": "undetermined",
+      "pm_status": "reviewed",
+      "pm_decision": "added",
+      "split_from": null,
+      "reviewer": "i-dAb-i",
+      "reviewed_at": "2026-12-01",
+      "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732",
+      "block_ids": [
+        846,
+        847,
+        855
+      ],
+      "reference_unit_ids": [
+        "GS-03_002-REF-015"
+      ]
+    },
+    "reason": "PM 추가 결함",
+    "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+  },
+  {
+    "id": "D075",
+    "before": null,
+    "after": {
+      "id": "D075",
+      "source": "GS-03-IMG-005",
+      "section": 83,
+      "severity": "major",
+      "severity_draft": null,
+      "type": "semantic",
+      "observation": "제목 비클리닉스 → b.clinx. #161 기준.",
+      "checkpoints": [
+        "machine_snapshot",
+        "service_final"
+      ],
+      "tile_index": 110,
+      "evidence_link": "../review/GS-03-IMG-005.md#tile-110",
+      "evidence_links": [
+        "../review/GS-03-IMG-005.md#tile-110",
+        "../review/GS-03-IMG-005.md#tile-111"
+      ],
+      "diagnostic_only": false,
+      "cause_stage": "undetermined",
+      "pm_status": "reviewed",
+      "pm_decision": "added",
+      "split_from": null,
+      "reviewer": "i-dAb-i",
+      "reviewed_at": "2026-12-01",
+      "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+    },
+    "reason": "PM 추가 결함",
+    "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+  },
+  {
+    "id": "D076",
+    "before": null,
+    "after": {
+      "id": "D076",
+      "source": "GS-03-IMG-014",
+      "section": 96,
+      "severity": "major",
+      "severity_draft": null,
+      "type": "semantic",
+      "observation": "각주 비클리닉스 → b.clinix. #161 기준.",
+      "checkpoints": [
+        "machine_snapshot",
+        "service_final"
+      ],
+      "tile_index": 126,
+      "evidence_link": "../review/GS-03-IMG-014.md#tile-126",
+      "evidence_links": [
+        "../review/GS-03-IMG-014.md#tile-126"
+      ],
+      "diagnostic_only": false,
+      "cause_stage": "undetermined",
+      "pm_status": "reviewed",
+      "pm_decision": "added",
+      "split_from": null,
+      "reviewer": "i-dAb-i",
+      "reviewed_at": "2026-12-01",
+      "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+    },
+    "reason": "PM 추가 결함",
+    "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+  },
+  {
+    "id": "D077",
+    "before": null,
+    "after": {
+      "id": "D077",
+      "source": "GS-02-IMG-005",
+      "section": 35,
+      "severity": "major",
+      "severity_draft": null,
+      "type": "protected_visual",
+      "observation": "원본 BEFORE 표시 소실. #176 기준.",
+      "checkpoints": [
+        "machine_snapshot",
+        "service_final"
+      ],
+      "tile_index": 48,
+      "evidence_link": "../review/GS-02-IMG-005.md#tile-48",
+      "evidence_links": [
+        "../review/GS-02-IMG-005.md#tile-48"
+      ],
+      "diagnostic_only": false,
+      "cause_stage": "undetermined",
+      "pm_status": "reviewed",
+      "pm_decision": "added",
+      "split_from": null,
+      "reviewer": "i-dAb-i",
+      "reviewed_at": "2026-12-01",
+      "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+    },
+    "reason": "PM 추가 결함",
+    "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+  },
+  {
+    "id": "D078",
+    "before": null,
+    "after": {
+      "id": "D078",
+      "source": "GS-02-IMG-007",
+      "section": 40,
+      "severity": "major",
+      "severity_draft": null,
+      "type": "readability_or_layout",
+      "observation": "상단 제목 next-level results와 설명 본문 중첩.",
+      "checkpoints": [
+        "machine_snapshot",
+        "service_final"
+      ],
+      "tile_index": 53,
+      "evidence_link": "../review/GS-02-IMG-007.md#tile-53",
+      "evidence_links": [
+        "../review/GS-02-IMG-007.md#tile-53",
+        "../review/GS-02-IMG-007.md#tile-54"
+      ],
+      "diagnostic_only": false,
+      "cause_stage": "undetermined",
+      "pm_status": "reviewed",
+      "pm_decision": "added",
+      "split_from": null,
+      "reviewer": "i-dAb-i",
+      "reviewed_at": "2026-12-01",
+      "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+    },
+    "reason": "PM 추가 결함",
+    "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+  },
+  {
+    "id": "D079",
+    "before": null,
+    "after": {
+      "id": "D079",
+      "source": "GS-03-IMG-002",
+      "section": 78,
+      "severity": "major",
+      "severity_draft": null,
+      "type": "protected_visual",
+      "observation": "allure·MD'S PICK 배지 글자를 다시 그려 로고 훼손.",
+      "checkpoints": [
+        "machine_snapshot",
+        "service_final"
+      ],
+      "tile_index": 102,
+      "evidence_link": "../review/GS-03-IMG-002.md#tile-102",
+      "evidence_links": [
+        "../review/GS-03-IMG-002.md#tile-102",
+        "../review/GS-03-IMG-002.md#tile-103"
+      ],
+      "diagnostic_only": false,
+      "cause_stage": "undetermined",
+      "pm_status": "reviewed",
+      "pm_decision": "added",
+      "split_from": null,
+      "reviewer": "i-dAb-i",
+      "reviewed_at": "2026-12-01",
+      "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+    },
+    "reason": "PM 추가 결함",
+    "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+  },
+  {
+    "id": "D080",
+    "before": null,
+    "after": {
+      "id": "D080",
+      "source": "GS-03-IMG-011",
+      "section": 92,
+      "severity": "major",
+      "severity_draft": null,
+      "type": "protected_visual",
+      "observation": "번역 대상이 아닌 사진 속 DERMATOLOGICALLY TESTED를 다시 그려 중첩.",
+      "checkpoints": [
+        "machine_snapshot",
+        "service_final"
+      ],
+      "tile_index": 121,
+      "evidence_link": "../review/GS-03-IMG-011.md#tile-121",
+      "evidence_links": [
+        "../review/GS-03-IMG-011.md#tile-121"
+      ],
+      "diagnostic_only": false,
+      "cause_stage": "undetermined",
+      "pm_status": "reviewed",
+      "pm_decision": "added",
+      "split_from": null,
+      "reviewer": "i-dAb-i",
+      "reviewed_at": "2026-12-01",
+      "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+    },
+    "reason": "PM 추가 결함",
+    "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+  },
+  {
+    "id": "D081",
+    "before": null,
+    "after": {
+      "id": "D081",
+      "source": "GS-03-IMG-008",
+      "section": 87,
+      "severity": "minor",
+      "severity_draft": null,
+      "type": "semantic",
+      "observation": "Use it 1? — 원본에 없는 1 삽입.",
+      "checkpoints": [
+        "machine_snapshot",
+        "service_final"
+      ],
+      "tile_index": 115,
+      "evidence_link": "../review/GS-03-IMG-008.md#tile-115",
+      "evidence_links": [
+        "../review/GS-03-IMG-008.md#tile-115"
+      ],
+      "diagnostic_only": false,
+      "cause_stage": "undetermined",
+      "pm_status": "reviewed",
+      "pm_decision": "added",
+      "split_from": null,
+      "reviewer": "i-dAb-i",
+      "reviewed_at": "2026-12-01",
+      "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+    },
+    "reason": "PM 추가 결함",
+    "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+  },
+  {
+    "id": "D082",
+    "before": null,
+    "after": {
+      "id": "D082",
+      "source": "GS-01-IMG-002",
+      "section": 4,
+      "severity": "major",
+      "severity_draft": null,
+      "type": "semantic",
+      "observation": "#Hypoallergenic 표현. #155 기준. 부분 N5 진단이며 H02 등급 미집계.",
+      "checkpoints": [
+        "machine_snapshot"
+      ],
+      "tile_index": 4,
+      "evidence_link": "../review/GS-01-IMG-002.md#tile-4",
+      "evidence_links": [
+        "../review/GS-01-IMG-002.md#tile-4"
+      ],
+      "diagnostic_only": true,
+      "cause_stage": "undetermined",
+      "pm_status": "reviewed",
+      "pm_decision": "added",
+      "split_from": null,
+      "reviewer": "i-dAb-i",
+      "reviewed_at": "2026-12-01",
+      "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+    },
+    "reason": "PM 추가 결함",
+    "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+  },
+  {
+    "id": "D083",
+    "before": null,
+    "after": {
+      "id": "D083",
+      "source": "GS-01-IMG-002",
+      "section": 4,
+      "severity": "major",
+      "severity_draft": null,
+      "type": "readability_or_layout",
+      "observation": "각주 리터럴 \\n 노출. #176 기준. 부분 N5 진단이며 H02 등급 미집계.",
+      "checkpoints": [
+        "machine_snapshot"
+      ],
+      "tile_index": 4,
+      "evidence_link": "../review/GS-01-IMG-002.md#tile-4",
+      "evidence_links": [
+        "../review/GS-01-IMG-002.md#tile-4"
+      ],
+      "diagnostic_only": true,
+      "cause_stage": "undetermined",
+      "pm_status": "reviewed",
+      "pm_decision": "added",
+      "split_from": null,
+      "reviewer": "i-dAb-i",
+      "reviewed_at": "2026-12-01",
+      "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+    },
+    "reason": "PM 추가 결함",
+    "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+  }
+]

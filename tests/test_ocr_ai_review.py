@@ -7,6 +7,22 @@ from test_ocr_text_review import setup, t, body
 import ai_review as a
 
 
+@pytest.fixture
+def approval_clock(monkeypatch):
+    """승인 관련 시험만 시간을 고정한다. 실제 안전 차단 함수는 그대로 실행한다."""
+    class Clock(datetime):
+        current = datetime(2026, 11, 30, 12, tzinfo=timezone.utc)
+
+        @classmethod
+        def now(cls, tz=None):
+            if tz is None:
+                return cls.current.replace(tzinfo=None)
+            return cls.current.astimezone(tz)
+
+    monkeypatch.setattr(a, 'datetime', Clock)
+    return Clock
+
+
 def response(**changes):
     return dict(lines=[],checks=a.KINDS,issues=[],reason='합성 이미지 전체와 대조: 문제 없음',complete=True,**changes)
 
@@ -91,10 +107,10 @@ def test_plan_errors_expand_and_draft_change_invalidates(setup):
 def approval(w):
     return dict(approved=True,authority='synthetic test only',model=a.MODEL,inventory_sha256=w.inventory_hash,
                 sections=list(w.rows),actions=['review'],max_calls=2,max_amount=1,
-                expires_at=(datetime.now(timezone.utc)+timedelta(days=1)).isoformat(),prompt_bundle_sha256=a.bundle_hash())
+                expires_at=(a.datetime.now(timezone.utc)+timedelta(days=1)).isoformat(),prompt_bundle_sha256=a.bundle_hash())
 
 
-def test_live_gate_no_call_and_budget_unknown_failure(setup):
+def test_live_gate_no_call_and_budget_unknown_failure(setup, approval_clock):
     w=t.Workspace(*setup);tid='GS-02_001__sec_1_01';draft(w,tid)
     class FakeLive(a.MockProvider):
         mode='live';model=a.MODEL
@@ -114,7 +130,7 @@ def test_live_gate_no_call_and_budget_unknown_failure(setup):
     assert ledger['spent_or_reserved']=='0.34' and ledger['calls']==1
 
 
-def test_usage_settlement_and_call_cap(setup):
+def test_usage_settlement_and_call_cap(setup, approval_clock):
     w=t.Workspace(*setup)
     class FakeLive(a.MockProvider):
         mode='live';model=a.MODEL
@@ -127,7 +143,7 @@ def test_usage_settlement_and_call_cap(setup):
     other='GS-03_001__sec_1_01';draft(w,other)
     with pytest.raises(PermissionError):a.run_one(w,other,'review',FakeLive(response()),ap,True)
 
-def test_model_change_halts_and_no_secret_record(setup):
+def test_model_change_halts_and_no_secret_record(setup, approval_clock):
     w=t.Workspace(*setup);tid='GS-02_001__sec_1_01';draft(w,tid)
     class Wrong(a.MockProvider):
         mode='live';model=a.MODEL
@@ -187,7 +203,7 @@ def test_safe_api_error_allowlist_redacts(monkeypatch):
     assert a.safe_error(RuntimeError('private request body'))=={'class':'RuntimeError'}
 
 
-def test_authorized_one_retry_preserves_prior_budget(setup):
+def test_authorized_one_retry_preserves_prior_budget(setup, approval_clock):
     from google.genai.errors import ClientError
     w=t.Workspace(*setup);tid='GS-02_001__sec_1_01';draft(w,tid)
     class Reject(a.MockProvider):
@@ -204,3 +220,37 @@ def test_authorized_one_retry_preserves_prior_budget(setup):
     with pytest.raises(ValueError):a.run_one(w,tid,'review',p,ap,True,retry=retry)
     ledger=json.loads((w.drafts/'_ai/budget.json').read_text())
     assert ledger['calls']==2 and ledger['spent_or_reserved']=='0.68'
+
+
+@pytest.mark.parametrize('offset_us,blocked', [(-1,False),(0,True),(1,True),(86400000000,True)])
+def test_model_price_review_cutoff_blocks_before_call(setup, approval_clock, offset_us, blocked):
+    approval_clock.current = datetime(2026, 12, 1, tzinfo=timezone.utc) + timedelta(microseconds=offset_us)
+    w=t.Workspace(*setup);tid='GS-02_001__sec_1_01';draft(w,tid)
+
+    class FakeLive(a.MockProvider):
+        mode='live';model=a.MODEL
+        called=0
+
+        def generate(self,*args):
+            self.called+=1
+            return super().generate(*args)
+
+    provider=FakeLive(response())
+    ap=approval(w)  # 승인 만료가 아니라 모델/가격 재검토 차단을 검증한다.
+    if blocked:
+        with pytest.raises(PermissionError, match='모델 자동 라우팅 예정일 이후: 모델/가격 재검토 필요'):
+            a.run_one(w,tid,'review',provider,ap,True)
+        assert provider.called==0
+        assert not (w.drafts/'_ai/budget.json').exists()
+    else:
+        assert a.run_one(w,tid,'review',provider,ap,True)['status']=='pass'
+        assert provider.called==1
+
+
+@pytest.mark.parametrize('offset_us', [-1,0])
+def test_approval_expiry_still_blocks_with_fixed_clock(setup, approval_clock, offset_us):
+    w=t.Workspace(*setup)
+    ap=approval(w)
+    ap['expires_at']=(approval_clock.current+timedelta(microseconds=offset_us)).isoformat()
+    with pytest.raises(PermissionError, match='승인 만료'):
+        a.check_approval(w,ap,'review',['GS-02_001__sec_1_01'],True)

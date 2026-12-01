@@ -1,0 +1,11 @@
+{
+  "scope": "GS-01 glyph recovery; NOT official evaluation; NOT actual N6 job success",
+  "server_sha": "a356811e9a34cf2b8171055f213089fab3866937",
+  "client_sha": "6728468a45ec798a7a51d73f935521e332b92792",
+  "official_DB_access": false,
+  "paid_calls": 0,
+  "expected_sections": 24,
+  "preserved_N6_sections": 23,
+  "source_snapshot_sha256": "af84d215a46ed29b853380d860cf49b19c1b10314e59547c326760e46a7fc3d9",
+  "FE_port": 33124
+}

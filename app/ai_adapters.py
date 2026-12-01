@@ -81,13 +81,15 @@ class PipelineAnalyzer:
     def analyze(self, sources: list[Any], out_dir: Path, *, progress: Any | None = None) -> Any:
         return self.analyze_with_fallbacks(sources, out_dir, progress=progress)[0]
 
-    def analyze_with_fallbacks(self, sources: list[Any], out_dir: Path, *,
-                               progress: Any | None = None) -> tuple[Any, list[dict[str, Any]]]:
-        """① 분해 실패 시 원본 전체 한 섹션 대체(D9-1)의 기록(원본·사유)을 함께 돌려준다. AnalyzeResult v1 은 바꾸지 않는다(BE 확인 1)."""
+    def analyze_with_fallbacks(self, sources: list[Any], out_dir: Path, *, progress: Any | None = None,
+                               merge_fallbacks: list[dict[str, Any]] | None = None) -> tuple[Any, list[dict[str, Any]]]:
+        """① 분해 실패 시 원본 전체 한 섹션 대체(D9-1)의 기록(원본·사유)을 함께 돌려준다. AnalyzeResult v1 은 바꾸지 않는다(BE 확인 1).
+        merge_fallbacks 에 list 를 주면 ③ 최종 504 → heuristic_v2 대체 기록(섹션별)을 덧붙인다(반환 형식은 그대로)."""
         from pipeline.analyze import analyze
 
         fallbacks: list[dict[str, Any]] = []
-        return analyze(sources, self.cfg, out_dir, use_llm=self.use_llm, fallbacks=fallbacks, progress=progress), fallbacks
+        return analyze(sources, self.cfg, out_dir, use_llm=self.use_llm, fallbacks=fallbacks, progress=progress,
+                       merge_fallbacks=merge_fallbacks), fallbacks
 
 
 # ---------------------------------------------------------------------------------------------------------

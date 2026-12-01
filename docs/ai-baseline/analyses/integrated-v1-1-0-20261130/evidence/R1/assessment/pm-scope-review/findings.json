@@ -1,0 +1,89 @@
+{
+  "at": "2026-11-30T04:34:08.648690+00:00",
+  "status": "Codex 추가 분석·PM 검수 전",
+  "preserved_original_hashes": {
+    "manifest.json": "a298d5f7a7d378542706ed18bc6e92855ce2ecd22ddaa8bde8ea395ba025b4a7",
+    "execution.jsonl": "2523af4818eedf025641c6fff5f3fa24cc6389acdd684b2ac4f474df0630db28",
+    "evaluations.jsonl": "850c7f423ef931eea8bb221c3b46195b651612a90f07ed0418841af7d688fdec",
+    "defects.jsonl": "3823f820a2d1a01dd474fbe843513a23f3b87b3c418b661ed4b1552ddf95ea14",
+    "reference_units.jsonl": "2dac6e16f29d969af1d48d759590cbedc23f5b95075604144636418b6f40c593",
+    "usage.jsonl": "7cfe01ea81943c3152fbe16ab1395e160f369c7b3871b1213880c0e36bc2553d",
+    "assessment/manual.jsonl": "e2b78be7c2c1ae5be378ffa5af9a83985c20622e8d957bf27ec80b5e30db3117",
+    "assessment/RESULTS.txt": "ef92bb4c115eb204553b1b0043a10dc6473493bfbaaedd2d9ecb1ed5c15857a6",
+    "assessment/aggregates.json": "2b7de6f8fddc79f5aa62c0ce71d23c3d7e83d7fed570e1b0d6d3f36fa3ff410d"
+  },
+  "model_calls": 0,
+  "new_images": 0,
+  "product_changes": false,
+  "errors": [
+    {
+      "id": 317,
+      "stage": "final_render",
+      "unit_id": 8,
+      "status": "failed",
+      "error_code": "RENDER_UNEXPECTED",
+      "error_message": "RenderUnavailable: 내부 렌더 실패: measurer-failed blockId 115 baseline-probe-changed-layout: line 2 glyph@97 {\"left\":746.78125,\"top\":393.875,\"right\":767.015625,\"bottom\":4",
+      "attempt_no": 1,
+      "started_at": "2026-11-30 11:35:10.714100+09:00",
+      "finished_at": "2026-11-30 11:35:14.641523+09:00"
+    },
+    {
+      "id": 294,
+      "stage": "preview",
+      "unit_id": 13,
+      "status": "failed",
+      "error_code": "PREVIEW_UNEXPECTED",
+      "error_message": "RenderUnavailable: 내부 렌더 실패: measurer-failed blockId 115 baseline-probe-changed-layout: line 2 glyph@97 {\"left\":746.78125,\"top\":393.875,\"right\":767.015625,\"bottom\":4",
+      "attempt_no": 1,
+      "started_at": "2026-11-30 11:29:04.040077+09:00",
+      "finished_at": "2026-11-30 11:29:04.086729+09:00"
+    }
+  ],
+  "render_conclusion": {
+    "confirmed": "FE baseline probe 삽입 전후 첫/마지막 글자의 top/bottom 엄격 비교 실패 → measurer-failed → RenderUnavailable → RENDER_UNEXPECTED. BE 글자 크기 오차 검사와 다른 실행 경로.",
+    "not_confirmed": "변경 후 좌표 및 변화량은 BE의 detail 120자 절단으로 보존 오류에 없음. 실제 재배치/서브픽셀 오차/브라우저 영향의 기여도를 구별할 수 없음.",
+    "environment": "고정 FE 8bc022662b03d81514b0b5284ed0a543e1813fcc, Chromium159.0.8154.6. 관련 FE 파일 HEAD 무변경, 관련 BE 두 파일 릴리즈SHA와 바이트 일치. 잘못된 경로/인증/버전 불일치 증거 없음. 운영 서버/타 브라우저 재현은 미확인.",
+    "third_run": "동일 입력·동일 FE/브라우저에서는 preview와 final 모두 실패한 근거가 있어 재발 위험 높음. 3차 대상 코드가 미제시되어 해결 여부는 미판정. FE probe 안정성과 별도 BE 글자 크기 비교 문제 각각 수정 또는 해소 검증 필요."
+  },
+  "scope": {
+    "GS-02": {
+      "classification": "공식 명세 기반 최초 평가 유지·PM 미검수",
+      "preview_sha_matches": 42,
+      "H02_complete_sources": 11,
+      "H02_grades": {
+        "A": 1,
+        "B": 3,
+        "C": 7
+      },
+      "H02_no_output": 1,
+      "H04_machine": {
+        "passed": 70,
+        "measured": 81,
+        "no_output": 2
+      },
+      "evidence": "N5 review 도달 뒤 02:32:37Z 캡처, 사용자 무수정 확인 02:35:03Z 이전. 보존 preview42개와 DB render key SHA 전부 일치. H04는 사실 단위이므로006의 보이는 사실1개는 평가하고 누락 사실은 제외 상태로 분리."
+    },
+    "GS-03": {
+      "classification": "참고 평가로 분리·공식 편입 판정 보류",
+      "preview_sha_matches": 36,
+      "complete_included_section_sets": 17,
+      "preserved_reference_H02": {
+        "A": 2,
+        "B": 6,
+        "C": 9
+      },
+      "preserved_reference_H04": {
+        "passed": 47,
+        "measured": 67
+      },
+      "reason": "machine_snapshot 정의는 N5 사용자 확인 완료를 요구하지 않지만 N4 blocked에서 사후 등록한 부분 결과의 공식 채택은 명시되지 않음. 실행 명세191행 및 기존 수집기 N5/review gate와 달리 N5 미도달, N4 부모359 running 기록 잔존. 하위 작업의 종료와 원본 매핑은 확인됐으나 이를 회차 체크포인트 충족으로 자동 확장하지 않음.",
+      "no_fabrication": "016 미리보기 부재 유지. 나머지17장은 포함 섹션 전체를 확인한 참고 평가이지36장 완성 출력이 아님."
+    }
+  },
+  "presentation_rule": "기존 합산 H02 3/9/16 및 H04 117/148은 참고 평가가 섞인 최초 잠정 집계로 보존. PM 요청의 공식 채점 요약에서는 GS03 참고 점수를 합산하지 않음. GS03 공식 평가 상태는 채택 여부 미확정이며 기존 점수/평가행을 덮어쓰거나 미생성으로 일괄 치환하지 않음. H01/H03/최종 H04는 그대로.",
+  "pm_questions": [
+    "GS03 사후 보존본을 기존 명세 해석상 machine_snapshot으로 인정할지; 인정 전 참고 평가 유지",
+    "GS02_006 부분 사실 평가 및 GS02_008 제외 영역 사실 no_output 처리 확인",
+    "FE 렌더 결함과 평가 환경 상호작용의 원인 미확정 범위 및 3차 해결 검증 책임 확인"
+  ]
+}

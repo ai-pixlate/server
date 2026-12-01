@@ -1,0 +1,21 @@
+{
+  "approved": true,
+  "approved_by": "예람",
+  "source": "current_chat_user_message",
+  "user_message": "GS-03만 동일 SHA·설정으로 1회 재실행을 승인합니다. 기존 실패 기록과 누적 비용을 유지하고, 총 $50·1,367회 상한을 넘기지 마세요. 전용 실행 연결을 준비한 뒤 진행하고, N3·N5에서는 제 확인을 기다려 주세요.",
+  "at": "2026-12-01T00:13:57.138454+00:00",
+  "case": "GS-03",
+  "job_id": 3,
+  "start_stage": "N2",
+  "max_reruns": 1,
+  "max_calls": 1367,
+  "max_amount": 50,
+  "reserve_per_call": 1.04,
+  "inherited_calls": 325,
+  "inherited_occupancy_usd": 33.9634925,
+  "inherited_usage_sha256": "356ca7cde0a752699098a37caf8c388735de005c98c6a66898f2943713677db7",
+  "original_session": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\evaluation\\session",
+  "server_sha": "a356811e9a34cf2b8171055f213089fab3866937",
+  "client_sha": "6728468a45ec798a7a51d73f935521e332b92792",
+  "N3_N5": "direct user confirmation required"
+}

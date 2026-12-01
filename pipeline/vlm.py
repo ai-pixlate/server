@@ -2,7 +2,7 @@
 
 ③ 호출자(`GeminiMergeAssistant` · `ReplayMergeAssistant`)는 파일 끝에 있다. 실패는 ①과 같은 `VlmError`로 전파한다
 (open-questions #37). ③ 호출자는 시간 제한(`merge.llm_timeout_s`)을 SDK `HttpOptions.timeout`으로 넘기고, SDK 시도 횟수는
-명시적으로 1회로 고정한다. ③ · ⑧ 번역은 일시적 오류만 호출부에서 최대 1회 재요청한다.
+명시적으로 1회로 고정한다. ③ · ⑧ 번역 · ⑧ 번역문 LLM 규제 판정은 일시적 오류만 호출부에서 최대 1회 재요청한다.
 
 아래는 ① 설명이다.
 
@@ -130,6 +130,18 @@ def _retryable_gemini_error(error: Exception) -> bool:
     return isinstance(error, (httpx.ConnectTimeout, httpx.ReadTimeout, httpx.ConnectError, httpx.ReadError))
 
 
+GEMINI_MAX_ATTEMPTS = 2  # _generate_with_retry의 같은 논리 요청 최대 전송 횟수(최초 포함, #170). 값을 바꾸지 않는다
+
+
+def _mark_attempts(error: Exception, attempts: int, request_id: str) -> None:
+    """최종 실패 예외에 전송 횟수 · 논리 요청 ID를 붙인다. 재시도 정책은 바꾸지 않고 호출자가 기록에 쓴다(③ 504 대체)."""
+    try:
+        error.gemini_attempts = attempts
+        error.gemini_request_id = request_id
+    except AttributeError:  # 속성을 받지 않는 예외 — 기록만 비고 원래 오류는 그대로 올린다
+        pass
+
+
 def _generate_with_retry(client, *, stage: str, **kwargs):
     """SDK는 1회 고정, 여기서만 최초 포함 최대 2회. 응답 파싱은 재시도 범위 밖이다."""
     state = _call_scope.get()
@@ -137,17 +149,18 @@ def _generate_with_retry(client, *, stage: str, **kwargs):
         state["started"] = True
     request_id = uuid4().hex[:12]
     task_id = state["attempt_id"] if state is not None else None
-    for attempt in (1, 2):
+    for attempt in range(1, GEMINI_MAX_ATTEMPTS + 1):
         log.info("Gemini 호출 stage=%s task=%s request=%s attempt=%s/2", stage, task_id, request_id, attempt)
         try:
             response = client.models.generate_content(**kwargs)
         except Exception as error:
             retryable = _retryable_gemini_error(error)
-            retry = attempt == 1 and retryable
+            retry = attempt < GEMINI_MAX_ATTEMPTS and retryable
             log.warning("Gemini 실패 stage=%s task=%s request=%s attempt=%s/2 cause=%s code=%s retryable=%s retry=%s final=%s",
                         stage, task_id, request_id, attempt, type(error).__name__, getattr(error, "code", None),
                         retryable, retry, not retry)
             if not retry:
+                _mark_attempts(error, attempt, request_id)
                 raise
             time.sleep(1.0)
         else:
@@ -660,8 +673,10 @@ def _finish_reason(resp: Any) -> str | None:
 
 
 class GeminiTranslationReviewAssistant(GeminiJudgeAssistant):
-    """google-genai로 번역문 규제 판정 JSON을 받는 기본 호출자. 호출 규약 (prompt, payload, image=None) → LlmReply(finish_reason 포함)."""
+    """google-genai로 번역문 규제 판정 JSON을 받는 기본 호출자. 호출 규약 (prompt, payload, image=None) → LlmReply(finish_reason 포함).
+    요청 정책은 ③ · ⑧ 번역과 같다 — SDK 1회 고정, 일시적 오류만 호출부에서 최대 1회 재요청(pipeline.md 7.2.1절)."""
 
+    retry_transient = True
     response_schema = TRANSLATION_REVIEW_RESPONSE_SCHEMA
     stage_name = "⑧ 번역문 LLM 규제 판정"
 
@@ -692,7 +707,11 @@ class GeminiTranslationReviewAssistant(GeminiJudgeAssistant):
         try:
             client = self._client_or_raise()
             config = self.generate_config()
-            resp = client.models.generate_content(model=self.config["model"], contents=[prompt, payload], config=config)
+            kwargs = {"model": self.config["model"], "contents": [prompt, payload], "config": config}
+            if self.retry_transient:
+                resp = _generate_with_retry(client, stage="translation_review", **kwargs)
+            else:
+                resp = client.models.generate_content(**kwargs)
             text = resp.text or ""
             um = getattr(resp, "usage_metadata", None)
             usage = um.model_dump(mode="json", exclude_none=True) if um is not None and hasattr(um, "model_dump") else None

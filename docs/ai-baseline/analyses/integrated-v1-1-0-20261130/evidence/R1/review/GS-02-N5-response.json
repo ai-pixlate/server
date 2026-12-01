@@ -1,0 +1,37 @@
+{
+  "request_id": "b2e83c6b3b734fe29337f3e60ffbc823",
+  "actor": "예람",
+  "action": "continue",
+  "acknowledgedWarnings": [
+    {
+      "blockId": 90,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 91,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 92,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 98,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 100,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 244,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 342,
+      "code": "translation_failed"
+    }
+  ],
+  "user_message": "GS-02 N5 무수정 확인, 경고 7개 모두 확인, 진행",
+  "at": "2026-11-30T02:35:03.908732+00:00"
+}

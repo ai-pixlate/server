@@ -1,0 +1,296 @@
+{
+  "official_N6_job_success": false,
+  "official_DB_access": false,
+  "paid_model_calls": 0,
+  "renderer": "html-typeset/1+chromium-159.0.8154.6",
+  "bundle": "fe-6728468a45ec798a7a51d73f935521e332b92792",
+  "readiness": null,
+  "attempts": [
+    {
+      "variant": "original",
+      "ok": false,
+      "error_type": "RenderUnavailable",
+      "error": "내부 렌더 실패: measurer-failed blockId 174 glyph-fallback: \"Pretendard\" 400 에 없는 글자 1개: ∗"
+    },
+    {
+      "variant": "ascii-asterisk",
+      "ok": true,
+      "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\output\\section14-ascii-asterisk.png",
+      "sha256": "0c713fb226cf04a176d7bd531f2feb9177bc186cf7ebf303ced1ebd5eaefc0e2",
+      "width": 1000,
+      "height": 1147,
+      "blocks": {
+        "162": {
+          "overflow": true,
+          "applied": {
+            "font_color": "#B0BA4A",
+            "est_font_px": 63.9,
+            "align": "center"
+          },
+          "source": {
+            "font_color": "measured",
+            "est_font_px": "measured",
+            "align": "measured"
+          },
+          "lines": 3,
+          "ink_visible": true
+        },
+        "163": {
+          "overflow": true,
+          "applied": {
+            "font_color": "#898989",
+            "est_font_px": 20.7,
+            "align": "center"
+          },
+          "source": {
+            "font_color": "measured",
+            "est_font_px": "measured",
+            "align": "measured"
+          },
+          "lines": 3,
+          "ink_visible": true
+        },
+        "164": {
+          "overflow": true,
+          "applied": {
+            "font_color": "#929292",
+            "est_font_px": 24.3,
+            "align": "center"
+          },
+          "source": {
+            "font_color": "measured",
+            "est_font_px": "measured",
+            "align": "role_default"
+          },
+          "lines": 6,
+          "ink_visible": true
+        },
+        "165": {
+          "overflow": true,
+          "applied": {
+            "font_color": "#292929",
+            "est_font_px": 22.5,
+            "align": "center"
+          },
+          "source": {
+            "font_color": "measured",
+            "est_font_px": "measured",
+            "align": "role_default"
+          },
+          "lines": 3,
+          "ink_visible": true
+        },
+        "166": {
+          "overflow": true,
+          "applied": {
+            "font_color": "#939393",
+            "est_font_px": 24.3,
+            "align": "center"
+          },
+          "source": {
+            "font_color": "measured",
+            "est_font_px": "measured",
+            "align": "role_default"
+          },
+          "lines": 1,
+          "ink_visible": true
+        },
+        "167": {
+          "overflow": true,
+          "applied": {
+            "font_color": "#215E43",
+            "est_font_px": 30.6,
+            "align": "right"
+          },
+          "source": {
+            "font_color": "measured",
+            "est_font_px": "measured",
+            "align": "measured"
+          },
+          "lines": 1,
+          "ink_visible": true
+        },
+        "168": {
+          "overflow": true,
+          "applied": {
+            "font_color": "#717171",
+            "est_font_px": 24.3,
+            "align": "right"
+          },
+          "source": {
+            "font_color": "measured",
+            "est_font_px": "measured",
+            "align": "measured"
+          },
+          "lines": 1,
+          "ink_visible": true
+        },
+        "169": {
+          "overflow": true,
+          "applied": {
+            "font_color": "#737373",
+            "est_font_px": 24.3,
+            "align": "center"
+          },
+          "source": {
+            "font_color": "measured",
+            "est_font_px": "measured",
+            "align": "role_default"
+          },
+          "lines": 1,
+          "ink_visible": true
+        },
+        "170": {
+          "overflow": true,
+          "applied": {
+            "font_color": "#FEFED5",
+            "est_font_px": 34.65,
+            "align": "center"
+          },
+          "source": {
+            "font_color": "measured",
+            "est_font_px": "measured",
+            "align": "role_default"
+          },
+          "lines": 3,
+          "ink_visible": true
+        },
+        "171": {
+          "overflow": true,
+          "applied": {
+            "font_color": "#6F6F6F",
+            "est_font_px": 24.3,
+            "align": "center"
+          },
+          "source": {
+            "font_color": "measured",
+            "est_font_px": "measured",
+            "align": "role_default"
+          },
+          "lines": 1,
+          "ink_visible": true
+        },
+        "172": {
+          "overflow": true,
+          "applied": {
+            "font_color": "#8C8C8C",
+            "est_font_px": 24.3,
+            "align": "center"
+          },
+          "source": {
+            "font_color": "measured",
+            "est_font_px": "measured",
+            "align": "role_default"
+          },
+          "lines": 1,
+          "ink_visible": true
+        },
+        "173": {
+          "overflow": true,
+          "applied": {
+            "font_color": "#868686",
+            "est_font_px": 27.0,
+            "align": "right"
+          },
+          "source": {
+            "font_color": "measured",
+            "est_font_px": "measured",
+            "align": "measured"
+          },
+          "lines": 1,
+          "ink_visible": true
+        },
+        "174": {
+          "overflow": true,
+          "applied": {
+            "font_color": "#949494",
+            "est_font_px": 23.4,
+            "align": "right"
+          },
+          "source": {
+            "font_color": "measured",
+            "est_font_px": "measured",
+            "align": "measured"
+          },
+          "lines": 2,
+          "ink_visible": true
+        },
+        "175": {
+          "overflow": false,
+          "applied": {
+            "font_color": "#A5A5A5",
+            "est_font_px": 20.7,
+            "align": "center"
+          },
+          "source": {
+            "font_color": "measured",
+            "est_font_px": "measured",
+            "align": "measured"
+          },
+          "lines": 5,
+          "ink_visible": true
+        }
+      },
+      "fonts_served": {
+        "dist/web/static/pretendard.css": "479ddc1caf4fa5ef806598d7b7cec1b5f2d1993236eb9c82a42046bbe9c3275d"
+      }
+    }
+  ],
+  "font_probe": [
+    {
+      "character": "∗",
+      "codepoint": "U+2217",
+      "NFKC": "∗",
+      "platform_fonts": {
+        "fonts": [
+          {
+            "familyName": "Cambria Math",
+            "postScriptName": "CambriaMath",
+            "isCustomFont": false,
+            "glyphCount": 1
+          }
+        ]
+      }
+    },
+    {
+      "character": "*",
+      "codepoint": "U+002A",
+      "NFKC": "*",
+      "platform_fonts": {
+        "fonts": [
+          {
+            "familyName": "Pretendard",
+            "postScriptName": "Pretendard-Regular",
+            "isCustomFont": false,
+            "glyphCount": 1
+          }
+        ]
+      }
+    }
+  ],
+  "final": {
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\output\\GS-01-IMG-002-EXPERIMENTAL.png",
+    "sha256": "feee7965eea2a612845061b67c30d6905694924e8b4cec0f7ed2472712f01f67",
+    "width": 1000,
+    "height": 37665,
+    "section_count": 24,
+    "reused_sections": 23,
+    "pixel_equal_sections": 24,
+    "source_001": "정상 전체 제외; 생성 안 함",
+    "assembly": "DB 밖 오프라인 세로 합성; N6 동일 정렬/배치 방식 참고. 실제 N6 실행/채택/저장 성공이 아님."
+  },
+  "interpretation": {
+    "cause": "OCR가 원본 축 라벨 a* value의 별표를 U+2217로 인식. source_lines/source_ko/trans_1/고정 렌더 입력에 유지됨. Pretendard400에 이 글리프가 없어 대체 폰트로 가며 FE glyph-fallback 검사에서 거절.",
+    "minimal_experiment_change": "실험용 블록174 text 한 필드에서 U+2217→U+002A. NFKC는 원래 문자를 바꾸지 않으므로 범용 정규화가 아닌 원본 라벨에 근거한 문맥 한정 대체. 폰트/크기/위치/번역 나머지 불변.",
+    "visual_limitations": [
+      "블록162~174 13개 모두 overflow=true",
+      "그래프 사용 전/직후 레이블 중첩",
+      "6.78% cooling effect 저대비 및 축 레이블 영역 침범",
+      "a* value가 두 줄로 배치됨",
+      "상단 원본 별표 잔상 및 중복 표현 등 기존 인페인팅/번역·조판 문제 미수정",
+      "정상23개에도 기존 겹침·잘림 유지; 픽셀 그대로 재사용"
+    ],
+    "formal_fix_candidate": "OCR/렌더 입력 단계의 문맥 한정 문자 호환 처리와 변경 이력·입력 지문 재산정 검토. 전역 ∗→* 치환이나 임의 폰트 fallback 허용은 제안하지 않음. 실제 N6의 실패 섹션 재처리/23개 재사용/채택/저장 경로는 별도 정식 구현·DB 회귀 필요.",
+    "no_official_claim": "단일 섹션 실제 FE/BE 렌더 성공 + 오프라인 최종 합성 성공. 공식 N6 작업/DB 채택/다운로드 API 성공 아님."
+  }
+}

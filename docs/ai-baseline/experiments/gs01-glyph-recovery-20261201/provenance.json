@@ -1,0 +1,139 @@
+{
+  "source_experiment": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201",
+  "copies": [
+    {
+      "path": "result.json",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\result.json",
+      "sha256": "a2b513e6a33036debaf1768ef8f3c23a0d7d24646a02ec4ab90fd909e247030f",
+      "bytes": 9462
+    },
+    {
+      "path": "validation.json",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\validation.json",
+      "sha256": "865471b75bb9d7b26ea491439a03cc318313f81f6a15b3f1a9868bdafb09f4eb",
+      "bytes": 744
+    },
+    {
+      "path": "experiment.json",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\experiment.json",
+      "sha256": "d7123e2930e24b2dd152503491b4c3893ccb128c84cd1532b50057340baa9b95",
+      "bytes": 443
+    },
+    {
+      "path": "output/section-layout.json",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\output\\section-layout.json",
+      "sha256": "a8dea22154b3bd4a6cf3ce8b7d45228dd16fabddc8ad8b4bc6b5bea305942934",
+      "bytes": 8968
+    },
+    {
+      "path": "output/GS-01-IMG-002-EXPERIMENTAL.png",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\output\\GS-01-IMG-002-EXPERIMENTAL.png",
+      "sha256": "feee7965eea2a612845061b67c30d6905694924e8b4cec0f7ed2472712f01f67",
+      "bytes": 18700118
+    },
+    {
+      "path": "output/GS-01-IMG-002-EXPERIMENTAL-preview.jpg",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\output\\GS-01-IMG-002-EXPERIMENTAL-preview.jpg",
+      "sha256": "504b5858c9d8b51ec158ef1643877b596bd8315b86a8917f2a0af9a4a25260c6",
+      "bytes": 1132132
+    },
+    {
+      "path": "output/section14-ascii-asterisk.png",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\output\\section14-ascii-asterisk.png",
+      "sha256": "0c713fb226cf04a176d7bd531f2feb9177bc186cf7ebf303ced1ebd5eaefc0e2",
+      "bytes": 165073
+    },
+    {
+      "path": "output/section14-with-seams.png",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\output\\section14-with-seams.png",
+      "sha256": "98b79546c0122da783f614cd8272458aed9c09e49fbe6040c85079ffacc5e37c",
+      "bytes": 285630
+    },
+    {
+      "path": "output/section-order-contact.jpg",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\output\\section-order-contact.jpg",
+      "sha256": "d7ca741b2fe7735a682fcadff992de7b107f0b3643f561f3d2cedd8032e03f2e",
+      "bytes": 452149
+    },
+    {
+      "path": "inputs/official-final-manifest.json",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\inputs\\official-final-manifest.json",
+      "sha256": "76205d9df183c6acecf17ea846cf5e52d6f3e0536cca70e252bebd52cc5eb852",
+      "bytes": 87176
+    },
+    {
+      "path": "inputs/section14-manifest.json",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\inputs\\section14-manifest.json",
+      "sha256": "4e42101f43f8ac7cb13b24261844a6f1fe37e6a391fb783da22a4ea5bf13f553",
+      "bytes": 5517
+    },
+    {
+      "path": "inputs/section14-blocks.json",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\inputs\\section14-blocks.json",
+      "sha256": "56cfc9ec08ab7c8b289b130065dabc1ab5dce6697dea14d46744f0a96157e0cb",
+      "bytes": 32237
+    },
+    {
+      "path": "inputs/original-render-blocks.json",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\inputs\\original-render-blocks.json",
+      "sha256": "1750bf6c08f8b605118c301f71a9e61025d0086b265254bc432b4f5b44d1ea48",
+      "bytes": 6438
+    },
+    {
+      "path": "inputs/experimental-render-blocks.json",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\inputs\\experimental-render-blocks.json",
+      "sha256": "e8e82b390f8f923280c336b3b408f5394371d464d325d851935c25a53a94fa53",
+      "bytes": 6436
+    },
+    {
+      "path": "inputs/section14-original.png",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\inputs\\section14-original.png",
+      "sha256": "122458dcffea18814db40a10e5541b01230ff0aa6e51fb5e45479c17643e41ad",
+      "bytes": 258625
+    },
+    {
+      "path": "inputs/section14-background.png",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\inputs\\section14-background.png",
+      "sha256": "707b9cfd136c7e50ce604145b6df89db797cab6d6d07d34df9751bb5f3b2e700",
+      "bytes": 56302
+    },
+    {
+      "path": "evidence/official-failures.json",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\evidence\\official-failures.json",
+      "sha256": "9e2832a598c815bfebd744cb3fb750598fc21133dcffafdea5e398d8750ae149",
+      "bytes": 110503
+    },
+    {
+      "path": "evidence/asterisk-stage-trace.json",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\evidence\\asterisk-stage-trace.json",
+      "sha256": "bda25c1d8111cf1a73cfc7d923c327e258b592f07c77aab2832fdfe14a2f855b",
+      "bytes": 61437
+    },
+    {
+      "path": "evidence/font-platform-probe.json",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\evidence\\font-platform-probe.json",
+      "sha256": "89cfe7188e1607c3d4b55832e4cadd3297e8ea335f772a387f33f67302aefeb3",
+      "bytes": 626
+    },
+    {
+      "path": "evidence/pinned-font-audit.json",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\evidence\\pinned-font-audit.json",
+      "sha256": "b85709d103aac31b0481294a80836912e0bf607a4957ddfef6305479ed37f2c6",
+      "bytes": 755
+    },
+    {
+      "path": "evidence/preserved-section-index.json",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\evidence\\preserved-section-index.json",
+      "sha256": "b6fa4b854ca6ec6702787fdf28b0e99a1bcda8890980081348cba4434f885aae",
+      "bytes": 13288
+    },
+    {
+      "path": "evidence/GS01-official-DB-snapshot.json",
+      "source_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\evidence\\GS01-official-DB-snapshot.json",
+      "sha256": "af84d215a46ed29b853380d860cf49b19c1b10314e59547c326760e46a7fc3d9",
+      "bytes": 6163791
+    }
+  ],
+  "original_protected_manifest_sha256": "96a3fe4132329fed4d212cddf2261df1ba0f86f87c8991fa0d34e9c035890c3f",
+  "scope": "completed offline experiment record only; not official round3; no new inference"
+}

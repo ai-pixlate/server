@@ -60,6 +60,12 @@ check('기본 스타일 미산출',o['fallbacks']['default_style']['percent'] is
 pending=read('TQ03-pending.json')
 check('TQ03 대기686 점수 null',pending['status']=='Colab 평가 진행 중 · 결과 대기' and pending['target_count']==sum(pending['by_product'].values())==686 and pending['score'] is None and pending['mean'] is None)
 md=(ROOT/'README.md').read_text(encoding='utf-8')
+representative=f"{t['overall']['measured_subset_cer_percent']:.4f}%(98개 실측, 508/14,818자)"
+tq_row=next(line for line in md.splitlines() if line.startswith('| TQ01 OCR CER |'))
+comparison_row=next(line for line in md.splitlines() if line.startswith('| TQ01 |'))
+scope_note=next(line for line in md.splitlines() if line.startswith('- **TQ01 측정 범위:**'))
+for label,line in [('TQ표',tq_row),('회차비교표',comparison_row),('미확정범위',scope_note)]:
+    check('TQ01 대표값·7개 미대응·비교불가:'+label, representative in line and '7개' in line and '개선·악화 비교 불가' in line)
 for link in re.findall(r'\]\(([^)]+)\)',md):
     if link.startswith('https://'):
         continue

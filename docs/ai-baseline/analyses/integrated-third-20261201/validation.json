@@ -45,6 +45,9 @@
     "OP03 partial_translation",
     "기본 스타일 미산출",
     "TQ03 대기686 점수 null",
+    "TQ01 대표값·7개 미대응·비교불가:TQ표",
+    "TQ01 대표값·7개 미대응·비교불가:회차비교표",
+    "TQ01 대표값·7개 미대응·비교불가:미확정범위",
     "상대 링크:../integrated-v1-0-1-20261125/README.md",
     "상대 링크:../integrated-v1-1-0-20261130/README.md",
     "상대 링크:evidence/environment/step3-preflight.json",
@@ -69,7 +72,7 @@
     "상대 링크:verify.py",
     "최초시도/실험/대기 구분"
   ],
-  "check_count": 67,
+  "check_count": 70,
   "network_calls": 0,
   "model_calls": 0,
   "source_files_modified": 0,

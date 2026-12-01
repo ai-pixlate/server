@@ -1,0 +1,28 @@
+{
+  "font_sha256": "fad853f7f47c6c8b103171e7193fa095708cdcd70850a71d93aa5379e8a61d63",
+  "method": "고정 WOFF2 바이트를 독립 FontFace로 직접 로드하여 로컬 설치 폰트와 구분; 진단만 수행, 출력 이미지 폰트 변경 없음",
+  "results": [
+    {
+      "character": "∗",
+      "fonts": [
+        {
+          "familyName": "Cambria Math",
+          "postScriptName": "CambriaMath",
+          "isCustomFont": false,
+          "glyphCount": 1
+        }
+      ]
+    },
+    {
+      "character": "*",
+      "fonts": [
+        {
+          "familyName": "Pretendard",
+          "postScriptName": "Pretendard-Regular",
+          "isCustomFont": true,
+          "glyphCount": 1
+        }
+      ]
+    }
+  ]
+}

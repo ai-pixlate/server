@@ -1,0 +1,27 @@
+{
+  "protected_files_checked": 5019,
+  "changed_protected_files": [],
+  "product_tracked_changes": {
+    "product": "",
+    "client": ""
+  },
+  "input_changes": [
+    {
+      "block_id": 174,
+      "field": "text",
+      "old": "a∗ value",
+      "new": "a* value"
+    }
+  ],
+  "sections": 24,
+  "reused_section_bytes_unchanged": 23,
+  "all_composed_section_pixels_equal_to_input": 24,
+  "section_order_and_offsets_match_official_manifest": true,
+  "final_sha256": "feee7965eea2a612845061b67c30d6905694924e8b4cec0f7ed2472712f01f67",
+  "paid_calls": 0,
+  "official_DB_connected": false,
+  "official_N6_job_success": false,
+  "official_final_image_count": 0,
+  "PM_PR_materials_changed": false,
+  "commits_created": 0
+}

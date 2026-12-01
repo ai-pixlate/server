@@ -1,0 +1,242 @@
+[
+  {
+    "section_id": 2,
+    "section_order": 1,
+    "source_image_id": 2,
+    "y": 0,
+    "height": 1976,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_2.png",
+    "sha256": "43a23950fd2fde11f8459f298e8acac76b2468ed89dddd2999f2625396f3de29",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 3,
+    "section_order": 2,
+    "source_image_id": 2,
+    "y": 1976,
+    "height": 953,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_3.png",
+    "sha256": "130d9e723313a8087e86d50b7c8ff043679bcadea0b3e3d3cca8a5c1d13d23e4",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 4,
+    "section_order": 3,
+    "source_image_id": 2,
+    "y": 2929,
+    "height": 259,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_4.png",
+    "sha256": "bcba3581e269238882aa446655e89a9c082a0ed615452148f0d63572f3decd1f",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 5,
+    "section_order": 4,
+    "source_image_id": 2,
+    "y": 3188,
+    "height": 2620,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_5.png",
+    "sha256": "dc4263f4d61a4a147802ff6fbb111fffd55f8e6cf080d2a57478be9e5d23bc40",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 6,
+    "section_order": 5,
+    "source_image_id": 2,
+    "y": 5808,
+    "height": 966,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_6.png",
+    "sha256": "fded7159bbc501af3ec074ec469b479d4fa123f5af46d4b7afde7f61aea3520a",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 7,
+    "section_order": 6,
+    "source_image_id": 2,
+    "y": 6774,
+    "height": 3420,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_7.png",
+    "sha256": "041e6972634db39fd539fdbe4f596fbf66b8e978a9dceefd4f78b1fb00380859",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 8,
+    "section_order": 7,
+    "source_image_id": 2,
+    "y": 10194,
+    "height": 477,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_8.png",
+    "sha256": "5a4dd53f36d3ff666d94fb2c7db9340b7aad98b69932a84626825382a88e96e0",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 9,
+    "section_order": 8,
+    "source_image_id": 2,
+    "y": 10671,
+    "height": 2291,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_9.png",
+    "sha256": "9a013898407e795e8e1f81f0b5fe71f5509b10229d8d09e7b2e82f522f23334e",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 10,
+    "section_order": 9,
+    "source_image_id": 2,
+    "y": 12962,
+    "height": 1023,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_10.png",
+    "sha256": "c50f0019de08363143a81096895aeecfa36f72407a5ab0ec89391297f1f3a6a7",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 11,
+    "section_order": 10,
+    "source_image_id": 2,
+    "y": 13985,
+    "height": 1456,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_11.png",
+    "sha256": "30f5fbd65bae360a28b82eaaae516303f6c6ff80992319913d7010fa92e22f61",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 12,
+    "section_order": 11,
+    "source_image_id": 2,
+    "y": 15441,
+    "height": 2020,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_12.png",
+    "sha256": "8c1a6dac3b3cb1aae13bcf8d2fc0f99783f7f2f056606d2301a7023a1649f44c",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 13,
+    "section_order": 12,
+    "source_image_id": 2,
+    "y": 17461,
+    "height": 1889,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_13.png",
+    "sha256": "bbd20515e4c0388fc95404af3ab35c651bd101e1e53c43c44beb6477e8d3ee08",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 14,
+    "section_order": 13,
+    "source_image_id": 2,
+    "y": 19350,
+    "height": 1147,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\output\\section14-ascii-asterisk.png",
+    "sha256": "0c713fb226cf04a176d7bd531f2feb9177bc186cf7ebf303ced1ebd5eaefc0e2",
+    "reused_official_section": false
+  },
+  {
+    "section_id": 15,
+    "section_order": 14,
+    "source_image_id": 2,
+    "y": 20497,
+    "height": 1806,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_15.png",
+    "sha256": "d8636fd4228d51e7d3c09f948268409695fd3c9ae82427e584b559c41d10fbc5",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 16,
+    "section_order": 15,
+    "source_image_id": 2,
+    "y": 22303,
+    "height": 2157,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_16.png",
+    "sha256": "a0b672909005ba8d3295198772ec4126d91744a4baf9276081abc72b2a3c6300",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 17,
+    "section_order": 16,
+    "source_image_id": 2,
+    "y": 24460,
+    "height": 848,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_17.png",
+    "sha256": "98d419829daede0f4741428658050b27f099335e8c21985f9e849276efb38e6d",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 18,
+    "section_order": 17,
+    "source_image_id": 2,
+    "y": 25308,
+    "height": 2067,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_18.png",
+    "sha256": "b6fb224e5b4c4fdf0f6d20ca3e2d246ef67af089fe7b4af823b20cc9539a070e",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 19,
+    "section_order": 18,
+    "source_image_id": 2,
+    "y": 27375,
+    "height": 1799,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_19.png",
+    "sha256": "64896bd3211258c2ed4b2e10733dcf870dffd334e58e0342b29f5739e2313e9c",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 20,
+    "section_order": 19,
+    "source_image_id": 2,
+    "y": 29174,
+    "height": 883,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_20.png",
+    "sha256": "07a7e2908995f7acb49df24ed814500902e07bb56142a34f3e7f2e4aa4a62e4d",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 21,
+    "section_order": 20,
+    "source_image_id": 2,
+    "y": 30057,
+    "height": 825,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_21.png",
+    "sha256": "a951228add1872d8df59642a6f999566a3e7797359b818be112066b7f3998698",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 22,
+    "section_order": 21,
+    "source_image_id": 2,
+    "y": 30882,
+    "height": 987,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_22.png",
+    "sha256": "a2e02daf4cca3a75a9a91bd9f8bec749e2a70824cbc7d7e5a299270fc6f34056",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 23,
+    "section_order": 22,
+    "source_image_id": 2,
+    "y": 31869,
+    "height": 1815,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_23.png",
+    "sha256": "c12048bdc568de6894db0959740244976f089ed329d0d732993343d13ef3f550",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 24,
+    "section_order": 23,
+    "source_image_id": 2,
+    "y": 33684,
+    "height": 2681,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_24.png",
+    "sha256": "7094b98f2a7ea7b7b4dfc19ee6c83951c58e0f52bac944c75af23523a2324204",
+    "reused_official_section": true
+  },
+  {
+    "section_id": 25,
+    "section_order": 24,
+    "source_image_id": 2,
+    "y": 36365,
+    "height": 1300,
+    "file": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\gs01-glyph-recovery-20261201\\preserved-sections\\sec_25.png",
+    "sha256": "76db1a1d48517f4fbf8068e68dd827b6f705908bf6ca3a34a682047abb38a3ec",
+    "reused_official_section": true
+  }
+]

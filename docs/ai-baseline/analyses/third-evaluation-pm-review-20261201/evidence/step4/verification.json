@@ -1,0 +1,17 @@
+{
+  "verified_at": "2026-12-01T01:37:16.536150+00:00",
+  "protected_existing_files_checked": 4399,
+  "protected_existing_changes": [],
+  "html_links_checked": 703,
+  "broken_links": [],
+  "final_images_decoded_and_hash_checked": 30,
+  "final_image_hash_mismatches": [],
+  "source_images": 34,
+  "review_tiles": 144,
+  "H04_fact_checkpoint_pairs": 398,
+  "PM_completed": 0,
+  "original_ledgers_changed": false,
+  "product_reruns_this_step": 0,
+  "paid_model_calls_this_step": 0,
+  "HTML_browser_smoke": "headless Playwright 로컬 화면 확인은 응답 지연으로 중단. HTML 링크/앵커 구조 검사는 완료; 브라우저 화면 렌더 검증 완료로 표시하지 않음. 품질 이미지 144개 직접 대조와는 별도."
+}

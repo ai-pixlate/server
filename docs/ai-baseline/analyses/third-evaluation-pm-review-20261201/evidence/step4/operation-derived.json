@@ -1,0 +1,107 @@
+{
+  "OP02": {
+    "logical_units": 726,
+    "status_counts": {
+      "success": 709,
+      "blocked": 17
+    },
+    "stage_counts": {
+      "analyze": {
+        "success": 3,
+        "blocked": 1
+      },
+      "final_render": {
+        "blocked": 1,
+        "success": 2
+      },
+      "inpaint": {
+        "success": 101
+      },
+      "judge": {
+        "success": 109,
+        "blocked": 3
+      },
+      "label": {
+        "success": 103
+      },
+      "logo": {
+        "success": 103
+      },
+      "preview": {
+        "success": 98,
+        "blocked": 1
+      },
+      "style": {
+        "success": 101
+      },
+      "translate": {
+        "success": 89,
+        "blocked": 11
+      }
+    },
+    "percentages": {
+      "success": 97.65840220385675,
+      "blocked": 2.3415977961432506
+    },
+    "removed_duplicate_captures": [
+      {
+        "logical_execution_id": "3:480:analyze:3",
+        "record_id": "175647f7aa864589b3287e5e0b15b12d",
+        "reason": "동일 시도 DB 스냅샷 재수집"
+      }
+    ],
+    "errors": {
+      "ANALYZE_UNEXPECTED": [
+        "GS-03"
+      ],
+      "LOCAL_JUDGE_FAILED": [
+        "GS-02",
+        "GS-03"
+      ],
+      "PREVIEW_UNEXPECTED": [
+        "GS-01"
+      ],
+      "RENDER_UNEXPECTED": [
+        "GS-01"
+      ],
+      "TRANSLATE_ALL_FAILED": [
+        "GS-03"
+      ],
+      "TRANSLATE_PARTIAL": [
+        "GS-01",
+        "GS-02",
+        "GS-03"
+      ]
+    }
+  },
+  "OP03": {
+    "automatic_retry_rate": null,
+    "reason": "논리 시도 726개 모두 retry_origin=null. SDK 재시도와 사용자 승인 재실행을 동일 논리 재시도로 임의 환산하지 않음. 보존 usage/console로 확인한 SDK 이벤트는 별도 근거.",
+    "manual_reruns": 1,
+    "fallback_rates": null,
+    "fallback_reason": "원장에 공식 4종 fallback 이벤트·분모의 완전한 대응이 없음. 코드 경로와 관찰 사례를 정성 기록."
+  },
+  "OP07": {
+    "raw_measured": 112,
+    "raw_zero": 85,
+    "normal_judged": 112,
+    "zero_findings": 85,
+    "zero_percent": 75.89285714285714,
+    "failed_sections": [],
+    "auto_excluded": 9,
+    "locale_unchecked": 3,
+    "spec_passed": 30,
+    "spec_measured": 30,
+    "correction": "원본 original_verdict의 regulatory_status=ok, local_status=failed를 구분. LOCAL_JUDGE_FAILED 3개는 규제 실패가 아니므로 규제 분모 112 유지. 허용 verdict 행 제외는 기존 collector와 동일. 현지 실패·미검사 3개 별도 표시.",
+    "evidence_record_ids": [
+      "a68cf6a37a27424d9d1e6f7d36fd6193",
+      "4f7211d040a6472f8034493f71d74865",
+      "ffe00542911649f68645549c08ec5d55"
+    ],
+    "local_judge_failed_sections": [
+      "27",
+      "28",
+      "77"
+    ]
+  }
+}

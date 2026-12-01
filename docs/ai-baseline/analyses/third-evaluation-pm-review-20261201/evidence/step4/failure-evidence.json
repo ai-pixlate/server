@@ -1,0 +1,735 @@
+[
+  {
+    "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+    "record_id": "5473208fc12c4927b8ba4c2283ac8a00",
+    "record_kind": "operation",
+    "case_id": "GS-01",
+    "source_keys": [
+      "GS-01-IMG-001",
+      "GS-01-IMG-002"
+    ],
+    "job_id": 1,
+    "stage": "N6",
+    "checkpoint": null,
+    "started_at": "2026-11-30T16:46:40.395274+00:00",
+    "ended_at": "2026-11-30T16:46:40.395274+00:00",
+    "evidence_refs": [
+      {
+        "path": "artifacts/f378ce607b124ec8b903aa99fde67d04.json",
+        "sha256": "6baa66f3508d87ac76c05e0a89ed992f7a8bf60de4bbead443f454afc307c5a8"
+      }
+    ],
+    "unavailable_reason": null,
+    "event": "stage_stopped",
+    "values": {
+      "seconds": 7.797000000020489
+    }
+  },
+  {
+    "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+    "record_id": "5b760c3122314d2f96908c797f06aa3a",
+    "record_kind": "attempt",
+    "case_id": "GS-01",
+    "source_keys": [
+      "GS-01-IMG-001",
+      "GS-01-IMG-002"
+    ],
+    "job_id": 1,
+    "stage": "final_render",
+    "checkpoint": null,
+    "started_at": "2026-12-01T01:46:32.914294+09:00",
+    "ended_at": "2026-12-01T01:46:40.375004+09:00",
+    "evidence_refs": [
+      {
+        "path": "artifacts/087239e13d7b4a75a257fb0e91a91848.json",
+        "sha256": "af84d215a46ed29b853380d860cf49b19c1b10314e59547c326760e46a7fc3d9"
+      }
+    ],
+    "unavailable_reason": "fallback 종류는 원시 산출물 근거 대조 필요",
+    "logical_execution_id": "1:173:final_render:1",
+    "target_id": "1",
+    "attempt_number": 1,
+    "execution_status": "blocked",
+    "error_codes": [
+      "RENDER_UNEXPECTED"
+    ],
+    "fallback_type": null,
+    "is_final_attempt": true,
+    "applied_to_result": false,
+    "artifact_ids": [],
+    "usage": null,
+    "cost": null,
+    "retry_origin": null
+  },
+  {
+    "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+    "record_id": "c4d5626ee976493a8fbf34926f7b1aa2",
+    "record_kind": "attempt",
+    "case_id": "GS-01",
+    "source_keys": [
+      "GS-01-IMG-002"
+    ],
+    "job_id": 1,
+    "stage": "translate",
+    "checkpoint": null,
+    "started_at": "2026-12-01T01:39:40.659975+09:00",
+    "ended_at": "2026-12-01T01:40:19.889316+09:00",
+    "evidence_refs": [
+      {
+        "path": "artifacts/087239e13d7b4a75a257fb0e91a91848.json",
+        "sha256": "af84d215a46ed29b853380d860cf49b19c1b10314e59547c326760e46a7fc3d9"
+      }
+    ],
+    "unavailable_reason": "fallback 종류는 원시 산출물 근거 대조 필요",
+    "logical_execution_id": "1:28:translate:7",
+    "target_id": "7",
+    "attempt_number": 1,
+    "execution_status": "blocked",
+    "error_codes": [
+      "TRANSLATE_PARTIAL"
+    ],
+    "fallback_type": null,
+    "is_final_attempt": true,
+    "applied_to_result": false,
+    "artifact_ids": [],
+    "usage": null,
+    "cost": null,
+    "retry_origin": null
+  },
+  {
+    "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+    "record_id": "e57a54116f3548d1b268949b23aef67f",
+    "record_kind": "attempt",
+    "case_id": "GS-01",
+    "source_keys": [
+      "GS-01-IMG-002"
+    ],
+    "job_id": 1,
+    "stage": "preview",
+    "checkpoint": null,
+    "started_at": "2026-12-01T01:44:14.178996+09:00",
+    "ended_at": "2026-12-01T01:44:14.327970+09:00",
+    "evidence_refs": [
+      {
+        "path": "artifacts/087239e13d7b4a75a257fb0e91a91848.json",
+        "sha256": "af84d215a46ed29b853380d860cf49b19c1b10314e59547c326760e46a7fc3d9"
+      }
+    ],
+    "unavailable_reason": "fallback 종류는 원시 산출물 근거 대조 필요",
+    "logical_execution_id": "1:28:preview:14",
+    "target_id": "14",
+    "attempt_number": 1,
+    "execution_status": "blocked",
+    "error_codes": [
+      "PREVIEW_UNEXPECTED"
+    ],
+    "fallback_type": null,
+    "is_final_attempt": true,
+    "applied_to_result": false,
+    "artifact_ids": [],
+    "usage": null,
+    "cost": null,
+    "retry_origin": null
+  },
+  {
+    "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+    "record_id": "a68cf6a37a27424d9d1e6f7d36fd6193",
+    "record_kind": "attempt",
+    "case_id": "GS-02",
+    "source_keys": [
+      "GS-02-IMG-001"
+    ],
+    "job_id": 2,
+    "stage": "judge",
+    "checkpoint": null,
+    "started_at": "2026-12-01T02:16:19.681835+09:00",
+    "ended_at": "2026-12-01T02:17:19.710694+09:00",
+    "evidence_refs": [
+      {
+        "path": "artifacts/6eac21fc91e94ca8843430bb7d4b8f83.json",
+        "sha256": "e74177272972086471d0093ddd98e8895e329699d7dce3b908c53800b08ea44e"
+      }
+    ],
+    "unavailable_reason": "fallback 종류는 원시 산출물 근거 대조 필요",
+    "logical_execution_id": "2:175:judge:27",
+    "target_id": "27",
+    "attempt_number": 1,
+    "execution_status": "blocked",
+    "error_codes": [
+      "LOCAL_JUDGE_FAILED"
+    ],
+    "fallback_type": null,
+    "is_final_attempt": true,
+    "applied_to_result": false,
+    "artifact_ids": [],
+    "usage": null,
+    "cost": null,
+    "retry_origin": null
+  },
+  {
+    "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+    "record_id": "4f7211d040a6472f8034493f71d74865",
+    "record_kind": "attempt",
+    "case_id": "GS-02",
+    "source_keys": [
+      "GS-02-IMG-001"
+    ],
+    "job_id": 2,
+    "stage": "judge",
+    "checkpoint": null,
+    "started_at": "2026-12-01T02:17:19.745971+09:00",
+    "ended_at": "2026-12-01T02:18:20.538023+09:00",
+    "evidence_refs": [
+      {
+        "path": "artifacts/6eac21fc91e94ca8843430bb7d4b8f83.json",
+        "sha256": "e74177272972086471d0093ddd98e8895e329699d7dce3b908c53800b08ea44e"
+      }
+    ],
+    "unavailable_reason": "fallback 종류는 원시 산출물 근거 대조 필요",
+    "logical_execution_id": "2:175:judge:28",
+    "target_id": "28",
+    "attempt_number": 1,
+    "execution_status": "blocked",
+    "error_codes": [
+      "LOCAL_JUDGE_FAILED"
+    ],
+    "fallback_type": null,
+    "is_final_attempt": true,
+    "applied_to_result": false,
+    "artifact_ids": [],
+    "usage": null,
+    "cost": null,
+    "retry_origin": null
+  },
+  {
+    "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+    "record_id": "3e762cab54754d049be367dfa906f8df",
+    "record_kind": "attempt",
+    "case_id": "GS-02",
+    "source_keys": [
+      "GS-02-IMG-005"
+    ],
+    "job_id": 2,
+    "stage": "translate",
+    "checkpoint": null,
+    "started_at": "2026-12-01T02:38:03.141716+09:00",
+    "ended_at": "2026-12-01T02:38:57.690559+09:00",
+    "evidence_refs": [
+      {
+        "path": "artifacts/6eac21fc91e94ca8843430bb7d4b8f83.json",
+        "sha256": "e74177272972086471d0093ddd98e8895e329699d7dce3b908c53800b08ea44e"
+      }
+    ],
+    "unavailable_reason": "fallback 종류는 원시 산출물 근거 대조 필요",
+    "logical_execution_id": "2:225:translate:35",
+    "target_id": "35",
+    "attempt_number": 1,
+    "execution_status": "blocked",
+    "error_codes": [
+      "TRANSLATE_PARTIAL"
+    ],
+    "fallback_type": null,
+    "is_final_attempt": true,
+    "applied_to_result": false,
+    "artifact_ids": [],
+    "usage": null,
+    "cost": null,
+    "retry_origin": null
+  },
+  {
+    "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+    "record_id": "bda88e2bf48a4d5199d7a7521a6a1e82",
+    "record_kind": "attempt",
+    "case_id": "GS-02",
+    "source_keys": [
+      "GS-02-IMG-008"
+    ],
+    "job_id": 2,
+    "stage": "translate",
+    "checkpoint": null,
+    "started_at": "2026-12-01T02:47:33.552789+09:00",
+    "ended_at": "2026-12-01T02:47:52.898428+09:00",
+    "evidence_refs": [
+      {
+        "path": "artifacts/6eac21fc91e94ca8843430bb7d4b8f83.json",
+        "sha256": "e74177272972086471d0093ddd98e8895e329699d7dce3b908c53800b08ea44e"
+      }
+    ],
+    "unavailable_reason": "fallback 종류는 원시 산출물 근거 대조 필요",
+    "logical_execution_id": "2:225:translate:45",
+    "target_id": "45",
+    "attempt_number": 1,
+    "execution_status": "blocked",
+    "error_codes": [
+      "TRANSLATE_PARTIAL"
+    ],
+    "fallback_type": null,
+    "is_final_attempt": true,
+    "applied_to_result": false,
+    "artifact_ids": [],
+    "usage": null,
+    "cost": null,
+    "retry_origin": null
+  },
+  {
+    "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+    "record_id": "1e70d2355d324a59951e7b3e12582741",
+    "record_kind": "attempt",
+    "case_id": "GS-02",
+    "source_keys": [
+      "GS-02-IMG-013"
+    ],
+    "job_id": 2,
+    "stage": "translate",
+    "checkpoint": null,
+    "started_at": "2026-12-01T02:43:11.607371+09:00",
+    "ended_at": "2026-12-01T02:43:18.304575+09:00",
+    "evidence_refs": [
+      {
+        "path": "artifacts/6eac21fc91e94ca8843430bb7d4b8f83.json",
+        "sha256": "e74177272972086471d0093ddd98e8895e329699d7dce3b908c53800b08ea44e"
+      }
+    ],
+    "unavailable_reason": "fallback 종류는 원시 산출물 근거 대조 필요",
+    "logical_execution_id": "2:225:translate:63",
+    "target_id": "63",
+    "attempt_number": 1,
+    "execution_status": "blocked",
+    "error_codes": [
+      "TRANSLATE_PARTIAL"
+    ],
+    "fallback_type": null,
+    "is_final_attempt": true,
+    "applied_to_result": false,
+    "artifact_ids": [],
+    "usage": null,
+    "cost": null,
+    "retry_origin": null
+  },
+  {
+    "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+    "record_id": "dcb9f99574954afd9413dfb610601c1d",
+    "record_kind": "operation",
+    "case_id": "GS-03",
+    "source_keys": [
+      "GS-03-IMG-001",
+      "GS-03-IMG-002",
+      "GS-03-IMG-003",
+      "GS-03-IMG-004",
+      "GS-03-IMG-005",
+      "GS-03-IMG-006",
+      "GS-03-IMG-007",
+      "GS-03-IMG-008",
+      "GS-03-IMG-009",
+      "GS-03-IMG-010",
+      "GS-03-IMG-011",
+      "GS-03-IMG-012",
+      "GS-03-IMG-013",
+      "GS-03-IMG-014",
+      "GS-03-IMG-015",
+      "GS-03-IMG-016",
+      "GS-03-IMG-017",
+      "GS-03-IMG-018"
+    ],
+    "job_id": 3,
+    "stage": "N2",
+    "checkpoint": null,
+    "started_at": "2026-11-30T18:00:46.961052+00:00",
+    "ended_at": "2026-11-30T18:00:46.961052+00:00",
+    "evidence_refs": [
+      {
+        "path": "artifacts/2035f4b850a94cc8956487897ca3888b.json",
+        "sha256": "076d21728dce96fdd3a47d171c753a5fced7c96d1bc267d9c8d7821ccea1dbd1"
+      }
+    ],
+    "unavailable_reason": null,
+    "event": "stage_stopped",
+    "values": {
+      "seconds": 265.9529999999795
+    }
+  },
+  {
+    "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+    "record_id": "467d7c00b83144c9949860e8fd29caf5",
+    "record_kind": "attempt",
+    "case_id": "GS-03",
+    "source_keys": [
+      "GS-03-IMG-001",
+      "GS-03-IMG-002",
+      "GS-03-IMG-003",
+      "GS-03-IMG-004",
+      "GS-03-IMG-005",
+      "GS-03-IMG-006",
+      "GS-03-IMG-007",
+      "GS-03-IMG-008",
+      "GS-03-IMG-009",
+      "GS-03-IMG-010",
+      "GS-03-IMG-011",
+      "GS-03-IMG-012",
+      "GS-03-IMG-013",
+      "GS-03-IMG-014",
+      "GS-03-IMG-015",
+      "GS-03-IMG-016",
+      "GS-03-IMG-017",
+      "GS-03-IMG-018"
+    ],
+    "job_id": 3,
+    "stage": "analyze",
+    "checkpoint": null,
+    "started_at": "2026-12-01T02:56:21.010462+09:00",
+    "ended_at": "2026-12-01T03:00:46.913255+09:00",
+    "evidence_refs": [
+      {
+        "path": "artifacts/4cb6bb82f69f4807aca7a183fa5bd98d.json",
+        "sha256": "c3fec48e07e57240deaa79918012f9badcd8ce3887510d523412c1c3c3191c38"
+      }
+    ],
+    "unavailable_reason": "fallback 종류는 원시 산출물 근거 대조 필요",
+    "logical_execution_id": "3:480:analyze:3",
+    "target_id": "3",
+    "attempt_number": 1,
+    "execution_status": "blocked",
+    "error_codes": [
+      "ANALYZE_UNEXPECTED"
+    ],
+    "fallback_type": null,
+    "is_final_attempt": true,
+    "applied_to_result": false,
+    "artifact_ids": [],
+    "usage": null,
+    "cost": null,
+    "retry_origin": null
+  },
+  {
+    "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+    "record_id": "175647f7aa864589b3287e5e0b15b12d",
+    "record_kind": "attempt",
+    "case_id": "GS-03",
+    "source_keys": [
+      "GS-03-IMG-001",
+      "GS-03-IMG-002",
+      "GS-03-IMG-003",
+      "GS-03-IMG-004",
+      "GS-03-IMG-005",
+      "GS-03-IMG-006",
+      "GS-03-IMG-007",
+      "GS-03-IMG-008",
+      "GS-03-IMG-009",
+      "GS-03-IMG-010",
+      "GS-03-IMG-011",
+      "GS-03-IMG-012",
+      "GS-03-IMG-013",
+      "GS-03-IMG-014",
+      "GS-03-IMG-015",
+      "GS-03-IMG-016",
+      "GS-03-IMG-017",
+      "GS-03-IMG-018"
+    ],
+    "job_id": 3,
+    "stage": "analyze",
+    "checkpoint": null,
+    "started_at": "2026-12-01T02:56:21.010462+09:00",
+    "ended_at": "2026-12-01T03:00:46.913255+09:00",
+    "evidence_refs": [
+      {
+        "path": "artifacts/2bdf90ef8aac40e683309d9d7a056924.json",
+        "sha256": "3f7adff01b60225d1ee58ff9eb251fdef1a4a8a41327e0e7b645957968fc3da6"
+      }
+    ],
+    "unavailable_reason": "fallback 종류는 원시 산출물 근거 대조 필요",
+    "logical_execution_id": "3:480:analyze:3",
+    "target_id": "3",
+    "attempt_number": 1,
+    "execution_status": "blocked",
+    "error_codes": [
+      "ANALYZE_UNEXPECTED"
+    ],
+    "fallback_type": null,
+    "is_final_attempt": true,
+    "applied_to_result": false,
+    "artifact_ids": [],
+    "usage": null,
+    "cost": null,
+    "retry_origin": null
+  },
+  {
+    "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+    "record_id": "ffe00542911649f68645549c08ec5d55",
+    "record_kind": "attempt",
+    "case_id": "GS-03",
+    "source_keys": [
+      "GS-03-IMG-002"
+    ],
+    "job_id": 3,
+    "stage": "judge",
+    "checkpoint": null,
+    "started_at": "2026-12-01T09:37:15.534392+09:00",
+    "ended_at": "2026-12-01T09:38:15.238703+09:00",
+    "evidence_refs": [
+      {
+        "path": "artifacts/2bdf90ef8aac40e683309d9d7a056924.json",
+        "sha256": "3f7adff01b60225d1ee58ff9eb251fdef1a4a8a41327e0e7b645957968fc3da6"
+      }
+    ],
+    "unavailable_reason": "fallback 종류는 원시 산출물 근거 대조 필요",
+    "logical_execution_id": "3:482:judge:77",
+    "target_id": "77",
+    "attempt_number": 1,
+    "execution_status": "blocked",
+    "error_codes": [
+      "LOCAL_JUDGE_FAILED"
+    ],
+    "fallback_type": null,
+    "is_final_attempt": true,
+    "applied_to_result": false,
+    "artifact_ids": [],
+    "usage": null,
+    "cost": null,
+    "retry_origin": null
+  },
+  {
+    "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+    "record_id": "948b07c1801b4786bb2012b731da59f1",
+    "record_kind": "attempt",
+    "case_id": "GS-03",
+    "source_keys": [
+      "GS-03-IMG-009"
+    ],
+    "job_id": 3,
+    "stage": "translate",
+    "checkpoint": null,
+    "started_at": "2026-12-01T09:56:30.766363+09:00",
+    "ended_at": "2026-12-01T09:56:41.830777+09:00",
+    "evidence_refs": [
+      {
+        "path": "artifacts/2bdf90ef8aac40e683309d9d7a056924.json",
+        "sha256": "3f7adff01b60225d1ee58ff9eb251fdef1a4a8a41327e0e7b645957968fc3da6"
+      }
+    ],
+    "unavailable_reason": "fallback 종류는 원시 산출물 근거 대조 필요",
+    "logical_execution_id": "3:523:translate:88",
+    "target_id": "88",
+    "attempt_number": 1,
+    "execution_status": "blocked",
+    "error_codes": [
+      "TRANSLATE_PARTIAL"
+    ],
+    "fallback_type": null,
+    "is_final_attempt": true,
+    "applied_to_result": false,
+    "artifact_ids": [],
+    "usage": null,
+    "cost": null,
+    "retry_origin": null
+  },
+  {
+    "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+    "record_id": "4f83077b0d644a3eafc5852669d8faa6",
+    "record_kind": "attempt",
+    "case_id": "GS-03",
+    "source_keys": [
+      "GS-03-IMG-014"
+    ],
+    "job_id": 3,
+    "stage": "translate",
+    "checkpoint": null,
+    "started_at": "2026-12-01T09:57:27.192560+09:00",
+    "ended_at": "2026-12-01T09:57:39.358434+09:00",
+    "evidence_refs": [
+      {
+        "path": "artifacts/2bdf90ef8aac40e683309d9d7a056924.json",
+        "sha256": "3f7adff01b60225d1ee58ff9eb251fdef1a4a8a41327e0e7b645957968fc3da6"
+      }
+    ],
+    "unavailable_reason": "fallback 종류는 원시 산출물 근거 대조 필요",
+    "logical_execution_id": "3:523:translate:95",
+    "target_id": "95",
+    "attempt_number": 1,
+    "execution_status": "blocked",
+    "error_codes": [
+      "TRANSLATE_PARTIAL"
+    ],
+    "fallback_type": null,
+    "is_final_attempt": true,
+    "applied_to_result": false,
+    "artifact_ids": [],
+    "usage": null,
+    "cost": null,
+    "retry_origin": null
+  },
+  {
+    "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+    "record_id": "68616219209d40bf9a650068191031d7",
+    "record_kind": "attempt",
+    "case_id": "GS-03",
+    "source_keys": [
+      "GS-03-IMG-016"
+    ],
+    "job_id": 3,
+    "stage": "translate",
+    "checkpoint": null,
+    "started_at": "2026-12-01T09:58:06.796637+09:00",
+    "ended_at": "2026-12-01T09:58:17.227096+09:00",
+    "evidence_refs": [
+      {
+        "path": "artifacts/2bdf90ef8aac40e683309d9d7a056924.json",
+        "sha256": "3f7adff01b60225d1ee58ff9eb251fdef1a4a8a41327e0e7b645957968fc3da6"
+      }
+    ],
+    "unavailable_reason": "fallback 종류는 원시 산출물 근거 대조 필요",
+    "logical_execution_id": "3:523:translate:100",
+    "target_id": "100",
+    "attempt_number": 1,
+    "execution_status": "blocked",
+    "error_codes": [
+      "TRANSLATE_ALL_FAILED"
+    ],
+    "fallback_type": null,
+    "is_final_attempt": true,
+    "applied_to_result": false,
+    "artifact_ids": [],
+    "usage": null,
+    "cost": null,
+    "retry_origin": null
+  },
+  {
+    "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+    "record_id": "c4a3bd09cb61423fbb32196a4f7660b8",
+    "record_kind": "attempt",
+    "case_id": "GS-03",
+    "source_keys": [
+      "GS-03-IMG-017"
+    ],
+    "job_id": 3,
+    "stage": "translate",
+    "checkpoint": null,
+    "started_at": "2026-12-01T09:58:18.335972+09:00",
+    "ended_at": "2026-12-01T09:58:28.414370+09:00",
+    "evidence_refs": [
+      {
+        "path": "artifacts/2bdf90ef8aac40e683309d9d7a056924.json",
+        "sha256": "3f7adff01b60225d1ee58ff9eb251fdef1a4a8a41327e0e7b645957968fc3da6"
+      }
+    ],
+    "unavailable_reason": "fallback 종류는 원시 산출물 근거 대조 필요",
+    "logical_execution_id": "3:523:translate:101",
+    "target_id": "101",
+    "attempt_number": 1,
+    "execution_status": "blocked",
+    "error_codes": [
+      "TRANSLATE_PARTIAL"
+    ],
+    "fallback_type": null,
+    "is_final_attempt": true,
+    "applied_to_result": false,
+    "artifact_ids": [],
+    "usage": null,
+    "cost": null,
+    "retry_origin": null
+  },
+  {
+    "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+    "record_id": "76073ed8a12b4cbe81d9002e4524ca39",
+    "record_kind": "attempt",
+    "case_id": "GS-03",
+    "source_keys": [
+      "GS-03-IMG-002"
+    ],
+    "job_id": 3,
+    "stage": "translate",
+    "checkpoint": null,
+    "started_at": "2026-12-01T10:02:12.398636+09:00",
+    "ended_at": "2026-12-01T10:02:34.408675+09:00",
+    "evidence_refs": [
+      {
+        "path": "artifacts/2bdf90ef8aac40e683309d9d7a056924.json",
+        "sha256": "3f7adff01b60225d1ee58ff9eb251fdef1a4a8a41327e0e7b645957968fc3da6"
+      }
+    ],
+    "unavailable_reason": "fallback 종류는 원시 산출물 근거 대조 필요",
+    "logical_execution_id": "3:523:translate:78",
+    "target_id": "78",
+    "attempt_number": 1,
+    "execution_status": "blocked",
+    "error_codes": [
+      "TRANSLATE_PARTIAL"
+    ],
+    "fallback_type": null,
+    "is_final_attempt": true,
+    "applied_to_result": false,
+    "artifact_ids": [],
+    "usage": null,
+    "cost": null,
+    "retry_origin": null
+  },
+  {
+    "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+    "record_id": "a329ff86a95c4cf095c708e4f5db649c",
+    "record_kind": "attempt",
+    "case_id": "GS-03",
+    "source_keys": [
+      "GS-03-IMG-018"
+    ],
+    "job_id": 3,
+    "stage": "translate",
+    "checkpoint": null,
+    "started_at": "2026-12-01T10:04:06.065793+09:00",
+    "ended_at": "2026-12-01T10:04:41.178872+09:00",
+    "evidence_refs": [
+      {
+        "path": "artifacts/2bdf90ef8aac40e683309d9d7a056924.json",
+        "sha256": "3f7adff01b60225d1ee58ff9eb251fdef1a4a8a41327e0e7b645957968fc3da6"
+      }
+    ],
+    "unavailable_reason": "fallback 종류는 원시 산출물 근거 대조 필요",
+    "logical_execution_id": "3:523:translate:109",
+    "target_id": "109",
+    "attempt_number": 1,
+    "execution_status": "blocked",
+    "error_codes": [
+      "TRANSLATE_PARTIAL"
+    ],
+    "fallback_type": null,
+    "is_final_attempt": true,
+    "applied_to_result": false,
+    "artifact_ids": [],
+    "usage": null,
+    "cost": null,
+    "retry_origin": null
+  },
+  {
+    "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+    "record_id": "94117eb8fc6741b7a99e4c74babb101a",
+    "record_kind": "attempt",
+    "case_id": "GS-03",
+    "source_keys": [
+      "GS-03-IMG-004"
+    ],
+    "job_id": 3,
+    "stage": "translate",
+    "checkpoint": null,
+    "started_at": "2026-12-01T09:55:15.525614+09:00",
+    "ended_at": "2026-12-01T09:55:33.647189+09:00",
+    "evidence_refs": [
+      {
+        "path": "artifacts/2bdf90ef8aac40e683309d9d7a056924.json",
+        "sha256": "3f7adff01b60225d1ee58ff9eb251fdef1a4a8a41327e0e7b645957968fc3da6"
+      }
+    ],
+    "unavailable_reason": "fallback 종류는 원시 산출물 근거 대조 필요",
+    "logical_execution_id": "3:523:translate:82",
+    "target_id": "82",
+    "attempt_number": 1,
+    "execution_status": "blocked",
+    "error_codes": [
+      "TRANSLATE_PARTIAL"
+    ],
+    "fallback_type": null,
+    "is_final_attempt": true,
+    "applied_to_result": false,
+    "artifact_ids": [],
+    "usage": null,
+    "cost": null,
+    "retry_origin": null
+  }
+]

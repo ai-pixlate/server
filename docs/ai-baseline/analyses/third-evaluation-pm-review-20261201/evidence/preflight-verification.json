@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-01T00:15:15.256959+00:00",
+  "real_model_calls": 0,
+  "inherited_calls": 325,
+  "inherited_occupancy_usd": 33.9634925,
+  "next_call_id": 326,
+  "call_and_budget_caps_mock_verified": true,
+  "tls": "TLSv1.3",
+  "sha_config_assets_match": true,
+  "original_session_preserved": true
+}

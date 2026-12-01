@@ -1,0 +1,20 @@
+{
+  "log": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\console.log",
+  "sha256": "d7227fa7ae94799ad39a4301273dbfd1daa52f3c60b07b6039096a875dd16bdf",
+  "lines": [
+    {
+      "line": 270,
+      "text": "[2026-12-01 10:00:15,968] [ WARNING] vlm.py:159 - Gemini ���� stage=translate task=None request=b2b442105e2b attempt=1/2 cause=ServerError code=504 retryable=True retry=True final=False"
+    },
+    {
+      "line": 271,
+      "text": "[2026-12-01 10:00:16,969] [    INFO] vlm.py:153 - Gemini ȣ�� stage=translate task=None request=b2b442105e2b attempt=2/2"
+    },
+    {
+      "line": 273,
+      "text": "[2026-12-01 10:00:39,572] [    INFO] vlm.py:167 - Gemini �Ϸ� stage=translate task=None request=b2b442105e2b attempt=2/2"
+    }
+  ],
+  "initial_console_limitation": "초기 console-step3.log에는 종료 표지만 있음. 최초 실행 전체 SDK 상세 이력을 복원했다고 주장하지 않음.",
+  "confirmed_rerun": "translate 504 후 attempt 2/2; 원시 request 식별자와 행 보존. SDK 추가 시도와 사용자 상품 재실행 1회는 별개."
+}

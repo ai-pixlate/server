@@ -482,12 +482,173 @@ class Recorder:
         self.calls.append(call)
         t0 = time.monotonic()
         try:
-            return self.inner(prompt, payload, image)
+            reply = self.inner(prompt, payload, image)
+            call["finish_reason"] = getattr(reply, "finish_reason", None)
+            return reply
         finally:
             call["elapsed_s"] = round(time.monotonic() - t0, 2)
 
 
+# ---------------------------------------------------------------------------
+# 다른 공급자 모델 비교(실험 전용 — 서비스 pipeline/ 코드는 바꾸지 않는다). 모델 이름으로 호출자를 고른다:
+# claude-* → Anthropic, gpt-* → OpenAI, 나머지 → Gemini. --effort를 주면 세 공급자에 같은 사고 단계를 건다
+# (Gemini thinking_level · Claude output_config.effort · OpenAI reasoning.effort). 없으면 모델 기본값(이전 동작).
+# Claude · OpenAI에는 온도를 보내지 않는다(Claude는 400, GPT-6.x 지원 여부 미확인) — 기록에 남긴다.
+# 형식 강제(strict) 스키마는 모든 속성이 필수라 translation · reason을 null 허용으로 바꿨다. parse_response가 그대로 받는다.
+# ---------------------------------------------------------------------------
+_NULLABLE_STR = {"anyOf": [{"type": "string"}, {"type": "null"}]}
+STRICT_TRANSLATE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {"blocks": {"type": "array", "items": {
+        "type": "object",
+        "properties": {"id": {"type": "string"}, "translation": _NULLABLE_STR, "failed": {"type": "boolean"}, "reason": _NULLABLE_STR},
+        "required": ["id", "translation", "failed", "reason"], "additionalProperties": False}}},
+    "required": ["blocks"], "additionalProperties": False,
+}
+KEY_ENVS = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY"}
+
+
+def provider_of(model: str) -> str:
+    return "anthropic" if model.startswith("claude-") else "openai" if model.startswith("gpt-") else "gemini"
+
+
+def load_env_file(path: Path | None) -> None:
+    """KEY=값 줄만 읽어 아직 없는 환경변수에만 넣는다. 값은 출력하지 않는다."""
+    import os  # noqa: PLC0415
+
+    if path is None or not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = (s.strip() for s in line.split("=", 1))
+        v = v.strip('"').strip("'")
+        if k and v and not os.environ.get(k):
+            os.environ[k] = v
+
+
+def _key(provider: str) -> str:
+    import os  # noqa: PLC0415
+
+    from pipeline.vlm import VlmError  # noqa: PLC0415
+
+    k = os.environ.get(KEY_ENVS[provider])
+    if not k:
+        raise VlmError(f"환경변수 {KEY_ENVS[provider]}가 없다(--env-file 파일에 넣거나 환경변수로 설정)")
+    return k
+
+
+class ProbeGeminiTranslate:
+    """기본 Gemini 번역 호출자와 같고 thinking_level만 더 건다."""
+
+    def __init__(self, model: str, temperature: float, timeout_s: float, effort: str | None) -> None:
+        self.config = {"model": model, "temperature": temperature, "timeout_s": timeout_s, "effort": effort}
+        self._client = None
+
+    def __call__(self, prompt, payload, image):
+        from pipeline.vlm import TRANSLATE_RESPONSE_SCHEMA, LlmReply, VlmError  # noqa: PLC0415
+
+        try:
+            from google import genai  # noqa: PLC0415
+            from google.genai import types as gt  # noqa: PLC0415
+
+            if self._client is None:
+                self._client = genai.Client(api_key=_key("gemini"), http_options=gt.HttpOptions(timeout=int(self.config["timeout_s"] * 1000)))
+            extra = {"thinking_config": gt.ThinkingConfig(thinking_level=gt.ThinkingLevel[self.config["effort"].upper()])} if self.config["effort"] else {}
+            conf = gt.GenerateContentConfig(temperature=self.config["temperature"], response_mime_type="application/json",
+                                            response_schema=TRANSLATE_RESPONSE_SCHEMA,
+                                            automatic_function_calling=gt.AutomaticFunctionCallingConfig(disable=True), **extra)
+            resp = self._client.models.generate_content(model=self.config["model"], contents=[prompt, payload], config=conf)
+            um = getattr(resp, "usage_metadata", None)
+            usage = um.model_dump(mode="json", exclude_none=True) if um is not None else None
+            fr = resp.candidates[0].finish_reason if resp.candidates else None
+        except VlmError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            raise VlmError(f"LLM 호출 실패 model={self.config['model']}", e) from e
+        return LlmReply(text=resp.text or "", usage=usage, finish_reason=str(fr) if fr is not None else None)
+
+
+class ProbeClaudeTranslate:
+    """Anthropic Messages API. 프롬프트와 페이로드를 Gemini처럼 사용자 메시지 하나에 두 덩어리로 넣는다.
+    모델 대체(fallbacks)는 켜지 않는다 — 켜면 이 모델 결과에 다른 모델 답이 섞인다. 거절 · 잘림은 호출 실패로 올린다."""
+
+    def __init__(self, model: str, timeout_s: float, effort: str | None, max_tokens: int = 16000) -> None:
+        self.config = {"model": model, "timeout_s": timeout_s, "effort": effort, "max_tokens": max_tokens, "temperature": "미적용"}
+        self._client = None
+
+    def __call__(self, prompt, payload, image):
+        from pipeline.vlm import LlmReply, VlmError  # noqa: PLC0415
+
+        try:
+            import anthropic  # noqa: PLC0415
+
+            if self._client is None:
+                self._client = anthropic.Anthropic(api_key=_key("anthropic"), timeout=self.config["timeout_s"], max_retries=0)
+            oc: dict[str, Any] = {"format": {"type": "json_schema", "schema": STRICT_TRANSLATE_SCHEMA}}
+            if self.config["effort"]:
+                oc["effort"] = self.config["effort"]
+            resp = self._client.messages.create(
+                model=self.config["model"], max_tokens=self.config["max_tokens"], output_config=oc,
+                messages=[{"role": "user", "content": [{"type": "text", "text": prompt}, {"type": "text", "text": payload}]}])
+        except Exception as e:  # noqa: BLE001
+            raise VlmError(f"LLM 호출 실패 model={self.config['model']}", e) from e
+        if resp.stop_reason in ("refusal", "max_tokens"):
+            raise VlmError(f"LLM 응답 중단 model={self.config['model']} stop_reason={resp.stop_reason}")
+        u = resp.usage
+        usage = {"prompt_token_count": u.input_tokens, "candidates_token_count": u.output_tokens,
+                 "thoughts_token_count": getattr(u.output_tokens_details, "thinking_tokens", None) if u.output_tokens_details else None,
+                 "raw": u.model_dump(mode="json", exclude_none=True)}
+        text = next((b.text for b in resp.content if b.type == "text"), "")
+        return LlmReply(text=text, usage=usage, finish_reason=resp.stop_reason)
+
+
+class ProbeOpenAITranslate:
+    """OpenAI Responses API + Structured Outputs(strict). 실제 적용된 reasoning.effort를 사용량 기록에 남긴다."""
+
+    def __init__(self, model: str, timeout_s: float, effort: str | None) -> None:
+        self.config = {"model": model, "timeout_s": timeout_s, "effort": effort, "temperature": "미적용"}
+        self._client = None
+
+    def __call__(self, prompt, payload, image):
+        from pipeline.vlm import LlmReply, VlmError  # noqa: PLC0415
+
+        try:
+            import openai  # noqa: PLC0415
+
+            if self._client is None:
+                self._client = openai.OpenAI(api_key=_key("openai"), timeout=self.config["timeout_s"], max_retries=0)
+            kw: dict[str, Any] = {"reasoning": {"effort": self.config["effort"]}} if self.config["effort"] else {}
+            resp = self._client.responses.create(
+                model=self.config["model"], store=False,
+                input=[{"role": "user", "content": [{"type": "input_text", "text": prompt}, {"type": "input_text", "text": payload}]}],
+                text={"format": {"type": "json_schema", "name": "translation", "schema": STRICT_TRANSLATE_SCHEMA, "strict": True}}, **kw)
+        except Exception as e:  # noqa: BLE001
+            raise VlmError(f"LLM 호출 실패 model={self.config['model']}", e) from e
+        if resp.status != "completed":
+            why = resp.incomplete_details.reason if resp.incomplete_details else None
+            raise VlmError(f"LLM 응답 미완료 model={self.config['model']} status={resp.status} reason={why}")
+        u = resp.usage
+        usage = {"prompt_token_count": u.input_tokens if u else None, "candidates_token_count": u.output_tokens if u else None,
+                 "thoughts_token_count": u.output_tokens_details.reasoning_tokens if u else None,
+                 "applied_effort": resp.reasoning.effort if resp.reasoning else None,
+                 "raw": u.model_dump(mode="json", exclude_none=True) if u else None}
+        return LlmReply(text=resp.output_text or "", usage=usage, finish_reason=resp.status)
+
+
+def make_assistant(cfg: dict[str, Any], effort: str | None):
+    t = cfg["translate"]
+    p = provider_of(t["model"])
+    if p == "anthropic":
+        return ProbeClaudeTranslate(t["model"], t["timeout_s"], effort)
+    if p == "openai":
+        return ProbeOpenAITranslate(t["model"], t["timeout_s"], effort)
+    return ProbeGeminiTranslate(t["model"], t["temperature"], t["timeout_s"], effort) if effort else tr.default_assistant(cfg)
+
+
 def cmd_translate(a) -> None:
+    load_env_file(a.env_file)
     ov = list(a.override) + ([f"translate.prompt_path={Path(a.prompt).resolve().as_posix()}"] if a.prompt else [])
     cfg = load_config(overrides=ov)
     for f in sorted((a.out / "requests").glob("*.json")):
@@ -498,13 +659,16 @@ def cmd_translate(a) -> None:
         if a.no_glossary:  # 비교용 — 용어 목록만 비운다(정상 0건 공급과 같은 모양). 표현 지시 · 묶음은 그대로다
             req = {**req, "glossary": {"status": "ok", "version": "probe-no-glossary", "reason": None, "terms": []}}
         for _ in range(a.repeat):
-            llm = Recorder(ex.FakeTranslate(None) if a.fake else tr.default_assistant(cfg))
+            inner = ex.FakeTranslate(None) if a.fake else make_assistant(cfg, a.effort)
+            llm = Recorder(inner)
             rep = translation.run_translate(req, cfg, llm=llm).model_dump(mode="json")
             n = len(list((a.out / "runs").glob(f"{a.variant}__{item['case']}__*.json"))) + 1
             call = llm.calls[0] if llm.calls else None
             _write(a.out / "runs" / f"{a.variant}__{item['case']}__{n}.json",
                    {"variant": a.variant, "case": item["case"], "run": n, "fake_model": a.fake, "glossary_supplied": not a.no_glossary,
                     "prompt_path": cfg["translate"]["prompt_path"], "elapsed_s": call["elapsed_s"] if call else None,
+                    "provider": provider_of(cfg["translate"]["model"]), "effort": a.effort,
+                    "assistant_config": getattr(inner, "config", None), "finish_reason": call.get("finish_reason") if call else None,
                     "prompt_sha256": hashlib.sha256(call["prompt"].encode("utf-8")).hexdigest() if call else None,
                     "model_payload": call["payload"] if call else None, "report": rep})
             if call:
@@ -786,6 +950,8 @@ def main() -> None:
     ap.add_argument("--repeat", type=int, default=1)
     ap.add_argument("--override", action="append", default=[], help="설정 override '표.키=값'")
     ap.add_argument("--fake", action="store_true", help="가짜 모델(과금 없음 · 연결 확인용)")
+    ap.add_argument("--effort", choices=["low", "medium", "high"], help="사고 단계(세 공급자 공통). 없으면 모델 기본값")
+    ap.add_argument("--env-file", type=Path, help="API 키 파일(KEY=값 줄). 이미 있는 환경변수는 덮지 않는다")
     ap.add_argument("--no-glossary", action="store_true", help="용어 목록을 비우고 번역(용어집 반영 전후 비교용 · 표현 지시는 그대로)")
     a = ap.parse_args()
     if a.cmd == "prepare" and not (a.plan and a.regulation):

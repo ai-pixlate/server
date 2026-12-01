@@ -19,6 +19,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
 from app.glossary_ingest import PHRASE_REVIEW_COLUMNS, main
+from tests.exec_db import prepare_vector
 from tests.glossary_fixtures import base_row, write_book
 from tests.test_glossary_ingest import _real_files, _real_v3_phrase
 
@@ -34,6 +35,7 @@ def db_url(monkeypatch):
     with admin.connect() as c:
         c.execute(text(f'CREATE DATABASE "{name}"'))
     url = make_url(ADMIN_URL).set(database=name).render_as_string(hide_password=False)
+    prepare_vector(url)  # head(0019)까지 올리는 시험이 있다 — tests/exec_db.py 와 같은 준비
     monkeypatch.setenv("DATABASE_URL", url)  # migrations/env.py 가 읽는다
     yield url
     with admin.connect() as c:

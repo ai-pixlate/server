@@ -1,0 +1,60 @@
+{
+  "stage": "STEP 2 only",
+  "server_sha": "a356811e9a34cf2b8171055f213089fab3866937",
+  "client_sha": "6728468a45ec798a7a51d73f935521e332b92792",
+  "database": {
+    "host": "127.0.0.1",
+    "port": 55441,
+    "name": "px_baseline_third",
+    "migration": "0018"
+  },
+  "ports": {
+    "fe": 33120,
+    "be": 33121
+  },
+  "python_isolation": "New venv interpreter; packages from prior locked venv are reused read-only through .pth; no installation into prior venv",
+  "asset_reuse": "31 model assets and pinned Chromium reused read-only, hashes verified",
+  "tests": {
+    "tests.test_n4_job_recovery": 57,
+    "tests.test_n6_partial_render": 14,
+    "tests.test_merge_504_fallback": 36,
+    "tests.test_exec_analysis": 22
+  },
+  "test_total": 129,
+  "failed": 0,
+  "skipped": 0,
+  "E06": "Exact old block115 and section13 API inputs, background and style hashes preserved; 2 renders each passed with identical repeat PNG hashes",
+  "known_render_risk": "Synthetic fontSizePx 36.693333333333335 is measured as 36.6933 and still rejected; scope in newly generated 34-image results unknown",
+  "technical_environment_blockers": [],
+  "execution_gates": [
+    "New paid-run approval",
+    "Confirm budget/pricing/reservation bound before setting reservation_verified true",
+    "N3/N5 operator and execution window; recheck concurrent GPU work immediately before run"
+  ],
+  "proposal": {
+    "runs": 1,
+    "max_calls": 1367,
+    "max_budget_usd": 50,
+    "reservation_per_request_usd": 1.04,
+    "status": "unapproved proposal, historical accounting only",
+    "call_volume": "Historical incomplete runs 408/471; old preparation scenario 488-537, not a bound",
+    "time": "Several hours including human review; complete-run timing not measured"
+  },
+  "metrics": {
+    "H": "H01-H04 ready; H05 out of scope; fresh session/review evidence at scoring time",
+    "TQ01": "Frozen105 requires mapping to new OCR outputs; no fresh OCR run in STEP2",
+    "TQ02": "deferred",
+    "TQ03": "New successful translations require separate evaluator run; not performed",
+    "TQ04": "deferred",
+    "TQ05": "independent reference labels not ready",
+    "TQ06": "method/denominator unresolved",
+    "OP": "Collector reused; retry call metering and pre-request budget stop mocked and verified; fallback ratios need explicit eligible-unit denominator"
+  },
+  "official_evaluation_started": false,
+  "paid_model_calls": 0,
+  "branches_created": 0,
+  "product_code_modified": false,
+  "official_protocol_modified": false,
+  "run_local_tool_change": "approval.py target SHA/version binding only; scoring files unchanged",
+  "source_preservation": "Existing originals and official records untouched; new reference binding changes only evaluation_run_id, with original bytes preserved in evidence"
+}

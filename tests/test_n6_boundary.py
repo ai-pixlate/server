@@ -1,0 +1,280 @@
+"""N5 · N6 이미지 경계 판정 연결(갈래 10 · feature/n6-boundary-check) — 계약안 `N5N6공통경계판정-계약안·구현범위` 2판 5절.
+
+- 판정 함수는 AI `pipeline.handoff.typeset_boundary` 그대로(BE 는 `app.boundary` 로 부르기만 한다).
+- 측정은 렌더 세션 대역(tests/html_render_fake.py)의 근사 + **측정 주입**(`measure_override`)이다 — 실제 Chromium 측정이 아니다.
+  실제 측정 · FE 대조는 dev 실측(계약안 ⑪)에서 따로 본다.
+- N6 실패 처리는 오류 코드 값이 정본 합의 전이라 운영 코드에서 꺼져 있다(`boundary.ERROR_CODE = None`). 실패 경로는
+  **시험용 값**(`TEST_BOUNDARY_PLACEHOLDER` — 공개 계약 값이 아님)을 넣어 검증한다.
+"""
+from __future__ import annotations
+
+import io
+from types import SimpleNamespace
+
+import pytest
+from PIL import Image
+
+from app import boundary, html_render, typeset
+from app.flows import downstream, final
+from pipeline.handoff import typeset_boundary as tb
+from tests.exec_db import requires_db
+from tests.test_job_state_timers import _q, _state, _to_n5, dburl, env  # noqa: F401 — fixture 재사용
+from tests.test_n6_partial_render import _arts, _confirm, _deliv, _finals, _handoff, _secs, ctl  # noqa: F401
+from tests.test_n6_return import _return
+
+TEST_CODE = "TEST_BOUNDARY_PLACEHOLDER"  # 시험용 — 공개 오류 코드 값이 아니다(정본 합의 전)
+
+
+# ---- 순수 판정(DB 없음) ----------------------------------------------------------------------------------------------
+def _m(ink, box_over=False):
+    return {"ok": True, "fontPx": 20.0, "lines": [{"text": "x"}], "ink": ink,
+            "overflow": {"left": False, "top": False, "right": box_over, "bottom": False, "any": box_over}}
+
+
+BOX = {"x": 10.0, "y": 10.0, "w": 50.0, "h": 20.0}
+API = [{"blockId": 7, "box": BOX}]
+
+
+def test_ink_equal_to_section_edge_is_not_clip_and_beyond_is_clip():
+    """② 경계와 같으면 정상 · 허용 오차 0 — 0.01 은 사례일 뿐 임계값이 아니다(더 작은 0.0001 도 잘림)."""
+    edge = boundary.judge_section(100, 40, API, {7: _m({"left": 0.0, "top": 0.0, "right": 100.0, "bottom": 40.0}, box_over=True)})
+    assert edge["rule"] == tb.RULE_VERSION and edge["blocks"]["7"]["status"] == "box_overflow"
+    assert boundary.clip_block_ids(edge) == []
+    for d in (0.01, 0.0001):
+        out = boundary.judge_section(100, 40, API, {7: _m({"left": 0.0, "top": 0.0, "right": 100.0, "bottom": 40.0 + d}, True)})
+        assert out["blocks"]["7"]["status"] == "section_clip" and boundary.clip_block_ids(out) == [7]
+        clip = out["blocks"]["7"]["sectionClip"]
+        # inkInsideFraction 은 소수 4자리 반올림 기록값이라 아주 작은 잘림은 1.0 으로 보인다 — 판정(status)은 비율이 아니라 excess > 0
+        assert clip["bottom"] is True and clip["fullyOutside"] is False and 0 < clip["inkInsideFraction"] <= 1
+
+
+def test_box_overflow_only_is_not_boundary_failure():
+    """① 박스만 넘침(글자는 섹션 안) = box_overflow — 경계 실패와 다른 값."""
+    out = boundary.judge_section(100, 40, API, {7: _m({"left": 10.0, "top": 12.0, "right": 90.0, "bottom": 30.0}, box_over=True)})
+    assert out["blocks"]["7"]["status"] == "box_overflow" and boundary.clip_block_ids(out) == []
+    fit = boundary.judge_section(100, 40, API, {7: _m({"left": 10.0, "top": 12.0, "right": 50.0, "bottom": 28.0})})
+    assert fit["blocks"]["7"]["status"] == "fit"
+
+
+def test_judge_sources_stacks_per_source_with_real_heights_and_max_width():
+    """④ 원본별 offset = 앞선 섹션 실제 높이 합 · 폭 = 최댓값 · 조립 치수와 다르면 실패(정상으로 대체하지 않음)."""
+    ok = {"rule": tb.RULE_VERSION, "blocks": {"1": {"status": "fit", "ink": {"left": 0, "top": 0, "right": 10, "bottom": 10}}}}
+    narrow = {"rule": tb.RULE_VERSION, "blocks": {"2": {"status": "fit", "ink": {"left": 0, "top": 0, "right": 60, "bottom": 30}}}}
+    renders = {"11": {"width": 80, "height": 30, "boundary": ok}, "12": {"width": 60, "height": 30, "boundary": narrow}}
+    stacks = {"5": {"sections": [11, 12], "offsets": [0, 30], "width": 80, "height": 60}}
+    out = boundary.judge_sources(stacks, renders)
+    assert out["5"]["image"] == {"width": 80.0, "height": 60.0} and out["5"]["offsets"] == [0.0, 30.0]
+    assert out["5"]["violationBlockIds"] == []
+    with pytest.raises(ValueError):
+        boundary.judge_sources({"5": {**stacks["5"], "offsets": [0, 31]}}, renders)
+
+
+def test_middle_section_clip_is_caught_by_section_check_even_if_final_image_has_no_violation():
+    """③ (b) ⊂ (a): 두 번째 섹션 위로 나간 글자는 최종 이미지 안(offset > 0)이지만 섹션 잘림이다."""
+    top_out = boundary.judge_section(100, 40, API, {7: _m({"left": 10.0, "top": -0.5, "right": 50.0, "bottom": 20.0}, True)})
+    assert boundary.clip_block_ids(top_out) == [7]
+    first = {"rule": tb.RULE_VERSION, "blocks": {}}
+    out = boundary.judge_sources({"1": {"sections": [1, 2], "offsets": [0, 40], "width": 100, "height": 80}},
+                                 {"1": {"width": 100, "height": 40, "boundary": first}, "2": {"width": 100, "height": 40, "boundary": top_out}})
+    assert out["1"]["violationBlockIds"] == []
+
+
+def test_html_render_keeps_measure_for_boundary(html_render_session):
+    """⑪(대역) html_render.render 가 측정 원본(ink · 방향 overflow)을 버리지 않는다 — 넘침 의미(overflow.any)는 그대로."""
+    buf = io.BytesIO()
+    Image.new("RGB", (120, 40), "white").save(buf, format="PNG")
+    style = {"fontSizePx": 20, "fontScale": 1.0, "fontWeight": 400, "lineHeightRatio": 1.2}
+    b = SimpleNamespace(api={"blockId": 3, "text": "Hello", "box": {"x": 0, "y": 0, "w": 100, "h": 30}, "style": style},
+                        applied={}, source={})
+    res = html_render.render(buf.getvalue(), [b])
+    m = res.blocks[3].measure
+    assert set(m["ink"]) == {"left", "top", "right", "bottom"} and m["overflow"]["any"] is res.blocks[3].overflow
+
+
+def test_retry_block_reason_renderer_mismatch_first_then_boundary(monkeypatch):
+    """⑤ 재시도 차단 사유 한 곳 — 렌더러 불일치가 먼저(갈래 6 rendererId 전환과 섞일 때 · 계약안 7.1-1 G2), 다음이 경계 이탈."""
+    h = final.FinalRenderHandler()
+    cur = {"renderer": typeset.RENDERER_VERSION, "bundle": html_render.BUNDLE_ID}
+    assert h.retry_block_reason({"input_manifest": cur, "error_code": TEST_CODE}) is None  # 값이 정해지기 전에는 막지 않음
+    monkeypatch.setattr(boundary, "ERROR_CODE", TEST_CODE)
+    assert "경계" in h.retry_block_reason({"input_manifest": cur, "error_code": TEST_CODE})
+    assert h.retry_block_reason({"input_manifest": cur, "error_code": "RENDER_UNEXPECTED"}) is None
+    assert "렌더러" in h.retry_block_reason({"input_manifest": {**cur, "renderer": "html-typeset/0+x"}, "error_code": TEST_CODE})
+
+
+# ---- 흐름(실제 PostgreSQL) -------------------------------------------------------------------------------------------
+def _blocks_by_section(ids):
+    out: dict[int, list[dict]] = {}
+    for b in ids["c"].get(f"/v1/jobs/{ids['job']}/blocks").json():
+        if b["trans1"]:
+            out.setdefault(b["sectionId"], []).append(b)
+    return out
+
+
+def _clip_bottom(by=0.5):
+    return lambda m, b, w, h: {"ink": {**m["ink"], "bottom": float(h) + by}}
+
+
+def _preview_fp(ids, sid):
+    return next(s for s in ids["c"].get(f"/v1/jobs/{ids['job']}/preview").json()["sections"] if s["id"] == sid)["inputFingerprint"]
+
+
+def _render_item(ids):
+    return [i for i in ids["c"].get(f"/v1/jobs/{ids['job']}/tasks").json()["items"] if i["taskType"] == "render"][0]
+
+
+@requires_db
+def test_preview_payload_records_boundary_and_n5_is_not_blocked(env, html_render_session):
+    """미리보기도 같은 호출 지점에서 판정을 남긴다(내부 기록) — 잘려도 미리보기는 성공(N5 차단 없음)."""
+    ids = _to_n5(env)
+    rows = _q("SELECT h.payload FROM task_handoff h JOIN job_async_task t ON t.id = h.task_id "
+              "WHERE t.job_id = :j AND t.stage = 'preview' AND h.state = 'adopted' AND h.outcome = 'done'", j=ids["job"])
+    assert rows and all(r["payload"]["render"]["boundary"]["rule"] == tb.RULE_VERSION for r in rows)
+    assert all(set(r["payload"]["render"]["boundary"]["blocks"]) == set(r["payload"]["render"]["blocks"]) for r in rows)
+
+
+@requires_db
+def test_clip_is_recorded_but_not_failed_while_error_code_undecided(env, html_render_session):
+    """오류 코드 값 미정(운영 기본) — 지금 동작과 같이 N6 성공 · 판정 · 대상 키만 기록(최종 이탈도 기록)."""
+    ids = _to_n5(env)
+    secs = _secs(ids["job"])
+    last = _blocks_by_section(ids)[secs[-1]][0]["id"]
+    html_render_session.measure_override[last] = _clip_bottom()
+    _confirm(env, ids)
+    att = _finals(ids["job"])[-1]
+    assert att["status"] == "done" and _state(ids) == ("review", "N6", "awaiting_save")
+    p = _handoff(att["id"])[0]["payload"]
+    assert boundary.clip_block_ids(p["renders"][str(secs[-1])]["boundary"]) == [last]
+    (src,) = p["stacks"]
+    assert p["boundary"][src]["violationBlockIds"] == [last] and p["targets"][src]  # 마지막 섹션 아래 = 최종 이미지 밖
+
+
+@requires_db
+def test_boundary_clip_fails_n6_without_retry_and_keeps_others(env, ctl, html_render_session, monkeypatch):
+    """⑤ ⑨ 경계 이탈 = N6 실패 · retryable false · 자동 재시도 없음 · FIN-01 409 · 잘린 섹션 보존 안 함 · 산출물 없음."""
+    monkeypatch.setattr(boundary, "ERROR_CODE", TEST_CODE)
+    ids = _to_n5(env)
+    secs = _secs(ids["job"])
+    bad = secs[0]
+    blk = _blocks_by_section(ids)[bad][0]["id"]
+    html_render_session.measure_override[blk] = _clip_bottom()
+    _confirm(env, ids)
+    assert ctl["calls"] == secs  # 문제 섹션 뒤 섹션도 그려 한 번에 모두 찾는다
+    finals = _finals(ids["job"])
+    assert len(finals) == 1 and (finals[0]["status"], finals[0]["error_code"]) == ("failed", TEST_CODE)
+    (h,) = _handoff(finals[0]["id"])
+    p = h["payload"]
+    assert p["retryable"] is False and [f["section_id"] for f in p["failed_sections"]] == [bad]
+    assert [a["part_key"] for a in _arts(h["id"])] == [f"sec_{s}" for s in secs if s != bad]  # 잘린 섹션 그림은 보존 안 함
+    (bf,) = p["boundary_failures"]
+    assert (bf["section_id"], bf["kind"], bf["block_ids"], bf["rule"]) == (bad, "section_clip", [blk], tb.RULE_VERSION)
+    assert bf["blocks"][str(blk)]["sectionClip"]["bottom"] is True
+    assert _state(ids) == ("failed", "N6", "failed") and _deliv(ids["job"]) == []
+    item = _render_item(ids)
+    assert (item["status"], item["errorCode"], item["retryable"]) == ("failed", TEST_CODE, False)
+    assert ids["c"].post(f"/v1/jobs/{ids['job']}/render").status_code == 409
+    assert ids["c"].post(f"/v1/jobs/{ids['job']}/tasks/{item['taskId']}/retry").status_code == 409
+    assert len(_finals(ids["job"])) == 1  # 새 시도 · 횟수 없음
+
+
+@requires_db
+def test_ink_on_section_edge_passes_and_box_overflow_only_passes(env, html_render_session, monkeypatch):
+    """① ② 흐름: 경계와 정확히 같은 ink · 박스만 넘침은 N6 성공(넘침 기록은 그대로)."""
+    monkeypatch.setattr(boundary, "ERROR_CODE", TEST_CODE)
+    ids = _to_n5(env)
+    secs = _secs(ids["job"])
+    bs = _blocks_by_section(ids)
+    edge, over = bs[secs[0]][0]["id"], bs[secs[-1]][0]["id"]
+    html_render_session.measure_override[edge] = lambda m, b, w, h: {"ink": {"left": 0.0, "top": 0.0, "right": float(w), "bottom": float(h)}}
+    html_render_session.measure_override[over] = lambda m, b, w, h: {
+        "ink": {"left": b["box"]["x"], "top": b["box"]["y"], "right": b["box"]["x"] + b["box"]["w"] + 1,
+                "bottom": b["box"]["y"] + b["box"]["h"]},
+        "overflow": {"left": False, "top": False, "right": True, "bottom": False, "any": True}}
+    _confirm(env, ids)
+    att = _finals(ids["job"])[-1]
+    assert att["status"] == "done", att
+    p = _handoff(att["id"])[0]["payload"]
+    assert p["renders"][str(secs[-1])]["overflow"][str(over)] is True
+    assert p["renders"][str(secs[-1])]["boundary"]["blocks"][str(over)]["status"] == "box_overflow"
+    assert p["renders"][str(secs[0])]["boundary"]["blocks"][str(edge)]["status"] in ("fit", "box_overflow")
+    assert _deliv(ids["job"])
+
+
+@requires_db
+def test_mixed_failures_report_boundary_code_and_not_retryable(env, ctl, html_render_session, monkeypatch):
+    """⑩ 섞인 실패: 다른 섹션 측정 실패(RENDER_UNEXPECTED)와 경계 이탈이 함께면 경계 코드 · 재시도 불가."""
+    monkeypatch.setattr(boundary, "ERROR_CODE", TEST_CODE)
+    ids = _to_n5(env)
+    secs = _secs(ids["job"])
+    ctl["fail"] = {secs[0]}
+    html_render_session.measure_override[_blocks_by_section(ids)[secs[1]][0]["id"]] = _clip_bottom()
+    _confirm(env, ids)
+    att = _finals(ids["job"])[-1]
+    assert att["error_code"] == TEST_CODE
+    p = _handoff(att["id"])[0]["payload"]
+    assert {f["code"] for f in p["failed_sections"]} == {"RENDER_UNEXPECTED", TEST_CODE} and p["retryable"] is False
+
+
+@requires_db
+def test_failure_record_identifies_blocks_after_return_and_differs_after_edit(env, html_render_session, monkeypatch):
+    """⑥ ⑫ N6 실패 → [중단] → N5: 실패 기록의 입력 식별 = /preview 그 섹션 inputFingerprint(같은 입력) — 미리보기 판정과 별개로
+    문제 블록을 식별할 수 있다. 수정 뒤에는 입력 식별이 달라져 이전 진단으로 구분된다. 수정 내용은 유지된다."""
+    monkeypatch.setattr(boundary, "ERROR_CODE", TEST_CODE)
+    ids = _to_n5(env)
+    secs = _secs(ids["job"])
+    bad = secs[0]
+    blocks = _blocks_by_section(ids)[bad]
+    blk = blocks[0]["id"]
+    html_render_session.measure_override[blk] = _clip_bottom()
+    _confirm(env, ids)
+    bf = _handoff(_finals(ids["job"])[-1]["id"])[0]["payload"]["boundary_failures"][0]
+    assert bf["input_fingerprint"] == _preview_fp(ids, bad)  # 실패 화면(복귀 전)에서도 같은 입력
+    assert _return(ids["job"], ids["seller"])["status"] == "review" and _state(ids)[:2] == ("review", "N5")
+    assert bf["input_fingerprint"] == _preview_fp(ids, bad)  # 복귀 뒤에도 같은 입력 → 실패 기록 = 원인 표시 가능
+    b = [x for x in ids["c"].get(f"/v1/jobs/{ids['job']}/blocks").json() if x["id"] == blk][0]
+    r = ids["c"].patch(f"/v1/jobs/{ids['job']}/blocks/{blk}", json={"trans1": "Edited after boundary failure", "revision": b["revision"]})
+    assert r.status_code == 200, r.text
+    env["q"].drain()
+    assert bf["input_fingerprint"] != _preview_fp(ids, bad)  # 수정 뒤 = 이전 진단(현재 입력의 판정으로 쓰지 않음)
+    assert [x for x in ids["c"].get(f"/v1/jobs/{ids['job']}/blocks").json() if x["id"] == blk][0]["trans1"] == \
+        "Edited after boundary failure"
+
+
+@requires_db
+def test_reuse_requires_current_boundary_record_and_reconfirm_rejudges(env, ctl, html_render_session, monkeypatch):
+    """⑧ #177 재사용: 판정 없는 옛 기록 · 다른 규칙판은 다시 그린다 · 잘린 섹션은 보존되지 않아 재확정에서 다시 그려 다시 판정."""
+    monkeypatch.setattr(boundary, "ERROR_CODE", TEST_CODE)
+    ids = _to_n5(env)
+    secs = _secs(ids["job"])
+    good, bad = secs[0], secs[1]
+    blk = _blocks_by_section(ids)[bad][0]["id"]
+    html_render_session.measure_override[blk] = _clip_bottom()
+    _confirm(env, ids)
+    first = _handoff(_finals(ids["job"])[-1]["id"])[0]
+    assert str(good) in first["payload"]["renders"] and str(bad) not in first["payload"]["renders"]
+    # 보존된 정상 섹션의 판정 기록을 옛 규칙판으로 바꾼다(인위 상태 — 배포 전 캐시 · 규칙판 변경)
+    _q("UPDATE task_handoff SET payload = jsonb_set(payload, ARRAY['renders', :sid, 'boundary', 'rule'], '\"typeset-boundary/0\"') "
+       "WHERE id = :h RETURNING id", sid=str(good), h=first["id"])
+    assert _return(ids["job"], ids["seller"])["status"] == "review"
+    del html_render_session.measure_override[blk]  # 고쳐진 상황(측정 주입 해제) — 입력은 같다
+    ctl["calls"] = []
+    _confirm(env, ids)
+    assert ctl["calls"] == secs  # 옛 규칙판 섹션도 · 잘렸던 섹션도 다시 그렸다
+    att = _finals(ids["job"])[-1]
+    assert att["status"] == "done"
+    p = _handoff(att["id"])[0]["payload"]
+    assert all(boundary.is_current(p["renders"][str(s)]["boundary"]) for s in secs)
+    # 현재 판정 기록이 있는 섹션은 다시 쓴다(기존 #177 재사용 시험 test_n5_return_reconfirm_reuses_unchanged_section_across_runs 가
+    # 이 브랜치에서도 통과해야 한다 — 회귀로 확인)
+
+
+@requires_db
+def test_adopt_rejects_success_without_boundary_basis(env, html_render_session, monkeypatch):
+    """대상 키 · 판정 근거가 없는 성공 인계는 채택하지 않는다(경계 검사를 건너뛴 결과)."""
+    ids = _to_n5(env)
+    orig = final.boundary.judge_sources
+    monkeypatch.setattr(final.boundary, "judge_sources", lambda stacks, renders: {k: {**v, "rule": "x"} for k, v in orig(stacks, renders).items()})
+    _confirm(env, ids)
+    att = _finals(ids["job"])
+    assert all(a["status"] != "done" for a in att)
+    assert _deliv(ids["job"]) == []

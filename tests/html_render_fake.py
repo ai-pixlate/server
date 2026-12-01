@@ -54,6 +54,9 @@ class FakeSession:
         self.fail_with: Exception | None = None
         self.not_ready: str | None = None  # 값이 있으면 준비 확인(ready)이 그 사유를 돌려준다 — FE 미기동 상황(D.3)
         self.ready_calls = 0
+        # 측정 주입(경계 판정 시험용): blockId → 측정 dict 에 덮어쓸 값(예: {"ink": {...}}) 또는 (측정, 블록 입력, 섹션 폭, 높이) →
+        # 덮어쓸 값 함수. 근사 측정으로는 「경계와 정확히 같은 ink」 를 만들기 어려워 둔다 — 실제 측정이 아니다
+        self.measure_override: dict[int, Any] = {}
 
     def ready(self) -> str | None:
         self.ready_calls += 1
@@ -63,7 +66,15 @@ class FakeSession:
         self.calls.append({"width": width, "height": height, "blocks": api_blocks})
         if self.fail_with is not None:
             raise self.fail_with
-        blocks = [{"blockId": int(b["blockId"]), "measure": _measure(b["text"], b["box"], b["style"])} for b in api_blocks]
+        blocks = []
+        for b in api_blocks:
+            m = _measure(b["text"], b["box"], b["style"])
+            patch = self.measure_override.get(int(b["blockId"]))
+            if callable(patch):
+                patch = patch(m, b, width, height)
+            if patch:
+                m = {**m, **patch}
+            blocks.append({"blockId": int(b["blockId"]), "measure": m})
         return {"png": background_png, "blocks": blocks, "fonts": {}}
 
     def reset(self) -> None:

@@ -26,7 +26,7 @@ from PIL import Image
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app import ai_adapters, artifacts, execution, html_render, layout_adjust, render_input, typeset
+from app import ai_adapters, artifacts, boundary, execution, html_render, layout_adjust, render_input, typeset
 from app import db as app_db
 from app.execution import AdoptContext, AdoptionRejected, AdoptOutcome, ArtifactSpec, Envelope
 from app.flows import common, text_check
@@ -964,7 +964,12 @@ def _render_section(m: dict[str, Any], texts: dict[int, str], styles: dict[int, 
             raise typeset.StyleInputInvalid(str(e)) from e
         if built is not None:
             blocks.append(built)
-    return html_render.render(data, blocks)
+    res = html_render.render(data, blocks)
+    # 이미지 경계 판정(섹션 잘림) — 미리보기 · N6 최종 렌더가 같은 호출 지점 · 같은 함수 · 같은 입력 형태(계약안 1.5).
+    # 판정만 한다: 미리보기는 기록, N6 은 final 이 실패 여부를 정한다
+    res.boundary = boundary.judge_section(res.width, res.height, [b.api for b in blocks],
+                                          {bid: br.measure for bid, br in res.blocks.items()})
+    return res
 
 
 def execute_preview(attempt_id: int) -> dict[str, Any]:
@@ -992,7 +997,9 @@ def execute_preview(attempt_id: int) -> dict[str, Any]:
                        payload={"render": {"width": res.width, "height": res.height,
                                            "blocks": {str(k): {"overflow": v.overflow, "applied": v.applied, "source": v.source,
                                                                "lines": v.lines, "ink_visible": v.ink_visible}
-                                                      for k, v in res.blocks.items()}}},
+                                                      for k, v in res.blocks.items()},
+                                           # 경계 판정 기록(내부) — /preview 공개 필드는 정본 합의 뒤(계약안 3.3 · 미구현)
+                                           "boundary": res.boundary}},
                        artifacts=[ArtifactSpec(kind="render_image", part_key=section_key(m["section_id"]), data=res.png)])
         return report(attempt_id, submit(lease, env, {("render_image", section_key(m["section_id"])): res.png}))
 

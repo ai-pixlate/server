@@ -1,6 +1,6 @@
 {
  "schema_version": "1",
- "defaults_version": "role-style@2026-11-05.2",
+ "defaults_version": "role-style@2026-11-30.1",
  "rule": "role-style-rule/1",
  "comparison": {
   "numbers": "절대 오차 1e-9 이내",

@@ -438,9 +438,11 @@ def automatic_retry_allowed(attempt: dict[str, Any], origin: str = "auto") -> bo
 
     analyze는 Gemini 시작 전 실패만 워커가 retryable=True로 보낸다. 채택 오류는 재계산하지 않는다.
     만료 작업은 실제 호출 여부를 알 수 없으므로 analyze/translate 모두 복구 재계산하지 않는다.
+    translation_review(번역문 LLM 규제 판정)도 translate 와 같다 — 분할 호출마다 API 재요청 1회가 이미 있으므로
+    작업 자동 재실행 · 복구 재계산을 하지 않는다(be-handoff 8.13 E7). 2차에는 이 stage 의 시도를 만들지 않는다.
     """
     stage = attempt["stage"]
-    if stage == "translate":
+    if stage in ("translate", "translation_review"):
         return False
     if stage == "analyze":
         return origin == "auto" and attempt.get("error_code") in {

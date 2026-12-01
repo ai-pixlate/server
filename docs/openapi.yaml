@@ -688,7 +688,42 @@ components:
       required: [code]
       properties:
         code: { $ref: '#/components/schemas/SignalCode' }
-        reason: { type: [string, 'null'] }
+        reason:
+          type: [string, 'null']
+          description: >
+            `translation_failed`는 실패 시도의 오류 코드. 규칙 검사 `prohibited_expression`은 [합의(FE 12-01)] 검사 결과를 채택할 때의 사전 항목 사유를 보존해 싣고,
+            사전에 사유가 없으면 null이다(LLM 사유처럼 만들어 채우지 않는다). **사유 원천(채택 시점 사전 표 / 검사 요청 때 고정한 사전 묶음)은 AI 확인 대기라 지금 서버는 null을 낸다.**
+        itemKey:
+          type: [string, 'null']
+          description: >
+            [PRD v3.5.10 · 합의(FE 12-01) · 구현 완료·서버 배포 대기(`feature/preview-last-overflow-signals`)] 검사 항목 대응 키. `prohibited_expression`(규칙 규제) 신호에서
+            그 블록 안 사전 항목의 원본 ID(사전 `external_id` — 사전 전체 재적재에도 유지)다. 신호 단위는 블록 × 검사 항목이다 — 한 블록에 같은 코드의 신호가 항목마다 하나씩 있을 수 있다.
+            같은 블록 · 같은 항목이면 같은 값이고, 재검사해도 같은 항목이면 같은 값이다. FE는 불투명 문자열로 본다. 그 밖의 코드는 null — `mandatory_term_unapplied`는 지금처럼 블록 × 코드 1개다.
+            **목록 키(합의 FE 12-01 후속)**: 한 블록의 `signals` 목록은 (blockId, code, itemKey)로 구분한다 — 서버는 이 조합이 한 응답 안에서 겹치지 않게 낸다.
+            이 키는 **한 응답 안에서만** 쓰는 식별자다. 재검사 전후에 같은 경고인지 판단하는 키나 확정 확인 키가 아니다(확정 필수 확인은 그대로 `translation_failed`). 위치 순번도 식별자가 아니다.
+            **이전 저장분(합의 FE 12-01 후속 · 호환 형식)**: 항목 키를 저장하기 전에 채택된 규제 flag는 항목을 알 수 없어, 그 블록의 그런 flag를 `itemKey: null`인
+            `prohibited_expression` 신호 하나에 담는다 — 신호 하나에 서로 다른 사전 항목의 표현 · 위치가 섞일 수 있고 항목별 구분은 없다.
+            서버는 현재 사전으로 과거 항목 키를 추정하지 않고, 이 신호를 숨기거나 자동으로 재검사하지 않는다. 재검사로 채택되면 항목 키가 생긴다.
+        locations:
+          type: [array, 'null']
+          description: >
+            [PRD v3.5.10 · 합의(FE 11-30 위치 기준 · 12-01 · 12-01 후속) · 구현 완료·서버 배포 대기(`feature/preview-last-overflow-signals`)] 이 항목에서 걸린 문제 표현과 그 위치.
+            **문제 표현(`problemText`)은 위치를 줄 수 없어도 보존한다** — 위치를 줄 수 없으면 `start` · `end`가 **둘 다 null**인 항목으로 낸다(강조만 생략). 한쪽만 null인 항목은 없다.
+            `problemText`는 **검사 당시 번역문의 문자열**이다. 좌표가 있으면 응답의 현재 `trans1` 기준 **UTF-16 코드 단위 반개구간 `[start, end)`** 이고 `trans1.slice(start, end) === problemText`다
+            (검사 내부 좌표 — Unicode 코드 포인트 — 는 서버가 바꿔 준다). 좌표는 서버가 현재 `trans1`의 SHA-256과 채택된 검사 결과의 대상 번역문 SHA-256을 서버 안에서 대조해 같고,
+            좌표가 유효하며, 그 구간의 문자열이 `problemText`와 같을 때만 싣는다. 어느 하나라도 실패하면 좌표는 null이고 표현은 유지한다.
+            좌표 null인 표현은 현재 `trans1`과 다를 수 있다 — 서버도 FE도 현재 번역문에서 다시 찾아 위치를 만들지 않으며, 그 표현은 강조하지 않는다.
+            **좌표는 강조 가능 여부만 나타낸다.** 신호가 최신인지는 블록 `check.state` · `check.inputKey`로만 판단하며(신호는 settled일 때만 나온다), 좌표 유무로 최신성이나 대상 문자열 일치를 판단하지 않는다.
+            검사 대상 번역문 SHA 값은 이번 계약에서 공개하지 않는다(합의 FE 12-01 후속).
+            같은 구간 · 같은 좌표 없는 표현은 하나이고, 좌표 있는 항목에 이미 있는 표현은 좌표 없이 다시 내지 않는다. 문제 표현이 저장되지 않은 매칭은 항목을 만들지 않는다(빈 배열일 수 있다).
+            서버 저장값(flag의 문제 표현 · 구간)은 지우지 않는다. `prohibited_expression` 외 코드는 null.
+          items:
+            type: object
+            required: [problemText, start, end]
+            properties:
+              problemText: { type: string, description: '검사 당시 번역문에서 걸린 문자열(좌표가 없어도 보존)' }
+              start: { type: [integer, 'null'], minimum: 0, description: 'UTF-16 코드 단위 시작(포함). `end`와 함께 값이거나 함께 null(null = 강조 안 함)' }
+              end: { type: [integer, 'null'], minimum: 0, description: 'UTF-16 코드 단위 끝(제외). `start`와 함께 값이거나 함께 null' }
         basisArticle: { type: [string, 'null'], description: '조문 식별자만 (전문 미수록, OI-58)' }
         evidenceUrl: { type: [string, 'null'], format: uri, description: 'presigned, 만료 5분' }
         taskId: { type: [integer, 'null'], format: int64, description: 'translation_failed 신호에 동봉 — 이 블록을 실패시킨 현재 번역 시도(현행). [PRD v3.5.10] 확정 확인 항목의 `taskId`로 그대로 보낸다(ConfirmRequest)' }
@@ -1353,6 +1388,7 @@ components:
             [PRD v3.5.10 · 구현 완료·서버 배포 대기(기본 꺼짐) · API 권고 — FE 확인 대기] 규칙 검사 신호(`signals`의 `mandatory_term_unapplied`·`prohibited_expression`)는
             `state`가 settled일 때만 싣는다. in_progress·outdated의 `inputKey`가 이전 결과의 키여도 그 결과의 검사 신호는 싣지 않는다(「검사 중」·「검사 준비 중」 표시만).
             failed·missing·검사 대상 밖(null)도 검사 신호가 없다. `translation_failed`·`width_overflow`는 이 상태와 무관하다.
+            [합의(FE 12-01)] 검사 신호가 최신인지는 블록 revision이 아니라 이 `state` · `inputKey`로 판단한다.
         state:
           type: string
           enum: [settled, in_progress, failed, missing, outdated]
@@ -3125,7 +3161,8 @@ paths:
                         check: { state: settled, inputKey: 'acb339a1e3e7778195234415eee880f44a6dd39afdb04449de716024e62d896f' } }
                     - { id: 302, sectionId: 12, displayTop: 0, blockOrder: 2, role: body, isExcluded: false, sourceKo: '수분 장벽 강화', trans1: 'Strengthens the moisture barrier',
                         trans2: null, blockStatus: machine, bbox: { x: 40, y: 200, w: 520, h: 48 }, charCount: 32, charLimit: null, overflow: false, autoAdjust: null,
-                        signals: [ { code: prohibited_expression, reason: null, basisArticle: null, evidenceUrl: null } ], alternativeExpression: null, revision: 7,
+                        signals: [ { code: prohibited_expression, reason: null, basisArticle: null, evidenceUrl: null, itemKey: 'RG-901',
+                                     locations: [ { problemText: 'Strengthens', start: 0, end: 11 } ] } ], alternativeExpression: null, revision: 7,
                         layoutAdjust: { box: { x: 27.5, y: 211.05, w: 546, h: 50.4 }, fontScale: 1.05 },
                         sectionInputFingerprint: '1e63cd666daef3dfea54103f162faf5c06e711cc17a00b24a294289ebd3df51d',
                         check: { state: settled, inputKey: 'c3e85b395960bf0d665223f9cf44efe893b460ab06a782ba07808565ed62d559' } }
@@ -3644,10 +3681,24 @@ paths:
 
         - **검사 신호 연결**(기존 계약 대응 — API 6-11 확인 · 구현 완료·서버 배포 대기(기본 꺼짐)): 강제 용어 미적용 flag → `mandatory_term_unapplied`,
           규칙 규제 flag 중 사전 원판정이 regulated·conditional인 것 → `prohibited_expression`. allowed·그 밖의 원판정 값은 신호로 내지 않는다.
-          신호는 확인 필요 표시이며 위반 확정이 아니다. `reason`·`basisArticle`·`evidenceUrl`은 null, `taskId`·`retryable`은 `translation_failed` 전용이라 null.
+          신호는 확인 필요 표시이며 위반 확정이 아니다. `basisArticle`·`evidenceUrl`은 null, `taskId`·`retryable`은 `translation_failed` 전용이라 null.
           원판정 값은 검사 결과를 채택할 때 저장하고, 나중에 사전이 바뀌어도 저장값으로 판단한다. 원판정 값이 없는 이전 저장분은 신호로 내지 않는다(현재 사전으로 추정하지 않는다).
-          [API 권고 — FE 확인 대기] 블록의 `check.state`가 settled일 때만 내고, 같은 블록·같은 코드는 1개로 묶는다. `GET /blocks`와 블록 저장 응답이 같은 규칙을 쓴다.
+          블록의 `check.state`가 settled일 때만 낸다. `GET /blocks`와 블록 저장 응답이 같은 규칙을 쓴다.
           N3 원문 판정과 합치거나 지우지 않으며, 확정의 필수 확인 대상(`translation_failed`)에는 들어가지 않는다 — 확인 집합·`taskId` 판정은 그대로다.
+
+        - **신호 단위 · 항목 · 위치**([PRD v3.5.10 · 합의(FE 11-30 · 12-01 · 12-01 후속) · 구현 완료·서버 배포 대기(`feature/preview-last-overflow-signals` · 기본 꺼짐)]):
+          `prohibited_expression`은 **블록 × 검사 항목(`itemKey` = 블록 안 사전 `external_id`)** 으로 하나씩 낸다 — 같은 항목의 매칭 여러 개는 한 신호의 `locations`로 모은다.
+          칩은 FE가 같은 블록 · 같은 판정 유형으로 묶되 항목별 문제 표현 · 사유는 그대로 둔다. `mandatory_term_unapplied`는 지금처럼 같은 블록 · 같은 코드 1개다.
+          목록 키는 (blockId, code, itemKey) — 한 응답 안에서만 쓰는 식별자다(재검사 전후 동일성 · 확정 확인 키 아님).
+          최신성은 revision이 아니라 `check.state` · `check.inputKey`로 판단한다(배치만 바꾼 저장은 revision이 올라도 결과가 그대로 settled). 문제 표현은 늘 보존하고, 강조 좌표는
+          서버가 검사 대상 번역문 SHA-256을 현재 `trans1`과 서버 안에서 대조하고 구간 문자열을 확인한 뒤에만 UTF-16으로 싣는다. 어느 하나라도 실패하면 `start` · `end`가 둘 다 null이다
+          (`ReviewSignal.locations`). 좌표는 강조 가능 여부일 뿐 최신성 판단에 쓰지 않는다. SHA 값은 공개하지 않는다.
+          이전 저장분(항목 키 없음)은 `itemKey: null` 한 신호에 여러 표현 · 위치를 담는 호환 형식이다(현재 사전 추정 · 숨김 · 자동 재검사 없음 — `ReviewSignal.itemKey`).
+          서버는 출처별 위치와 대응(규칙 매칭 구간 · 항목)을 저장값에 그대로 보존한다 — 화면에 위치 출처를 따로 표시하지 않아도 내부 출처 · 대응 정보를 지우지 않는다.
+          **지금 제공하지 않는 것**: 규칙 사유(`reason`) — 합의는 채택 시점 사전 사유 보존(없으면 null)이지만 원천이 AI 확인 대기라 지금은 늘 null /
+          금지 · 조건부 판정 구분(사전 구분 필드 — 이름 · 값 미정, `SignalCode` 설명 참고) — 둘 다 `prohibited_expression` 하나로만 보인다 /
+          LLM 검사 결과 — 같은 (블록, `itemKey`) 신호 안의 규칙 · LLM 두 축 병합(각 축의 유효성 · 판단 이유 · 문제 표현 · 위치 · 사유 대응 보존)은 합의(FE 12-01)이지만,
+          LLM 축 필드 · 최신성 키 · 항목 지시 방식은 AI 확인 뒤 LLM 연결 작업에서 정본에 올린다. 지금 LLM 결과는 공개 신호로 나가지 않는다.
 
         - 등록 단위: 섹션(검사 가능한 블록 전체 — 포함 섹션·제외되지 않은 블록·비공백 원문·비공백 번역문).
 

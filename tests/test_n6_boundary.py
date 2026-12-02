@@ -3,8 +3,8 @@
 - 판정 함수는 AI `pipeline.handoff.typeset_boundary` 그대로(BE 는 `app.boundary` 로 부르기만 한다).
 - 측정은 렌더 세션 대역(tests/html_render_fake.py)의 근사 + **측정 주입**(`measure_override`)이다 — 실제 Chromium 측정이 아니다.
   실제 측정 · FE 대조는 dev 실측(계약안 ⑪)에서 따로 본다.
-- N6 실패 처리는 오류 코드 값이 정본 합의 전이라 운영 코드에서 꺼져 있다(`boundary.ERROR_CODE = None`). 실패 경로는
-  **시험용 값**(`TEST_BOUNDARY_PLACEHOLDER` — 공개 계약 값이 아님)을 넣어 검증한다.
+- N6 실패 처리는 PM 12-02 범위(task errorCode `IMAGE_BOUNDARY_EXCEEDED` · 재시도 불가 · 공개 상세 없음 — docs/openapi.yaml FIN-01).
+  `boundary.ERROR_CODE = None` 은 판정 · 내부 기록만 하는 꺼짐 상태 — 그 동작도 따로 본다.
 """
 from __future__ import annotations
 
@@ -22,7 +22,11 @@ from tests.test_job_state_timers import _q, _state, _to_n5, dburl, env  # noqa: 
 from tests.test_n6_partial_render import _arts, _confirm, _deliv, _finals, _handoff, _secs, ctl  # noqa: F401
 from tests.test_n6_return import _return
 
-TEST_CODE = "TEST_BOUNDARY_PLACEHOLDER"  # 시험용 — 공개 오류 코드 값이 아니다(정본 합의 전)
+TEST_CODE = "IMAGE_BOUNDARY_EXCEEDED"  # 정본 값(docs/openapi.yaml FIN-01 · JobAsyncTaskItem.errorCode)
+
+
+def test_error_code_is_the_canonical_value():
+    assert boundary.ERROR_CODE == TEST_CODE and boundary.enforced()
 
 
 # ---- 순수 판정(DB 없음) ----------------------------------------------------------------------------------------------
@@ -95,9 +99,11 @@ def test_retry_block_reason_renderer_mismatch_first_then_boundary(monkeypatch):
     """⑤ 재시도 차단 사유 한 곳 — 렌더러 불일치가 먼저(갈래 6 rendererId 전환과 섞일 때 · 계약안 7.1-1 G2), 다음이 경계 이탈."""
     h = final.FinalRenderHandler()
     cur = {"renderer": typeset.RENDERER_VERSION, "bundle": html_render.BUNDLE_ID}
-    assert h.retry_block_reason({"input_manifest": cur, "error_code": TEST_CODE}) is None  # 값이 정해지기 전에는 막지 않음
+    reason = h.retry_block_reason({"input_manifest": cur, "error_code": TEST_CODE})
+    assert "경계" in reason and not any(c.isdigit() for c in reason)  # 409 message 로 나가는 문장 — 섹션 · 블록 id 없음
+    monkeypatch.setattr(boundary, "ERROR_CODE", None)
+    assert h.retry_block_reason({"input_manifest": cur, "error_code": TEST_CODE}) is None  # 꺼짐 상태는 막지 않음
     monkeypatch.setattr(boundary, "ERROR_CODE", TEST_CODE)
-    assert "경계" in h.retry_block_reason({"input_manifest": cur, "error_code": TEST_CODE})
     assert h.retry_block_reason({"input_manifest": cur, "error_code": "RENDER_UNEXPECTED"}) is None
     assert "렌더러" in h.retry_block_reason({"input_manifest": {**cur, "renderer": "html-typeset/0+x"}, "error_code": TEST_CODE})
 
@@ -134,8 +140,9 @@ def test_preview_payload_records_boundary_and_n5_is_not_blocked(env, html_render
 
 
 @requires_db
-def test_clip_is_recorded_but_not_failed_while_error_code_undecided(env, html_render_session):
-    """오류 코드 값 미정(운영 기본) — 지금 동작과 같이 N6 성공 · 판정 · 대상 키만 기록(최종 이탈도 기록)."""
+def test_clip_is_recorded_but_not_failed_when_switched_off(env, html_render_session, monkeypatch):
+    """꺼짐 상태(`ERROR_CODE = None`) — N6 성공 · 판정 · 대상 키만 기록(최종 이탈도 기록)."""
+    monkeypatch.setattr(boundary, "ERROR_CODE", None)
     ids = _to_n5(env)
     secs = _secs(ids["job"])
     last = _blocks_by_section(ids)[secs[-1]][0]["id"]
@@ -152,7 +159,6 @@ def test_clip_is_recorded_but_not_failed_while_error_code_undecided(env, html_re
 @requires_db
 def test_boundary_clip_fails_n6_without_retry_and_keeps_others(env, ctl, html_render_session, monkeypatch):
     """⑤ ⑨ 경계 이탈 = N6 실패 · retryable false · 자동 재시도 없음 · FIN-01 409 · 잘린 섹션 보존 안 함 · 산출물 없음."""
-    monkeypatch.setattr(boundary, "ERROR_CODE", TEST_CODE)
     ids = _to_n5(env)
     secs = _secs(ids["job"])
     bad = secs[0]
@@ -177,10 +183,59 @@ def test_boundary_clip_fails_n6_without_retry_and_keeps_others(env, ctl, html_re
     assert len(_finals(ids["job"])) == 1  # 새 시도 · 횟수 없음
 
 
+def _keys(v, out=None):
+    out = set() if out is None else out
+    if isinstance(v, dict):
+        for k, x in v.items():
+            out.add(k)
+            _keys(x, out)
+    elif isinstance(v, list):
+        for x in v:
+            _keys(x, out)
+    return out
+
+
+@requires_db
+def test_boundary_failure_publishes_no_detail(env, html_render_session):
+    """PM 12-02 범위: 공개는 errorCode · retryable 뿐 — 실패 섹션 · 블록 · 입력 식별 · 판정 필드가 공개 응답에 없다(내부 기록만).
+    FIN-01 · JOB-06 409 message 에도 섹션 · 블록 id 가 없다."""
+    ids = _to_n5(env)
+    secs = _secs(ids["job"])
+    blk = _blocks_by_section(ids)[secs[0]][0]["id"]
+    html_render_session.measure_override[blk] = _clip_bottom()
+    _confirm(env, ids)
+    c, job = ids["c"], ids["job"]
+    bodies = {p: c.get(f"/v1/jobs/{job}{p}").json() for p in ("", "/tasks", "/preview", "/blocks")}
+    for path, body in bodies.items():
+        leaked = {k for k in _keys(body) if "oundary" in k or k in ("errorMessage", "failedSections", "doneSections", "sectionFps")}
+        assert not leaked, (path, leaked)
+    item = _render_item(ids)
+    assert set(item) >= {"errorCode", "retryable"} and item["errorCode"] == TEST_CODE
+    for r in (c.post(f"/v1/jobs/{job}/render"), c.post(f"/v1/jobs/{job}/tasks/{item['taskId']}/retry")):
+        assert r.status_code == 409 and r.json()["error"]["code"] == "RETRY_NOT_ALLOWED"
+        msg = r.json()["error"]["message"]
+        assert str(blk) not in msg and str(secs[0]) not in msg and not any(ch.isdigit() for ch in msg)
+
+
+@requires_db
+def test_ordinary_render_failure_keeps_existing_retry(env, ctl, html_render_session):
+    """경계 이탈이 아닌 렌더 실패(측정 실패 RENDER_UNEXPECTED)는 기존 그대로 — 재시도 가능 · FIN-01 202 · 재시도에서 성공."""
+    ids = _to_n5(env)
+    secs = _secs(ids["job"])
+    ctl["fail"] = {secs[1]}
+    _confirm(env, ids)
+    item = _render_item(ids)
+    assert (item["status"], item["errorCode"], item["retryable"]) == ("failed", "RENDER_UNEXPECTED", True)
+    ctl["fail"] = set()
+    r = ids["c"].post(f"/v1/jobs/{ids['job']}/render")
+    assert r.status_code == 202, r.text
+    env["q"].drain()
+    assert _finals(ids["job"])[-1]["status"] == "done" and _deliv(ids["job"])
+
+
 @requires_db
 def test_ink_on_section_edge_passes_and_box_overflow_only_passes(env, html_render_session, monkeypatch):
     """① ② 흐름: 경계와 정확히 같은 ink · 박스만 넘침은 N6 성공(넘침 기록은 그대로)."""
-    monkeypatch.setattr(boundary, "ERROR_CODE", TEST_CODE)
     ids = _to_n5(env)
     secs = _secs(ids["job"])
     bs = _blocks_by_section(ids)
@@ -203,7 +258,6 @@ def test_ink_on_section_edge_passes_and_box_overflow_only_passes(env, html_rende
 @requires_db
 def test_mixed_failures_report_boundary_code_and_not_retryable(env, ctl, html_render_session, monkeypatch):
     """⑩ 섞인 실패: 다른 섹션 측정 실패(RENDER_UNEXPECTED)와 경계 이탈이 함께면 경계 코드 · 재시도 불가."""
-    monkeypatch.setattr(boundary, "ERROR_CODE", TEST_CODE)
     ids = _to_n5(env)
     secs = _secs(ids["job"])
     ctl["fail"] = {secs[0]}
@@ -219,7 +273,6 @@ def test_mixed_failures_report_boundary_code_and_not_retryable(env, ctl, html_re
 def test_failure_record_identifies_blocks_after_return_and_differs_after_edit(env, html_render_session, monkeypatch):
     """⑥ ⑫ N6 실패 → [중단] → N5: 실패 기록의 입력 식별 = /preview 그 섹션 inputFingerprint(같은 입력) — 미리보기 판정과 별개로
     문제 블록을 식별할 수 있다. 수정 뒤에는 입력 식별이 달라져 이전 진단으로 구분된다. 수정 내용은 유지된다."""
-    monkeypatch.setattr(boundary, "ERROR_CODE", TEST_CODE)
     ids = _to_n5(env)
     secs = _secs(ids["job"])
     bad = secs[0]
@@ -243,7 +296,6 @@ def test_failure_record_identifies_blocks_after_return_and_differs_after_edit(en
 @requires_db
 def test_reuse_requires_current_boundary_record_and_reconfirm_rejudges(env, ctl, html_render_session, monkeypatch):
     """⑧ #177 재사용: 판정 없는 옛 기록 · 다른 규칙판은 다시 그린다 · 잘린 섹션은 보존되지 않아 재확정에서 다시 그려 다시 판정."""
-    monkeypatch.setattr(boundary, "ERROR_CODE", TEST_CODE)
     ids = _to_n5(env)
     secs = _secs(ids["job"])
     good, bad = secs[0], secs[1]
@@ -266,6 +318,38 @@ def test_reuse_requires_current_boundary_record_and_reconfirm_rejudges(env, ctl,
     assert all(boundary.is_current(p["renders"][str(s)]["boundary"]) for s in secs)
     # 현재 판정 기록이 있는 섹션은 다시 쓴다(기존 #177 재사용 시험 test_n5_return_reconfirm_reuses_unchanged_section_across_runs 가
     # 이 브랜치에서도 통과해야 한다 — 회귀로 확인)
+
+
+@requires_db
+@pytest.mark.parametrize("action", ["job06", "fin01", "abort"])
+def test_existing_boundary_failure_after_switching_to_inactive_code(env, html_render_session, monkeypatch, action):
+    """복구 절차 확인(사용자 검토 12-02): 활성 코드로 경계 실패 작업을 만든 뒤 비활성 코드(ERROR_CODE = None)로 바꾸면 —
+    저장된 IMAGE_BOUNDARY_EXCEEDED · failed/N6 는 그대로 남고, retry_block_reason 이 더는 막지 않아 재시도 가능 여부는 나머지 조건
+    (실행 진행 중 · 횟수)으로 정해진다. 재시도하면 같은 입력이 다시 그려지고, 비활성이라 잘림은 기록만 남은 채 성공 · 산출물이 생긴다.
+    [중단] → N5 는 활성 · 비활성과 무관하게 된다."""
+    ids = _to_n5(env)
+    c, job = ids["c"], ids["job"]
+    secs = _secs(job)
+    blk = _blocks_by_section(ids)[secs[0]][0]["id"]
+    html_render_session.measure_override[blk] = _clip_bottom()  # 같은 입력이면 같은 잘림(측정 주입은 그대로 둔다)
+    _confirm(env, ids)
+    assert _render_item(ids)["retryable"] is False
+    monkeypatch.setattr(boundary, "ERROR_CODE", None)  # 비활성 이미지로 되돌린 상황
+    item = _render_item(ids)
+    assert (item["status"], item["errorCode"]) == ("failed", TEST_CODE) and _state(ids) == ("failed", "N6", "failed")
+    assert item["retryable"] is True  # 차단 사유가 사라져 retry_count < max_retry · 실행 진행 중이면 재시도 가능
+    if action == "abort":
+        assert c.post(f"/v1/jobs/{job}/abort").status_code == 200
+        env["q"].drain()
+        assert _state(ids)[:2] == ("review", "N5")
+        return
+    r = (c.post(f"/v1/jobs/{job}/tasks/{item['taskId']}/retry") if action == "job06" else c.post(f"/v1/jobs/{job}/render"))
+    assert r.status_code in (200, 202), r.text
+    env["q"].drain()
+    att = _finals(job)[-1]
+    assert att["status"] == "done" and _state(ids) == ("review", "N6", "awaiting_save") and _deliv(job)
+    p = _handoff(att["id"])[0]["payload"]
+    assert boundary.clip_block_ids(p["renders"][str(secs[0])]["boundary"]) == [blk]  # 잘림은 기록만 남는다
 
 
 @requires_db

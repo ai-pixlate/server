@@ -305,7 +305,7 @@ def _target_key(m: dict[str, Any], src: str, st: dict[str, Any], fps: dict[str, 
 def _boundary_failure(m: dict[str, Any], s: dict[str, Any], kind: str, block_ids: list[int],
                       record: dict[str, Any]) -> dict[str, Any]:
     """N6 경계 실패 기록 하나(내부 · 실패 인계 payload) — 실패 당시 섹션 · 문제 블록 · 입력 식별(계약안 3.6).
-    현재 입력의 미리보기 판정과 다른 값이다(N5 최신 판정으로 옮겨 적지 않는다). 공개 위치는 FE 합의 뒤."""
+    현재 입력의 미리보기 판정과 다른 값이다(N5 최신 판정으로 옮겨 적지 않는다). 공개는 후속(PM 12-02)."""
     return {"section_id": s["section_id"], "kind": kind, "input_fingerprint": _preview_fp(m, s), "rule": boundary.RULE_VERSION,
             "block_ids": block_ids, "blocks": boundary.clip_detail(record, block_ids)}
 
@@ -507,7 +507,7 @@ def _submit_partial(attempt_id: int, lease, m: dict[str, Any], files: dict[tuple
     실패 인계도 채택되면 산출물이 채택 기록으로 남아 다음 시도 · 재확정이 같은 지문일 때 다시 쓴다. 산출물(deliverable)은 건드리지 않는다.
     오류 코드 · 재시도 여부: 시도 전체를 멈춘 실패가 있으면 그것, 아니면 섹션 실패 중 경계 이탈이 있으면 경계 이탈(사용자가 문구 · 배치를
     고쳐야 하는 실패를 먼저 알린다), 그 밖에는 첫 실패 섹션의 것. 재시도는 모든 섹션 실패가 재시도 가능할 때만 가능(경계 이탈은 불가).
-    경계 실패 기록(bfails — 실패 당시 섹션 · 블록 · 입력 식별)은 내부 기록으로 함께 싣는다(공개 위치는 FE 합의 뒤 · 계약안 3.6)."""
+    경계 실패 기록(bfails — 실패 당시 섹션 · 블록 · 입력 식별)은 내부 기록으로 함께 싣는다(공개는 후속 — PM 12-02). message 는 DB · 인계 내부 기록이며 공개 응답(JOB-05 · /preview · 409)에 나가지 않는다."""
     if stop is not None:
         code, message, retryable = stop.code, stop.message, stop.retryable
     else:

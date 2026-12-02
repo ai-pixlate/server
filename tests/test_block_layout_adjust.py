@@ -427,14 +427,18 @@ def _preview_measure(sid, bid):
     return rows[0]["payload"]["render"]["blocks"][str(bid)]
 
 
-def _final_ink(job, sid, bid):
-    rows = _q("SELECT h.payload FROM task_handoff h JOIN job_async_task t ON t.id = h.task_id "
-              "WHERE t.job_id = :j AND t.stage = 'final_render' AND t.is_current AND h.state = 'adopted'", j=job)
-    return rows[0]["payload"]["renders"][str(sid)]["ink_visible"][str(bid)]
+def _n6_boundary_failed(c, job):
+    """N6 이미지 경계 이탈 실패(PM 12-01 · 12-02 — docs/openapi.yaml FIN-01): 산출물 없음 · failed/N6 · 재시도 불가 errorCode."""
+    item = [i for i in c.get(f"/v1/jobs/{job}/tasks").json()["items"] if i["taskType"] == "render"][0]
+    j = c.get(f"/v1/jobs/{job}").json()
+    return (c.get(f"/v1/jobs/{job}/deliverables").json()["deliverables"] == [] and (j["status"], j["currentStep"]) == ("failed", "N6")
+            and (item["status"], item["errorCode"], item["retryable"]) == ("failed", "IMAGE_BOUNDARY_EXCEEDED", False))
 
 
 def test_over_section_scale_is_drawn_and_adopted_through_preview_and_n6(env, monkeypatch):
-    """예전 분기가 글자를 빼던 구간(줄 높이 > 섹션 높이)을 API 로 끝까지 — 미리보기·최종 모두 글자가 있고 넘침으로 표시된다."""
+    """예전 분기가 글자를 빼던 구간(줄 높이 > 섹션 높이)을 API 로 끝까지 — 미리보기는 글자가 있고 넘침으로 표시된다(N5 차단 없음).
+    N6 는 글자가 섹션 밖으로 잘리므로 이미지 경계 이탈 실패다(PM 12-01 · 12-02 — 2차 규칙 PM 11-09 의 「N6 도 넘침으로 채택」을 대체).
+    섹션 이미지는 미리보기 그대로 남고 산출물은 만들지 않는다."""
     from app import s3
 
     store = env["store"]
@@ -455,14 +459,15 @@ def test_over_section_scale_is_drawn_and_adopted_through_preview_and_n6(env, mon
 
     assert c.post(f"/v1/jobs/{job}/confirm", json={"acknowledgedWarnings": []}).status_code == 200
     env["q"].drain()
-    assert c.get(f"/v1/jobs/{job}/deliverables").json()["deliverables"][0]["renderStatus"] == "done"
+    assert _n6_boundary_failed(c, job)
     assert _q("SELECT overflow FROM text_block WHERE id = :b", b=b["id"])[0]["overflow"] is True
     final = _image(env, _section_key(sid))
-    assert ImageChops.difference(preview, final).getbbox() is None  # 같은 입력이면 미리보기와 최종이 같은 그림
+    assert ImageChops.difference(preview, final).getbbox() is None  # 실패한 N6 는 섹션 이미지를 바꾸지 않는다(미리보기 그대로)
 
 
 def test_no_ink_at_normal_scale_is_adopted_as_overflow_and_recorded(env, monkeypatch):
-    """정상 배율 재현 — 섹션 맨 아래 1px 박스(범위 검증 통과). 실패로 확정하지 않았으므로 미리보기·N6 모두 넘침으로 채택되고 기록만 남는다."""
+    """정상 배율 재현 — 섹션 맨 아래 1px 박스(범위 검증 통과). 미리보기는 넘침으로 채택되고 기록만 남는다(N5 차단 없음).
+    N6 는 글자가 섹션 밖에 있으므로 이미지 경계 이탈 실패다(PM 12-01 · 12-02). 실패 상세는 내부 실패 인계에만 남는다."""
     from app import s3
 
     store = env["store"]
@@ -479,8 +484,11 @@ def test_no_ink_at_normal_scale_is_adopted_as_overflow_and_recorded(env, monkeyp
     assert _preview_measure(sid, b["id"])["ink_visible"] is False
     assert c.post(f"/v1/jobs/{job}/confirm", json={"acknowledgedWarnings": []}).status_code == 200
     env["q"].drain()
-    assert c.get(f"/v1/jobs/{job}/deliverables").json()["deliverables"][0]["renderStatus"] == "done"
-    assert _final_ink(job, sid, b["id"]) is False
+    assert _n6_boundary_failed(c, job)
+    rows = _q("SELECT h.payload FROM task_handoff h JOIN job_async_task t ON t.id = h.task_id "
+              "WHERE t.job_id = :j AND t.stage = 'final_render' AND t.is_current AND h.state = 'adopted'", j=job)
+    bf = {f["section_id"]: f for f in rows[0]["payload"]["boundary_failures"]}
+    assert b["id"] in bf[sid]["block_ids"] and bf[sid]["blocks"][str(b["id"])]["sectionClip"]["fullyOutside"] is True
 
 
 @pytest.mark.parametrize("scale", [1e3, 1e9, 1e300])

@@ -7,7 +7,8 @@ BE 렌더 결과에 그대로 부르는 접착부. 측정을 새로 하지 않�
 - 박스 넘침(`box_overflow`)과 경계 이탈(`section_clip` · 최종 이탈)은 다른 값이다. 박스 넘침만으로는 아무것도 막지 않는다.
 - 블록 간 겹침은 다루지 않는다(12월 N5 겹침 = FE 담당, PM 12-01).
 
-공개 계약(오류 코드 값 · `/preview` 응답 필드)은 정본 합의 전이다 — 여기 값이 공개 응답으로 나가는 곳은 없다(내부 인계 기록만).
+공개로 나가는 것은 task errorCode 값(`ERROR_CODE`)과 기존 retryable 판단뿐이다. 판정 상세는 내부 인계 기록에만 남는다
+(`/preview` 판정 · 실패 상세 공개는 후속 — PM 12-02).
 """
 from __future__ import annotations
 
@@ -17,10 +18,11 @@ from pipeline.handoff import typeset_boundary as tb
 
 RULE_VERSION = tb.RULE_VERSION  # 판정 규칙판 — 판정 기록의 유효 키(재사용 · 최신 판정). 렌더 입력 지문과 섞지 않는다
 
-# N6 경계 이탈 실패의 task errorCode — 정본(openapi · README) 합의 전이라 값을 두지 않는다(계약안 2판 4.2-8-2 · AGENTS.md
-# 「문서에 없는 것은 코드에서 정하지 않는다」). None 인 동안 경계 이탈은 판정 · 내부 기록만 하고 N6 를 실패시키지 않는다
-# (지금 운영 동작과 같음). 합의된 값을 여기 한 곳에 넣으면 N6 실패 · retryable false · 재시도 409 가 함께 켜진다.
-ERROR_CODE: str | None = None
+# N6 경계 이탈 실패의 task errorCode(PM 12-01 · 12-02 · FE 12-02 — docs/openapi.yaml FIN-01 · JobAsyncTaskItem.errorCode).
+# 이 한 곳이 N6 실패 · retryable false · 재시도 409(execution.retry_blocked) · 자동 재시도 없음을 함께 켠다. None 이면 판정 · 내부 기록만
+# 하고 N6 를 실패시키지 않는다. 실제 활성화(배포)는 FE 경계 오류 화면과 같은 배포로 한다.
+# 실패 상세(섹션 · 블록 · 입력 식별)는 내부 기록(실패 인계 payload)에만 남기고 공개 응답에 싣지 않는다(후속 — PM 12-02).
+ERROR_CODE: str | None = "IMAGE_BOUNDARY_EXCEEDED"
 
 
 def enforced() -> bool:

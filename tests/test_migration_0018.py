@@ -87,8 +87,8 @@ def test_head_function_is_0015_definition_with_only_the_terminal_condition_chang
     assert g18.replace(m.NEW_TERMINAL, m.OLD_TERMINAL) == g15  # 그 한 조건 말고는 0015 정의 그대로
     assert "'text_check', 'translation_review'" in g18  # 0015 가 더한 검사 단계 규칙 유지
     with db.connect() as c:
-        # head 는 0019(임베딩 표 — 트리거를 바꾸지 않음)이므로 head 의 함수 = 0018 정의
-        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0019"
+        # head 는 0021(0019 임베딩 표 · 0020 사전 열쇠 · 0021 A+ 채널 시드 — 모두 트리거를 바꾸지 않음)이므로 head 의 함수 = 0018 정의
+        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0021"
         assert _prosrc(c) == _body(g18)
 
 
@@ -199,7 +199,7 @@ def test_downgrade_restores_0015_function_only_then_upgrade_again(db):
     finally:
         command.upgrade(alembic_config(), "head")
     with db.connect() as c:
-        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0019"  # head(0019 는 트리거를 바꾸지 않음)
+        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0021"  # head(0019 · 0020 · 0021 은 트리거를 바꾸지 않음)
         assert _prosrc(c) == _body(m.guard_0018())
     with db.begin() as c:
         _reopen_sql(c, reopened)  # 다시 허용

@@ -1,0 +1,234 @@
+"""A+ 결과 판 조회 · 텍스트 슬롯 저장 — 정본 docs/openapi.yaml aplusGet · aplusTextSlotPatch, docs/README.md 7.9 ①(FE 12-01 D1 ~ D6).
+
+- 조회: 작업의 현재 결과 판(aplus_result 한 행). 없으면 200 + resultId null · 빈 배열(D4). 모듈은 displayOrder(만든 모듈만 position 차례 1부터 — D1),
+  슬롯은 order(기본 순서 — D2) 오름차순. 서버가 아직 채우지 않는 것: 모듈 render(null) · images([]) · 슬롯 check(null) · signals([])
+  — README 7.9 ③ A11 · M · S 미결.
+- 저장: 블록 PATCH 「저장 공통」 처리 순서 그대로(형식 422 → 소유 404 → 작업 잠금 503 → N5 아니면 409 → 멱등 → 대상 슬롯 404 → revision 409
+  → 업무 검증 400 → 같은 값 → 적용). 원본 블록은 바꾸지 않는다 — 출처 블록의 A+ 「사용자수정」 표시는 위치 · 수단 미정이라 미구현(README 7.9 ③ A12).
+  슬롯 검사 등록 · 모듈 재판정 렌더는 미결 · 미연결이라 하지 않는다(rerenderTaskId 는 늘 null).
+- 배치는 블록과 같은 저장 모양 · 같은 생략/null 의미(app/layout_adjust). 정규화는 블록의 현행 2차 규칙 중 fontScale 1.0 → null 만 —
+  서버는 템플릿 기본 글 영역을 모르므로 상자는 null 로 바꾸지 않는다(D6). C-1 전환(정규화 없음 · 해제 = 자동 조정값)은 전환 시점 결정 전이라 하지 않는다.
+"""
+from __future__ import annotations
+
+import dataclasses
+import json
+import re
+from typing import Any, Optional
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+from pydantic import BaseModel, ConfigDict, StrictStr, field_validator, model_validator
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app import edit_idempotency as idem
+from app import layout_adjust as layout
+from app.db import get_db
+from app.routers.cfm import LayoutAdjustBody, _require_job_owned
+from app.security import get_current_seller
+
+router = APIRouter(tags=["Review"])
+
+CANVAS_WIDTH, CANVAS_HEIGHT = 970, 300  # 모듈 캔버스(좌표계 합의 FE 12-01)
+_OP_SLOT_PATCH = "aplusTextSlotPatch"
+
+# D2 기본 순서: label → headline → subheadline → body → 반복 항목(순번 차례로 title · body). 템플릿별 예외는 미합의.
+_MODULE_FIELD_RANK = {"label": 0, "headline": 1, "subheadline": 2, "body": 3}
+_ITEM_FIELD_RANK = {"title": 0, "body": 1}
+_ITEM_PATH = re.compile(r"^items\[\d+\]\.")
+
+
+def _slot_rank(r) -> tuple:
+    """기본 순서 열쇠. 모듈 수준 칸 → 반복 항목(순번 · title · body). 알 수 없는 칸은 맨 뒤(fieldPath 차례) — AI 규격 칸 밖이라 생기지 않아야 한다."""
+    if r["item_index"] is None and r["field"] in _MODULE_FIELD_RANK and not _ITEM_PATH.match(r["field_path"]):
+        return (0, _MODULE_FIELD_RANK[r["field"]], 0, "", r["id"])
+    if r["item_index"] is not None and r["field"] in _ITEM_FIELD_RANK:
+        return (1, r["item_index"], _ITEM_FIELD_RANK[r["field"]], "", r["id"])
+    return (2, 0, 0, r["field_path"], r["id"])
+
+
+def _slot_dict(r, order: int) -> dict:
+    return {
+        "textSlotId": r["id"],
+        "field": r["field"],
+        "itemIndex": r["item_index"],
+        "fieldPath": r["field_path"],
+        "order": order,
+        "text": r["text"],
+        "textOrigin": r["text_origin"],
+        "sourceBlockIds": list(r["source_block_ids"] or []),
+        "revision": r["revision"],
+        "edited": r["edited"],
+        "layoutAdjust": layout.layout_view(layout.parse(r["layout_adjust"])),
+        "check": None,  # 슬롯 검사 기준 미결(README 7.9 ③ S) — 출처 블록 검사로 채우지 않는다
+        "signals": [],  # 같은 이유 — 출처 블록의 참고 신호는 섞지 않는다
+    }
+
+
+_SLOT_COLS = ("ts.id, ts.module_id, ts.field, ts.item_index, ts.field_path, ts.text, ts.text_origin, ts.source_block_ids, "
+              "ts.revision, ts.edited, ts.layout_adjust")
+
+
+def _ordered_slots(rows) -> list[dict]:
+    """한 모듈의 슬롯 행 → 계약 AplusTextSlot 목록(order 1부터 · 배열 순서 = order)."""
+    return [_slot_dict(r, i) for i, r in enumerate(sorted(rows, key=_slot_rank), start=1)]
+
+
+def _slot_view(db: Session, slot_id: int) -> dict:
+    """슬롯 하나를 조회 응답과 같은 모양 · 같은 order 로(같은 모듈 슬롯 전체로 순서를 센다)."""
+    rows = db.execute(text(
+        f"SELECT {_SLOT_COLS} FROM aplus_text_slot ts "
+        "WHERE ts.module_id = (SELECT module_id FROM aplus_text_slot WHERE id = :t)"), {"t": slot_id}).mappings().all()
+    return next(s for s in _ordered_slots(rows) if s["textSlotId"] == slot_id)
+
+
+def result_view(db: Session, job_id: int) -> dict:
+    """계약 AplusResult. 결과 판이 없으면 D4 응답."""
+    res = db.execute(text("SELECT id, omitted_positions FROM aplus_result WHERE job_id = :j"), {"j": job_id}).mappings().first()
+    if res is None:
+        return {"resultId": None, "omittedPositions": [], "modules": []}
+    mods = db.execute(text(
+        "SELECT id, position, state, template, layout, mode, mirror FROM aplus_module WHERE result_id = :r ORDER BY position, id"),
+        {"r": res["id"]}).mappings().all()
+    slots: dict[int, list] = {}
+    for r in db.execute(text(
+            f"SELECT {_SLOT_COLS} FROM aplus_text_slot ts JOIN aplus_module m ON m.id = ts.module_id WHERE m.result_id = :r"),
+            {"r": res["id"]}).mappings().all():
+        slots.setdefault(r["module_id"], []).append(r)
+    omitted = res["omitted_positions"]
+    if isinstance(omitted, str):
+        omitted = json.loads(omitted)
+    return {
+        "resultId": res["id"],
+        "omittedPositions": sorted(omitted, key=lambda o: o["position"]),
+        "modules": [{
+            "moduleId": m["id"],
+            "position": m["position"],
+            "displayOrder": n,  # D1: 만든 모듈만 position 차례로 1부터(제외 모듈도 번호 유지 — 제외는 상태일 뿐 행이 남는다)
+            "state": m["state"],
+            "template": m["template"],
+            "layout": m["layout"],
+            "mode": m["mode"],
+            "mirror": m["mirror"],
+            "texts": _ordered_slots(slots.get(m["id"], [])),
+            "images": [],  # 이미지 슬롯 생성 미연결(③ A11)
+            "render": None,  # 모듈 판정 렌더 미연결(③ A11 · M)
+        } for n, m in enumerate(mods, start=1)],
+    }
+
+
+@router.get("/jobs/{job_id}/aplus", summary="A+ 결과 판 조회(모듈 · 텍스트 슬롯)")
+def get_aplus(job_id: int, db: Session = Depends(get_db), seller_id: int = Depends(get_current_seller)):
+    from app.flows import preview_view
+
+    preview_view.read_snapshot(db)  # 판 · 모듈 · 슬롯을 한 조회 시점으로
+    _require_job_owned(db, job_id, seller_id)
+    return result_view(db, job_id)
+
+
+class SlotUpdate(BaseModel):
+    """요청 형식(계약 AplusTextSlotPatch): revision 필수(정수 값), text · layoutAdjust 는 바꾼 것만, 정의되지 않은 키 422.
+    text 는 문자열만(null · 숫자 422). text · layoutAdjust 둘 다 없으면(revision 만) 422(README 7.9 ① — FE 동의 12-02)."""
+    model_config = ConfigDict(extra="forbid")
+
+    text: Optional[StrictStr] = None
+    revision: int
+    layoutAdjust: Optional[LayoutAdjustBody] = None  # 생략 = 그대로, null = 셀러 조정 전부 해제(model_fields_set 으로 구분)
+
+    @field_validator("revision", mode="before")
+    @classmethod
+    def _integer_value(cls, v):
+        return idem.integer_value(v)
+
+    @field_validator("text", mode="before")
+    @classmethod
+    def _text_not_null(cls, v):
+        if v is None:
+            raise ValueError("text must be a string")
+        return v
+
+    @model_validator(mode="after")
+    def _has_change(self):
+        if not ({"text", "layoutAdjust"} & self.model_fields_set):
+            raise ValueError("at least one of text, layoutAdjust is required")
+        return self
+
+
+def _check_canvas(db: Session, state: layout.LayoutState) -> None:
+    """업무 검증(저장 공통 7단계 자리 — README 7.9 ① 「슬롯 배치」 · FE 동의 12-02): 요청을 기존 값과 합성한 **최종 적용 셀러 상자**가
+    모듈 캔버스 안이어야 한다(허용 오차 없음 · 보정하지 않음 · 400). 셀러 상자가 없으면(해제 · 처음부터 없음) 적용 상자는 템플릿 기본 글 영역이고,
+    서버는 그 값을 모르므로(작업에 고정된 규격 · 디자인 판의 기본값 — 계산 경로 없음) 검사하지 않는다. 글자 ink 넘침은 이 검사와 별개다."""
+    box = state.user_box
+    if box is None:
+        return
+    errs = layout.box_range_errors(box, CANVAS_WIDTH, CANVAS_HEIGHT)
+    if errs:
+        db.rollback()
+        raise HTTPException(status_code=400, detail={
+            "code": "VALIDATION_ERROR", "message": "layoutAdjust.box must be inside the module canvas",
+            "fields": [{"loc": ["body", "layoutAdjust", "box"], "msg": m.replace("section", "canvas")} for m in errs]})
+
+
+@router.patch("/jobs/{job_id}/aplus/text-slots/{text_slot_id}", summary="A+ 텍스트 슬롯 수정(문구 · 배치 · 멱등)")
+def update_text_slot(
+    job_id: int,
+    text_slot_id: int,
+    body: SlotUpdate,
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key", min_length=1, max_length=128,
+                                            pattern=idem.KEY_PATTERN),
+    db: Session = Depends(get_db),
+    seller_id: int = Depends(get_current_seller),
+):
+    from app import execution
+
+    _require_job_owned(db, job_id, seller_id)
+    sha = idem.request_sha256(_OP_SLOT_PATCH, {"jobId": job_id, "textSlotId": text_slot_id},
+                              layout.canonical_number(body.model_dump(exclude_unset=True)))
+    with idem.lock_window(db):  # 잠금 대기 한도 초과 → 503
+        job = execution.lock_job(db, job_id)
+        if job["current_step"] != "N5" or job["status"] != "review":
+            raise HTTPException(status_code=409, detail={"code": "INVALID_STATE", "message": "A+ 슬롯은 N5 검수 중에만 수정한다",
+                                                         "reason": "job_not_editable"})
+        cur = db.execute(text(
+            "SELECT ts.id, ts.text, ts.revision, ts.layout_adjust FROM aplus_text_slot ts "
+            "JOIN aplus_module m ON m.id = ts.module_id JOIN aplus_result r ON r.id = m.result_id "
+            "WHERE ts.id = :t AND r.job_id = :j FOR UPDATE OF ts"), {"t": text_slot_id, "j": job_id}).mappings().first()
+    replayed = idem.replay_or_reject(db, seller_id=seller_id, job_id=job_id, operation=_OP_SLOT_PATCH, key=idempotency_key, sha=sha)
+    if replayed is not None:
+        return replayed
+    if not cur:
+        db.rollback()
+        raise HTTPException(status_code=404, detail="text slot not found")
+    if cur["revision"] != body.revision:
+        latest = _slot_view(db, text_slot_id)
+        db.rollback()
+        raise HTTPException(status_code=409, detail={"code": "REVISION_CONFLICT", "message": "text slot was changed", "current": latest})
+
+    state = layout.parse(cur["layout_adjust"])
+    new_state = state
+    if "layoutAdjust" in body.model_fields_set:
+        patch = None if body.layoutAdjust is None else body.layoutAdjust.model_dump(exclude_unset=True)
+        new_state = layout.apply_patch(state, patch, None)  # 기본 상자를 모른다 → 상자 정규화 없음(D6), fontScale 1.0 → null 만
+        _check_canvas(db, new_state)  # 부분 layoutAdjust(예: fontScale 만)도 기존 상자와 합성한 최종 상자를 본다
+    text_changed = "text" in body.model_fields_set and body.text != cur["text"]
+    if text_changed and new_state.system is not None and new_state.system.get("line_break_applied"):
+        # AI-16(12-02): 셀러가 문구를 고치면 자동 조정을 다시 부르지 않는다. 지난 자동 줄바꿈 적용만 해제하고 배율 등 나머지 system 값은
+        # 그대로 둔다. 셀러가 넣은 줄바꿈은 문구 그대로 저장된다(이 서버는 문구를 바꾸지 않는다).
+        new_state = dataclasses.replace(new_state, system={**new_state.system, "line_break_applied": False})
+    layout_changed = new_state != state
+    if text_changed:
+        db.execute(text("UPDATE aplus_text_slot SET text = :x, edited = true WHERE id = :t"), {"x": body.text, "t": text_slot_id})
+        # 원본 블록(text_block)은 읽지도 쓰지도 않는다 — A+ 슬롯 저장은 원본 번역 처리(blockStatus · 경고 · 재시도 · 확정 확인)를 바꾸지 않는다
+        # (README 7.9 ③ A12 · tests/test_aplus_source_block_regression.py). 출처 블록의 A+ 「사용자수정」 표시는 위치 · 수단 미정 — 미구현.
+    if layout_changed:
+        saved = layout.dump(new_state)
+        db.execute(text("UPDATE aplus_text_slot SET layout_adjust = CAST(:a AS jsonb) WHERE id = :t"),
+                   {"a": None if saved is None else json.dumps(saved, ensure_ascii=False), "t": text_slot_id})
+    if text_changed or layout_changed:  # 둘 다 바뀌어도 revision 은 한 번
+        db.execute(text("UPDATE aplus_text_slot SET revision = revision + 1, updated_at = now() WHERE id = :t"), {"t": text_slot_id})
+    resp: dict[str, Any] = {"textSlot": _slot_view(db, text_slot_id), "rerenderTaskId": None}  # 모듈 재판정 렌더 미연결(③ O4)
+    if idempotency_key is not None:
+        idem.record(db, seller_id=seller_id, job_id=job_id, operation=_OP_SLOT_PATCH, key=idempotency_key, sha=sha,
+                    status_code=200, response=resp)
+    db.commit()
+    return resp

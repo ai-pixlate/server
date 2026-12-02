@@ -58,7 +58,10 @@ for key,num,den in [('whole_source_section',0,34),('original_background',0,99),(
     check('OP03 '+key,(o['fallbacks'][key]['numerator'],o['fallbacks'][key]['denominator'])==(num,den))
 check('기본 스타일 미산출',o['fallbacks']['default_style']['percent'] is None)
 pending=read('TQ03-pending.json')
-check('TQ03 대기686 점수 null',pending['status']=='Colab 평가 진행 중 · 결과 대기' and pending['target_count']==sum(pending['by_product'].values())==686 and pending['score'] is None and pending['mean'] is None)
+check('TQ03 이전 대기기록 보존',pending['status']=='Colab 평가 진행 중 · 결과 대기' and pending['target_count']==sum(pending['by_product'].values())==686 and pending['score'] is None and pending['mean'] is None)
+import subprocess, sys
+subprocess.run([sys.executable, '-B', str(ROOT/'verify_tq03.py')], check=True)
+check('TQ03 수신결과 검증',read('tq03-validation.json')['status']=='passed')
 md=(ROOT/'README.md').read_text(encoding='utf-8')
 representative=f"{t['overall']['measured_subset_cer_percent']:.4f}%(98개 실측, 508/14,818자)"
 tq_row=next(line for line in md.splitlines() if line.startswith('| TQ01 OCR CER |'))
@@ -70,7 +73,7 @@ for link in re.findall(r'\]\(([^)]+)\)',md):
     if link.startswith('https://'):
         continue
     check('상대 링크:'+link,link=='validation.json' or (ROOT/link.split('#')[0]).exists())
-check('최초시도/실험/대기 구분',all(x in md for x in ['12/31','오프라인 복구 실험이며 실제 N6 파이프라인 성공이 아니다','Colab 평가 진행 중 · 결과 대기']))
+check('최초시도/실험/검증결과 구분',all(x in md for x in ['12/31','오프라인 복구 실험이며 실제 N6 파이프라인 성공이 아니다','631/686']))
 result={'status':'passed','checks':checks,'check_count':len(checks),'network_calls':0,'model_calls':0,'source_files_modified':0,'scope':'사본 해시·기존 PM 원장의 산술 일치·미측정 null·로컬 링크 검증. PM 재검수/제품 회귀테스트 아님. 원격 CI 통과를 의미하지 않음.'}
 (ROOT/'validation.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 print(json.dumps({'status':'passed','checks':len(checks)},ensure_ascii=False))

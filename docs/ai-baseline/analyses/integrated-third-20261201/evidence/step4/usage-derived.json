@@ -1,0 +1,155 @@
+{
+  "total": {
+    "API_requests": 488,
+    "statuses": {
+      "done": 479,
+      "failed": 9
+    },
+    "known_estimate_USD": 2.54741775,
+    "unresolved_requests": 40,
+    "reserved_USD": 41.6,
+    "budget_occupancy_USD": 44.14741775,
+    "returned_tokens": {
+      "prompt_token_count": 1068838,
+      "candidates_token_count": 130261,
+      "thoughts_token_count": 363316,
+      "total_token_count": 1562415
+    },
+    "actual_invoice_USD": null
+  },
+  "by_product": {
+    "GS-01": {
+      "API_requests": 111,
+      "statuses": {
+        "done": 108,
+        "failed": 3
+      },
+      "known_estimate_USD": 0.6723615000000001,
+      "unresolved_requests": 13,
+      "reserved_USD": 13.52,
+      "budget_occupancy_USD": 14.1923615,
+      "returned_tokens": {
+        "prompt_token_count": 256195,
+        "candidates_token_count": 33595,
+        "thoughts_token_count": 104162,
+        "total_token_count": 393952
+      },
+      "actual_invoice_USD": null
+    },
+    "GS-02": {
+      "API_requests": 203,
+      "statuses": {
+        "done": 201,
+        "failed": 2
+      },
+      "known_estimate_USD": 1.015146,
+      "unresolved_requests": 15,
+      "reserved_USD": 15.600000000000001,
+      "budget_occupancy_USD": 16.615146000000003,
+      "returned_tokens": {
+        "prompt_token_count": 450976,
+        "candidates_token_count": 54393,
+        "thoughts_token_count": 137308,
+        "total_token_count": 642677
+      },
+      "actual_invoice_USD": null
+    },
+    "GS-03": {
+      "API_requests": 174,
+      "statuses": {
+        "done": 170,
+        "failed": 4
+      },
+      "known_estimate_USD": 0.85991025,
+      "unresolved_requests": 12,
+      "reserved_USD": 12.48,
+      "budget_occupancy_USD": 13.33991025,
+      "returned_tokens": {
+        "prompt_token_count": 361667,
+        "candidates_token_count": 42273,
+        "thoughts_token_count": 121846,
+        "total_token_count": 525786
+      },
+      "actual_invoice_USD": null
+    }
+  },
+  "by_task": {
+    "app.tasks.run_analyze": {
+      "API_requests": 173,
+      "statuses": {
+        "done": 168,
+        "failed": 5
+      },
+      "known_estimate_USD": 0.84231675,
+      "unresolved_requests": 18,
+      "reserved_USD": 18.72,
+      "budget_occupancy_USD": 19.562316749999997,
+      "returned_tokens": {
+        "prompt_token_count": 262773,
+        "candidates_token_count": 16632,
+        "thoughts_token_count": 163956,
+        "total_token_count": 443361
+      },
+      "actual_invoice_USD": null
+    },
+    "app.tasks.run_judge": {
+      "API_requests": 112,
+      "statuses": {
+        "done": 109,
+        "failed": 3
+      },
+      "known_estimate_USD": 0.82525425,
+      "unresolved_requests": 8,
+      "reserved_USD": 8.32,
+      "budget_occupancy_USD": 9.14525425,
+      "returned_tokens": {
+        "prompt_token_count": 424783,
+        "candidates_token_count": 66256,
+        "thoughts_token_count": 75606,
+        "total_token_count": 566645
+      },
+      "actual_invoice_USD": null
+    },
+    "app.tasks.run_label": {
+      "API_requests": 102,
+      "statuses": {
+        "done": 102
+      },
+      "known_estimate_USD": 0.37447875,
+      "unresolved_requests": 0,
+      "reserved_USD": 0.0,
+      "budget_occupancy_USD": 0.37447875,
+      "returned_tokens": {
+        "prompt_token_count": 272440,
+        "candidates_token_count": 19772,
+        "thoughts_token_count": 25601,
+        "total_token_count": 317813
+      },
+      "actual_invoice_USD": null
+    },
+    "app.tasks.run_translate": {
+      "API_requests": 101,
+      "statuses": {
+        "done": 100,
+        "failed": 1
+      },
+      "known_estimate_USD": 0.505368,
+      "unresolved_requests": 14,
+      "reserved_USD": 14.56,
+      "budget_occupancy_USD": 15.065368000000001,
+      "returned_tokens": {
+        "prompt_token_count": 108842,
+        "candidates_token_count": 27601,
+        "thoughts_token_count": 98153,
+        "total_token_count": 234596
+      },
+      "actual_invoice_USD": null
+    }
+  },
+  "pricing_basis": "보존 manifest.generation_config.budget: input $0.75/M; candidates+thoughts $3.75/M. 현재 단가로 재가격하지 않음. usage 없는 40개는 각 $1.04 예약 유지.",
+  "remaining_budget_USD": 5.8525822499999975,
+  "remaining_request_cap": 879,
+  "generation_unchanged": true,
+  "evaluation_API_requests_this_step": 0,
+  "Codex_chat_cost": null
+}

@@ -1,0 +1,22 @@
+{
+  "status": "passed",
+  "ai_model_calls": 0,
+  "evaluation_images_generated": 0,
+  "test_fixture": "tests/test_html_render.py와 같은 Soft skin 합성 블록",
+  "renderer": "html-typeset/1+chromium-159.0.8154.6",
+  "bundle": "fe-6728468a45ec798a7a51d73f935521e332b92792",
+  "chromium": "159.0.8154.6",
+  "width": 860,
+  "height": 120,
+  "png_sha256": "2b23e973e3ade90fb5f990a3e16b89e750fbbc3396b05b0164e43adca6a24a05",
+  "fonts_served": {
+    "dist/web/static/pretendard.css": "479ddc1caf4fa5ef806598d7b7cec1b5f2d1993236eb9c82a42046bbe9c3275d"
+  },
+  "decimal_case": {
+    "status": "release_render_failure",
+    "reason": "블록 7 글자 크기를 지정대로 그릴 수 없다: 지정 36.6933px · 실제 36.6933",
+    "requested_font_px": 36.693333333333335,
+    "measured_font_px": 36.6933
+  },
+  "product_code_modified": false
+}

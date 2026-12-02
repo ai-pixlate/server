@@ -168,15 +168,16 @@ npx @redocly/cli@1 lint docs/openapi.yaml
 | 규칙 검사 연결(활성 검사 = 규칙 검사, 등록 단위, 등록 보장 ①~④, 보조 복구, 박스·배율·제외·복원만으로는 재검사 안 함) | PM 11-04·AI 회신 | confirmReview 「규칙 검사 연결」 | 구현 완료·서버 배포 대기(기본 꺼짐). 등록 보장 ⑤(배포 때 기존 N5 일괄 등록)는 대상 정책 미정 | `feature/translate-check-connect` |
 | 검사 상태 5값·FE 처리, `check.inputKey`(불투명 문자열, 같은지만 비교) | FE 11-03·AI 11-04 | `BlockCheck`·`TextBlock.check` | 구현 완료·서버 배포 대기(기본 꺼짐)(FE 연동 전) | `feature/translate-check-connect` |
 | 검사 중 확정 거절(409 `check_not_settled`·`details.blocks`·`registeredBlockIds`)·버튼 비활성 | PM 10-29·FE 11-04 | confirmReview·예시 `checkNotSettled` | 구현 완료·서버 배포 대기(기본 꺼짐). `registeredBlockIds` 문구·FE 처리 확인 대기 | `feature/translate-check-connect` |
-| 검사 최종 실패는 확인 없이 확정 통과 | PM 11-04 | confirmReview·`BlockCheck.state` | 구현 완료·서버 배포 대기(기본 꺼짐) | `feature/translate-check-connect` |
+| 검사 최종 실패는 서버가 추가 확인을 요구하지 않고 확정 통과(서버 확인 이력 · 새 확인 API · 확정 409 없음, 필수 확인은 `translation_failed`만). 12월 규칙 검사 실패 · 미해결 규제 경고의 확정 확인은 FE 화면 정책(서버 계약 아님) | PM 11-04 · PM 12-02 | confirmReview 「검사가 최종 실패한 블록」·`BlockCheck.state` | 구현 완료·서버 배포 대기(기본 꺼짐) · FE 화면 확인은 화면 | `feature/translate-check-connect` · 문구 `feature/preview-last-overflow-signals` |
 | 검사 신호 연결 — 강제 용어 미적용 → `mandatory_term_unapplied`, 원판정 regulated·conditional → `prohibited_expression`(allowed·그 밖 값·원판정 없는 이전 저장분은 신호 없음), 원판정 값 저장 보존 | 기존 계약(API 6-11 확인) | confirmReview 「규칙 검사 연결」·`SignalCode` | 구현 완료·서버 배포 대기(기본 꺼짐) | `fix/check-signals` |
-| 검사 신호는 settled일 때만 · 블록·코드당 1개 | API 권고(6-11) | `BlockCheck.inputKey`·confirmReview | 구현 완료·서버 배포 대기(기본 꺼짐) · **FE 확인 대기** | `fix/check-signals` |
+| 검사 신호는 settled일 때만 | API 권고(6-11) · FE 12-01(최신성 = `check.state` · `inputKey`, revision 아님) | `BlockCheck.inputKey`·confirmReview | 구현 완료·서버 배포 대기(기본 꺼짐) | `fix/check-signals` |
+| 규칙 규제 신호 = 블록 × 검사 항목 — `itemKey`(블록 안 사전 `external_id` · 채택 때 flag에 보존) · `locations[{problemText, start, end}]`(문제 표현은 늘 보존 · 좌표는 현재 `trans1` 기준 UTF-16 반개구간, 서버 내부 SHA-256 대조 · 구간 문자열이 맞을 때만, 아니면 `start` · `end` 둘 다 null — 좌표 = 강조 가능 여부, 최신성은 `check.state` · `inputKey`) · 목록 키 (blockId, code, itemKey) — 한 응답 안에서만 · SHA 비공개 · 이전 저장분은 `itemKey` null 한 신호에 여러 표현(추정 · 숨김 · 자동 재검사 없음) · 강제 용어는 블록 × 코드 1개 유지 · 규칙 사유 `reason` = 검사 요청 때 고정한 사전 묶음의 사유 원문(없으면 null, 채택 때 저장) · 금지/조건부 구분 `regulationVerdict`(regulated · conditional = 사전 원판정값, 칩은 이 사전값 기준 · 이전 저장분에 섞이면 null = 공통 경고) | FE 11-27 · 11-30 · 12-01 · 12-01 후속(F-1~F-4) · AI-10 · AI-30 · AI-31(12-01) · PM 12-02(규칙 사유 이번 출시 제공) | `ReviewSignal.itemKey`·`ReviewSignal.locations`·`ReviewSignal.reason`·`ReviewSignal.regulationVerdict`·confirmReview 「신호 단위 · 항목 · 위치」 | 구현 완료·서버 배포 대기(기본 꺼짐). LLM 축(판단 이유 · `unverifiedConditions` · `condition_unverifiable` 칩)은 LLM 연결 때 | `feature/preview-last-overflow-signals` |
 | 셀러가 고칠 수 없는 검사 오류(용어 공급 실패·강제 용어 충돌·`input_invalid`·`bundle_invalid`·사전 묶음 변환 실패·검사 보고/요청 무결성)도 failed — 확정 통과(등록 불가 섹션도 N4에서 멈추지 않음), 다른 섹션 조회·편집 유지. 범위: 실행된 시도는 서버가 고정한 대상 블록, 섹션 공통 공급 실패는 섹션, 블록 하나의 충돌(강제 용어끼리 · 금지/허용 같은 구간)은 그 블록만 — 나머지 블록은 실제 검사(7.2 ⑨) | PM 11-10 | `BlockCheck.state`·confirmReview | 구현 완료·서버 배포 대기(기본 꺼짐) | `feature/translate-check-connect` |
 | 미리보기 재렌더 중 확정 허용·넘침 경고 비차단 | PM | confirmReview | 현행 | — |
 | 미저장 번역문 확인창 | PM | confirmReview | 화면 | — |
 | 필수 확인 = `translation_failed`, `mandatory_term_unapplied` 제외, 블록·코드 단위 한 번 확인 | PRD F-CFM-09·PM 재확인 11-04 | ConfirmRequest | 현행 | — |
 | `translation_failed` 확인 기준 `taskId`(선택 필드) | FE 11-04 | `ConfirmRequest.acknowledgedWarnings[].taskId`·`ReviewSignal.taskId`·예시 `acknowledgeTranslationFailed` | 구현 완료·서버 배포 대기(생략 = 기존 판정, 명시적 null = 422) | `feature/confirm-ack-task-id` |
-| 확인 기록 감사 로그 | PM C3 | ConfirmRequest | 계약 확정·서버 구현 대기(대상·action 이름·revision 의미 미정) | 미정 |
+| 확인 기록 감사 로그 — 대상은 확정 요청의 필수 확인(`translation_failed`)뿐. 12월 규칙 · LLM 경고와 검사 실패 확인은 FE 화면에서만 하며 서버 기록 대상이 아니다(PM 12-02) | PM C3 · PM 12-02 | ConfirmRequest | 계약 확정·서버 구현 대기(대상·action 이름·revision 의미 미정) | 미정 |
 | 섹션 실행 실패 출력 — 인페인팅 실패 = 원본 위 번역문, 이전 성공 이미지가 있는 N5 재렌더 실패 = N6에서 확정 번역문으로 다시 렌더 | PM 11-04 | confirmReview 「섹션 실행 실패의 출력」 | 현행 | — |
 | 표시 결과 없이 렌더 시도가 실패한 섹션의 N5 원본 표시(화면 표시 조건 — N4 렌더 실패 판별이 아니다. N4 판별·N6 출력은 P14·P15) | PM 11-04·FE(client PR #44) | confirmReview 「섹션 실행 실패의 출력」·reviewPreview 「표시 결과가 없을 때」 | 화면 | — |
 | category leaf만 허용 — 값이 실려 올 때 생성·수정에서 확인(생략·null = draft 미선택 허용), 없는 id·상위 분류 = 400 `VALIDATION_ERROR` `details.fields`(loc `body.categoryId`, reason 없음), 매핑 없는 leaf는 통과(common), 저장된 상위 분류는 보정·재검사하지 않음. 최초 분석(N1 — [중단]으로 돌아온 작업 포함)은 저장된 categoryId 필수·지금 leaf(같은 400 형식, 기존 분석 게이트 뒤·실행 생성 전), N2 실패 재시도는 기존 작업 재시도 호환을 위한 예외로 확인하지 않음 | PRD F-SRC-04 J41①② · 검증 시점·형식·최초 분석 조건 2026-11-12 결정(사용자) | `JobCreate.categoryId`·`JobPatch.categoryId` | 구현 완료·서버 배포 대기 | `fix/job-category-leaf` |
@@ -223,7 +224,7 @@ npx @redocly/cli@1 lint docs/openapi.yaml
 - `translation_failed` `taskId` 필수화 시점 — 2차 공개안은 선택 필드.
 
 필드 미확정
-- 조건부 규제 판정 구분 — 금지·조건부를 나누는 필드(`regulationVerdict` 후보)의 이름·값. 표시 방식(공통 `prohibited_expression` + 판정 구분)은 FE·PM 확정, 필드는 미정이라 2차 공개안에는 그 필드가 없다.
+- ~~조건부 규제 판정 구분 필드~~ — 정해짐(12-01): 규칙 신호 `ReviewSignal.regulationVerdict`(`regulated` · `conditional`, FE 11-27 동의 이름 · AI-30) — 7.1 「규칙 규제 신호」 행. LLM 신호의 구분 · 칩은 LLM 연결 때.
 - `displayTop`과 제외를 반영한 출력 위치의 분리(필드 추가 또는 의미 변경).
 - N3 단일 배열 응답.
 - `consentId` 필드와 `POST /consents`의 제거 여부.
@@ -265,7 +266,7 @@ FE 구현 (계약은 11-06 확정, 구현은 미완료)
 - 이미지 경계 이탈(Q-07) 판정 — 최종 결합 좌표계·`boundaryCheck`·확정 제한 ①~④·409 `image_boundary_exceeded`. **(PM 12-01 · 12-02)** N6 최종 렌더의 경계 이탈 **실패 처리**는 앞당겨 반영한다(7.8 「N6 이미지 경계 이탈」). 남는 것: N5 판정 응답(`boundaryCheck` · `result.boundary`) · 실패 상세(실패 섹션 · 블록 · 입력 식별) 공개와 복귀 뒤 서버 실패 블록 표시(후속 — PM 12-02). 확정 제한의 새 서버 409(`image_boundary_exceeded` 는 예약 이름)는 추가하지 않는다(PM 12-01).
 - 글자 픽셀 손실(전부·일부) 판정 — 2차는 넘침으로 채택한다(7.1, PM 11-09). 지금은 섹션별 이미지 안에 글자를 그린 뒤 N6에서 세로로 합치므로 섹션 경계를 벗어난 픽셀은 잘리고 옆 섹션으로 이어지지 않는다. 3차에 중간 섹션 이미지의 글자 손실 검출·방지와 최종 합성 이미지 경계 판정을 구현·검증한다. 서버의 내부 관측 기록(글자 픽셀 보임 여부)은 3차 판정 구현이나 안전성 검증 완료가 아니다. **(PM 12-01 · 12-02)** N6 는 섹션 촬영 영역 잘림 · 원본별 최종 합성 이탈을 판정해 실패 처리한다(7.8). N5 미리보기는 2차 규칙 그대로(차단 없음).
 - N6 최종 경계 판정 검증 인수조건(a~e)·관련 N6 오류 화면. (서버 Chromium 실렌더 · 글꼴 조합 검증은 대역 시험과 별도로 남음.) (N6 [중단]→N5 복귀는 3차에 JOB-07 N6 확장으로 반영 — 합의(FE 11-29)·구현 완료·서버 배포 대기, 7.8)
-- 검사 최종 실패·미해결 규제 경고의 확정 때 필수 확인(`check_failed` 신호·`inputKey` 확인 기준).
+- ~~검사 최종 실패·미해결 규제 경고의 확정 때 필수 확인(`check_failed` 신호·`inputKey` 확인 기준)~~ — 당시 계획(이력). 현재(PM 12-02): 규칙 · LLM 경고와 검사 실패의 12월 확인은 FE 화면에서만 한다 — 새 신호 코드(`check_failed`) · 서버 확인 이력 · 확정 409 확장은 없고, `translation_failed` 필수 확인 계약과 서버 실행 · 채택 기록은 그대로다.
 - 실행 실패 섹션 확인(`acknowledgedSections`).
 - 번역문 LLM 규제 판정(F-TRN-03).
 - 시스템 자동 조정(F-TRN-04)·`systemAdjust`·시스템 조정이 있을 때 셀러가 명시한 기본값 보존.

@@ -682,21 +682,39 @@ def execute_text_check(attempt_id: int) -> dict[str, Any]:
     return downstream._guard(attempt_id, work)
 
 
-def _flag_db(f: dict[str, Any], dict_ids: dict[str, int]) -> dict[str, Any]:
+def _flag_db(f: dict[str, Any], dict_ids: dict[str, int], reasons: dict[str, str | None] | None = None) -> dict[str, Any]:
     """AI flag(원본 external_id · glossary id 문자열) → 저장 flag(DB id). contract 7.1.
     규칙 규제 flag 의 원판정값(`dictionary_verdict_status`)은 그대로 남긴다 — contract 7.1 「regulated · conditional 매칭은
-    dictionary_verdict_status · 사전 ID · span 을 유지한다」. 공개 신호(check_signals)는 이 저장값만 보고 현재 사전 행을 다시 읽지 않는다."""
-    out = {k: v for k, v in f.items() if k not in ("external_id", "glossary_id")}
+    dictionary_verdict_status · 사전 ID · span 을 유지한다」. 공개 신호(check_signals)는 이 저장값만 보고 현재 사전 행을 다시 읽지 않는다.
+    사전 원본 ID(`external_id`)는 지우지 않고 DB id 와 함께 남긴다(합의 FE 12-01 — 공개 `itemKey` = 블록 안 external_id. 사전 전체 재적재 때
+    PK 가 새로 매겨져도 원본 ID 는 유지된다). span(problem_text · start · end) 등 AI 가 준 출처 · 대응 정보도 그대로 둔다.
+    규칙 사유(AI-10 확인 12-01): 규칙 규제 flag(producer translation_validation)에 **검사 요청 때 고정한 사전 묶음**의 그 항목 `reason` 을
+    원문 그대로 `reason` 으로 복사한다(reasons = {external_id: reason}). 묶음에 사유가 없으면 null — 허용 조건을 따로 추출 · 생성하지 않는다.
+    채택 시점의 현재 사전 표는 읽지 않는다."""
+    out = {k: v for k, v in f.items() if k != "glossary_id"}
     if "external_id" in f:
         if f["external_id"] not in dict_ids:
             raise AdoptionRejected(f"사전 항목 {f['external_id']} 의 DB id 없음", code="CHECK_RESULT_INVALID")
         out["dictionary_id"] = dict_ids[f["external_id"]]
+        if reasons is not None and f.get("producer") == "translation_validation":
+            out["reason"] = reasons.get(f["external_id"])
     if "glossary_id" in f:
         try:
             out["glossary_id"] = int(f["glossary_id"])
         except (TypeError, ValueError) as e:
             raise AdoptionRejected(f"glossary_id {f['glossary_id']!r} 변환 실패", code="CHECK_RESULT_INVALID") from e
     return out
+
+
+def _bundle_reasons(db: Session, m: dict[str, Any]) -> dict[str, str | None]:
+    """이 시도가 요청 때 고정한 사전 묶음의 항목별 사유 {external_id: reason}(AI-10 — 원문 그대로, 빈 값은 null).
+    실행과 같은 고정 묶음(bundle_handoff_id)이고, 그 지문이 시도 명세의 bundle_sha256 과 다르면 채택하지 않는다(실행 때 검사와 같은 기준)."""
+    from app.dictionary_bundle import entries_by_ref
+
+    bundle = _bundle_of_handoff(db, m["bundle_handoff_id"])
+    if bundle.get("sha256") != m.get("bundle_sha256"):
+        raise AdoptionRejected("고정한 사전 묶음의 내용이 다르다", code="INPUT_CHANGED")
+    return {k: (e.get("reason") or None) for k, e in entries_by_ref(bundle).items()}
 
 
 class TextCheckHandler:
@@ -735,10 +753,11 @@ class TextCheckHandler:
         ext = sorted({f["external_id"] for b in blocks for f in b.get("flags") or [] if "external_id" in f})
         dict_ids = {r[0]: r[1] for r in db.execute(
             text("SELECT external_id, id FROM expression_dictionary WHERE external_id = ANY(:e)"), {"e": ext}).all()} if ext else {}
+        reasons = _bundle_reasons(db, m) if ext else {}
         written = {}
         for b in blocks:
             bid = want[b["block_key"]]
-            new = [_flag_db(f, dict_ids) for f in b.get("flags") or []]
+            new = [_flag_db(f, dict_ids, reasons) for f in b.get("flags") or []]
             keep = [f for f in (json_value(rows[bid]["compliance_flags"]) or []) if f.get("producer") not in OWN_PRODUCERS]
             db.execute(text("UPDATE text_block SET compliance_flags = CAST(:f AS jsonb) WHERE id = :b"),
                        {"f": stable_json(keep + new), "b": bid})
@@ -804,38 +823,119 @@ def _flag_signal_code(f: dict[str, Any]) -> str | None:
     return None
 
 
-def check_signals(flags: Any, check: dict[str, Any] | None) -> list[dict[str, Any]]:
+def utf16_offset(s: str, i: int) -> int:
+    """코드 포인트 위치 i → UTF-16 코드 단위 위치(OpenAPI ReviewSignal.locations — FE 문자열 slice 기준)."""
+    return len(s[:i].encode("utf-16-le")) // 2
+
+
+def _is_index(v: Any) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _location(f: dict[str, Any], trans1: str | None) -> dict[str, Any] | None:
+    """저장 flag 의 문제 표현 · span(검사 당시 번역문 코드 포인트 [start, end)) → 공개 위치 항목(합의 FE 12-01 후속).
+    - 문제 표현(problem_text — 검사 당시 문자열)이 없거나 문자열이 아니면 None(보존할 표현이 없다).
+    - trans1 = 현재 번역문. 검사 대상 번역문 SHA 대조를 통과했을 때만 받는다(아니면 None). 그때 좌표가 유효하고 현재 번역문의 그 구간이
+      problem_text 와 같으면 UTF-16 [start, end), 아니면 start · end 둘 다 null — 강조만 생략하고 표현은 유지한다.
+      좌표 없는 표현을 현재 번역문에서 다시 찾아 위치를 만들지 않는다. 한쪽만 null 인 항목은 만들지 않는다."""
+    s, e, p = f.get("start"), f.get("end"), f.get("problem_text")
+    if not (isinstance(p, str) and p):
+        return None
+    if trans1 is not None and _is_index(s) and _is_index(e) and 0 <= s < e <= len(trans1) and trans1[s:e] == p:
+        return {"problemText": p, "start": utf16_offset(trans1, s), "end": utf16_offset(trans1, e)}
+    return {"problemText": p, "start": None, "end": None}
+
+
+def check_signals(flags: Any, check: dict[str, Any] | None, trans1: str | None = None) -> list[dict[str, Any]]:
     """한 블록의 규칙 검사 공개 신호(ReviewSignal). 조회(GET /blocks)와 블록 저장 응답이 같은 함수를 쓴다(cfm._blocks).
     - 그 블록 검사 상태가 settled 일 때만 낸다. settled = 가장 최근 채택 결과의 inputKey 가 현재 입력 키와 같다(decide) — 채택이 그 블록의
       자기 producer flag 를 통째로 바꾸므로(TextCheckHandler.adopt) 이때 저장 flag 는 현재 입력의 결과다. in_progress · outdated · failed ·
-      missing · 검사 대상 밖(null)에서는 남아 있는 이전 flag 를 신호로 내지 않는다.
-    - 같은 블록 · 같은 코드는 1개로 묶는다(flag 여러 개 → 신호 1개). 사유 · 조문 · 근거 URL 은 null(계약 허용),
-      taskId · retryable 은 translation_failed 전용이라 null.
+      missing · 검사 대상 밖(null)에서는 남아 있는 이전 flag 를 신호로 내지 않는다. 최신성은 revision 이 아니라 이 상태 · inputKey 다(FE 12-01).
+    - 단위(합의 FE 11-30 · 12-01): prohibited_expression 은 블록 × 검사 항목 — `itemKey` = 저장 flag 의 사전 원본 ID(external_id).
+      같은 항목의 매칭 여러 개는 한 신호의 `locations` 로 모은다(같은 항목은 하나). 항목 키를 저장하기 전에 채택된 이전 저장분(external_id 없음)은
+      itemKey null 한 신호에 여러 표현 · 위치를 담는다(FE 동의 호환 형식 — 현재 사전으로 추정 · 숨김 · 자동 재검사 없음).
+      mandatory_term_unapplied 는 블록 × 코드 1개(itemKey · locations null). 그래서 (code, itemKey) 는 이 목록 안에서 겹치지 않는다.
+    - 위치(합의 FE 12-01 후속): 문제 표현은 늘 보존한다. 좌표는 현재 번역문(trans1)의 SHA-256 이 채택된 결과의 대상 번역문 SHA-256(check 의
+      내부 값 `_textSha256` — section_states)과 같고, 구간 문자열이 problem_text 와 같을 때만 UTF-16 으로 싣고, 아니면 start · end 둘 다 null.
+      좌표는 강조 가능 여부일 뿐이며 최신성은 check.state · inputKey 다. 같은 구간 · 같은 좌표 없는 표현은 하나, 좌표 있는 항목에 이미 있는 표현은
+      좌표 없이 다시 내지 않는다. 문제 표현이 없는 flag 는 위치 항목을 만들지 않는다. 순서: 좌표 있는 항목(start 순) → 좌표 없는 항목(저장 순).
+    - 사유(AI-10): 채택 때 flag 에 복사한 고정 묶음 사유(_flag_db)를 원문 그대로 `reason` 으로 낸다. 묶음에 없거나 사유를 저장하기 전
+      채택분이면 null. 한 신호의 flag 사유가 서로 다르면(이전 저장분 묶음 등) null — 섞어 만들지 않는다.
+    - 금지/조건부 구분(AI-30 · AI-31): `regulationVerdict` = 저장된 원판정값(dictionary_verdict_status — regulated · conditional). 칩은 이 사전값 기준이다.
+      한 신호의 flag 원판정값이 서로 다르면(이전 저장분 itemKey null 묶음에 금지 · 조건부가 섞인 경우) null — FE 는 구분값이 없으면 공통 경고로
+      처리한다(FE 11-27 호환). mandatory_term_unapplied 는 null.
+    - 조문 · 근거 URL 은 null(계약 허용), taskId · retryable 은 translation_failed 전용이라 null.
+    - [LLM 연결 때] 같은 (블록, itemKey) 의 LLM 결과(사유 · unverifiedConditions · condition_unverifiable 칩)를 합치는 자리. 지금 LLM producer 는 내지 않는다.
     - 확정의 필수 확인 집합(final.REQUIRED_ACK_CODES = translation_failed)에는 들어가지 않는다 — final.block_signals 와 별개다."""
     if not check or check.get("state") != SETTLED:
         return []
-    codes: list[str] = []
+    same_text = trans1 is not None and check.get("_textSha256") is not None and sha256_text(trans1) == check["_textSha256"]
+    if trans1 is not None and not same_text:
+        log.warning("검사 신호: 현재 번역문이 채택된 검사 대상 번역문과 다르다(SHA 불일치 · 기록 없음) — 좌표 null · 표현 유지")
+    groups: dict[tuple[str, str | None], list[dict[str, Any]]] = {}
     for f in json_value(flags) or []:
         code = _flag_signal_code(f) if isinstance(f, dict) else None
-        if code is not None and code not in codes:
-            codes.append(code)
-    return [{"code": c, "reason": None, "basisArticle": None, "evidenceUrl": None, "taskId": None, "retryable": None} for c in codes]
+        if code is None:
+            continue
+        item = None
+        if code == SIGNAL_PROHIBITED and isinstance(f.get("external_id"), str) and f["external_id"]:
+            item = f["external_id"]
+        groups.setdefault((code, item), []).append(f)
+    out = []
+    for (code, item), fs in groups.items():
+        locations = reason = verdict = None
+        if code == SIGNAL_PROHIBITED:
+            reason = _uniform(f.get("reason") for f in fs)
+            verdict = _uniform(f.get("dictionary_verdict_status") for f in fs)
+            spans: dict[tuple[int, int], dict[str, Any]] = {}
+            bare: dict[str, dict[str, Any]] = {}  # 좌표 없는 표현(같은 표현은 하나)
+            for f in fs:
+                loc = _location(f, trans1 if same_text else None)
+                if loc is None:
+                    log.warning("검사 신호: 문제 표현 없는 flag — 제외(항목 %s)", item)
+                elif loc["start"] is None:
+                    if same_text:
+                        log.warning("검사 신호: 위치 문자열 불일치 · 형식 밖 — 좌표 null · 표현 유지(항목 %s)", item)
+                    bare.setdefault(loc["problemText"], loc)
+                else:
+                    spans.setdefault((loc["start"], loc["end"]), loc)
+            located = {x["problemText"] for x in spans.values()}  # 좌표 있는 항목에 이미 있는 표현은 좌표 없이 다시 내지 않는다
+            locations = [spans[k] for k in sorted(spans)] + [v for p, v in bare.items() if p not in located]
+        out.append({"code": code, "reason": reason, "basisArticle": None, "evidenceUrl": None, "taskId": None, "retryable": None,
+                    "itemKey": item, "regulationVerdict": verdict, "locations": locations})
+    return out
 
 
-def _adopted_results(db: Session, run_id: int, section_id: int) -> dict[str, str]:
-    """그 섹션에서 정상 채택된 검사 결과의 블록별 키(가장 최근 채택이 우선). {block_key: inputKey}."""
-    out: dict[str, str] = {}
+def _uniform(values: Any) -> str | None:
+    """모두 같은 비어 있지 않은 문자열이면 그 값, 아니면(서로 다름 · 없음 · 문자열 아님) None — 서로 다른 값을 섞어 하나로 만들지 않는다."""
+    vals = list(values)
+    first = vals[0] if vals else None
+    return first if isinstance(first, str) and first and all(v == first for v in vals) else None
+
+
+def public_check(check: dict[str, Any] | None) -> dict[str, Any] | None:
+    """공개 BlockCheck(내부 값 `_*` 제외)."""
+    return None if check is None else {k: v for k, v in check.items() if not k.startswith("_")}
+
+
+def _adopted_results(db: Session, run_id: int, section_id: int) -> dict[str, dict[str, Any]]:
+    """그 섹션에서 정상 채택된 검사 결과의 블록별 키와 검사 대상 번역문 SHA-256(가장 최근 채택이 우선).
+    {block_key: {"inputKey": ..., "textSha256": ...}}. SHA 는 그 시도의 고정 명세(targets[].text_sha256)에 이미 있는 값이다 — 따로 저장하지 않는다."""
+    out: dict[str, dict[str, Any]] = {}
     for r in db.execute(
         text("SELECT a.input_manifest, h.payload FROM job_async_task a JOIN task_handoff h ON h.task_id = a.id AND h.state = 'adopted' "
              "WHERE a.parent_task_id = :r AND a.stage = 'text_check' AND a.unit_id = :s AND a.status = 'done' AND h.outcome = 'done' "
              "ORDER BY h.adopted_at DESC, h.id DESC"),
         {"r": run_id, "s": section_id},
     ).all():
-        keys = (json_value(r[0]) or {}).get("input_keys") or {}
+        m = json_value(r[0]) or {}
+        keys = m.get("input_keys") or {}
+        shas = {block_key(t["block_id"]): t.get("text_sha256") for t in m.get("targets") or []
+                if isinstance(t, dict) and isinstance(t.get("block_id"), int)}
         for b in ((json_value(r[1]) or {}).get("text_check") or {}).get("blocks") or []:
             k = b.get("block_key")
             if k in keys and k not in out:
-                out[k] = keys[k]
+                out[k] = {"inputKey": keys[k], "textSha256": shas.get(k)}
     return out
 
 
@@ -875,8 +975,9 @@ def section_states(db: Session, run: dict[str, Any], section_id: int) -> dict[in
         if k not in current:
             raise InputKeysUnavailable(f"{k} 의 현재 inputKey 없음")
         local = k in cur_local  # 이 시도가 실행하지 않고 그 입력의 실패로 고정한 블록 — 시도의 진행 · 결과와 무관하게 failed(키가 같을 때)
-        out[r["id"]] = decide(
-            current_key=current[k], result_key=results.get(k),
+        res = results.get(k) or {}
+        st = decide(
+            current_key=current[k], result_key=res.get("inputKey"),
             attempt_status=("failed" if local else cur["status"]) if cur else None, attempt_key=cur_keys.get(k),
             # 채택 뒤 저장된 인계 기록의 훼손 · 유실 — 채택 경로는 결과 집합이 고정 대상과 정확히 같을 때만 채택하므로 정상 흐름에서는 생기지 않는다
             attempt_done_without_result=(not local and cur is not None and cur["status"] == "done" and k in cur_keys
@@ -884,6 +985,10 @@ def section_states(db: Session, run: dict[str, Any], section_id: int) -> dict[in
             attempt_error_code=None if local or cur is None else cur["error_code"],
             current_unregistrable=unregistrable or k in local_now,
         )
+        if st["state"] == SETTLED:
+            # 내부 값(공개 아님 — cfm 이 public_check 로 뺀다): 그 결과의 검사 대상 번역문 SHA. 공개 신호 위치를 현재 번역문과 대조한다(check_signals)
+            st["_textSha256"] = res.get("textSha256")
+        out[r["id"]] = st
     return out
 
 

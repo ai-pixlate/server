@@ -36,6 +36,8 @@
 번호: 0021(down 0020). 계보 0019(용어집 문구 임베딩, #173) → 0020(규제사전 OTC 종류 열쇠) → 0021 — 번호만 이어지고
 내용은 둘 다와 독립이다. 처음엔 0020(down 0019)이었으나 OTC 0020 과 겹쳐 뒤로 옮겼다(12-01 A 채팅 배정).
 """
+import importlib.util
+from pathlib import Path
 from typing import Sequence, Union
 
 from alembic import op
@@ -46,6 +48,47 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 CODE = "amazon_us_aplus"
+
+# ③ A+ 단계 실행 배치(A 결정 2026-12-02 · README 7.9 「A+ BE 실행 배치」) — 하류 실행(N4) 안의 job 단위 단계 · 내부 task_type 'aplus'.
+# 단계 이름은 AI-32 Stage 이름(pipeline/handoff/envelope.py) 그대로. 제약 · 트리거만 넣고 등록 · 큐 · 활성화는 하지 않는다.
+APLUS_STAGES = ("aplus_label", "aplus_plan", "aplus_compress", "aplus_recheck", "aplus_cutout")
+_APLUS_IN = "(" + ", ".join(f"'{s}'" for s in APLUS_STAGES) + ")"
+_APLUS_K1 = f" OR (stage IN {_APLUS_IN} AND task_type = 'aplus' AND unit_type = 'job')"
+_DOWNSTREAM_0015 = "('label', 'logo', 'inpaint', 'style', 'translate', 'preview', 'text_check', 'translation_review')"
+
+
+def _load(name: str):
+    path = Path(__file__).with_name(name)
+    spec = importlib.util.spec_from_file_location("_m_" + path.stem, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _exec_defs(with_aplus: bool) -> tuple[str, str, str]:
+    """(ck_jat_stage, ck_jat_k1_attempt, job_async_task_guard) — 0015 제약 · 0018 트리거(0019 · 0020 은 이 셋을 바꾸지 않음) 위에 A+ 만 더한다."""
+    m15 = _load("0015_text_check_stage.py")
+    m18 = _load("0018_reopen_downstream_run.py")
+    m08 = m15._m0008()
+    stage, k1, _ = m15._defs(True)
+    guard = m18.guard_0018()
+    if not with_aplus:
+        return stage, k1, guard
+    verify_tail = m08.STAGE_TASK_TYPE + m15._VERIFY
+    if k1.count(verify_tail) != 1 or guard.count(_DOWNSTREAM_0015) != 1:
+        raise RuntimeError("0015 · 0018 정의가 예상과 다르다 — 0021 실행 제약을 적용하지 않는다")
+    stage = f"stage IS NULL OR {m08._in('stage', m08.STAGES + m15.CHECK_STAGES + APLUS_STAGES)}"
+    k1 = k1.replace(verify_tail, verify_tail + _APLUS_K1)
+    guard = guard.replace(_DOWNSTREAM_0015, _DOWNSTREAM_0015[:-1] + ", " + _APLUS_IN[1:])
+    return stage, k1, guard
+
+
+def _set_exec(with_aplus: bool) -> None:
+    stage, k1, guard = _exec_defs(with_aplus)
+    op.execute("ALTER TABLE job_async_task DROP CONSTRAINT ck_jat_stage, DROP CONSTRAINT ck_jat_k1_attempt")
+    op.execute(f"ALTER TABLE job_async_task ADD CONSTRAINT ck_jat_stage CHECK ({stage})")
+    op.execute(f"ALTER TABLE job_async_task ADD CONSTRAINT ck_jat_k1_attempt CHECK ({k1})")
+    op.execute(guard)
 
 
 def upgrade() -> None:
@@ -70,6 +113,8 @@ BEGIN
 END $$;
 """)
     _create_store()
+    op.execute("SET LOCAL lock_timeout = '5s'")
+    _set_exec(True)
 
 
 def _create_store() -> None:
@@ -94,6 +139,7 @@ CREATE TABLE aplus_module (
   layout     TEXT      NOT NULL,
   mode       TEXT      NULL,
   mirror     BOOLEAN   NOT NULL,
+  revision   INTEGER   NOT NULL DEFAULT 0,  -- 모듈 제외 · 되돌리기 낙관적 잠금(③ A6 — FE 계약 확인 뒤 사용)
   CONSTRAINT uq_aplus_module_position UNIQUE (result_id, position),
   CONSTRAINT ck_aplus_module_position CHECK (position BETWEEN 1 AND 7)
 )""")
@@ -123,11 +169,15 @@ def downgrade() -> None:
     # 가드를 모두 먼저 본다(1 · 2) — 하나라도 걸리면 아무것도 지우지 않는다
     op.execute(f"""
 DO $$
-DECLARE r bigint; j integer; m integer;
+DECLARE r bigint; j integer; m integer; t bigint;
 BEGIN
   SELECT count(*) INTO r FROM aplus_result;
   IF r > 0 THEN
     RAISE EXCEPTION '0021 downgrade: A+ 결과 판 % 행이 있다 — 셀러 수정 문구를 지우지 않는다', r;
+  END IF;
+  SELECT count(*) INTO t FROM job_async_task WHERE stage IN {_APLUS_IN};
+  IF t > 0 THEN
+    RAISE EXCEPTION '0021 downgrade: A+ 단계 시도 % 행이 있다 — 실행 제약을 되돌리지 않는다', t;
   END IF;
   SELECT count(*) INTO j FROM job WHERE channel_spec_id IN (SELECT id FROM channel_spec WHERE code = '{CODE}');
   SELECT (SELECT count(*) FROM module_spec WHERE channel_spec_id IN (SELECT id FROM channel_spec WHERE code = '{CODE}'))
@@ -137,6 +187,7 @@ BEGIN
   END IF;
 END $$;
 """)
+    _set_exec(False)  # 0015 제약 · 0018 트리거로 되돌림
     op.execute("DROP TABLE aplus_text_slot")
     op.execute("DROP TABLE aplus_module")
     op.execute("DROP TABLE aplus_result")

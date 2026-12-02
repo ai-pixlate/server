@@ -32,7 +32,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.ai_adapters import AdapterFailed
-from app.aplus_adapters import aplus_result_from_report
+from app import aplus_adapters  # 모듈 참조 — app.aplus_adapters 가 app.flows 패키지를 먼저 불러 순환이 생긴다
 from app.execution import AdoptContext, AdoptionRejected, AdoptOutcome
 from app.flows.aplus_result import AplusResultExists, ResultValues, draft_from_plan, save_result, text_origin_from_compress
 
@@ -64,17 +64,17 @@ class AplusResultHandler:
         if plan_r.outcome == "skipped":
             return AdoptOutcome(status="done", skip_reason=plan_r.skip_reason or "no_targets")  # 결과 판을 만들지 않는다
         try:
-            plan = AplusPlan.model_validate(aplus_result_from_report(plan_r))
+            plan = AplusPlan.model_validate(aplus_adapters.aplus_result_from_report(plan_r))
         except AdapterFailed as e:
             return AdoptOutcome(status="failed", error_code=e.code, error_message=str(e), retryable=e.retryable)
         source: Any = plan
         compressed = None
         if comp_r is not None and comp_r.outcome == "completed":
-            compressed = AplusCompressResult.model_validate(aplus_result_from_report(comp_r))
+            compressed = AplusCompressResult.model_validate(aplus_adapters.aplus_result_from_report(comp_r))
             source = compressed
         elif comp_r is not None and comp_r.outcome == "failed" and comp_r.failure.kind not in _COMPRESS_FALLBACK_KINDS:
             try:
-                aplus_result_from_report(comp_r)
+                aplus_adapters.aplus_result_from_report(comp_r)
             except AdapterFailed as e:
                 return AdoptOutcome(status="failed", error_code=e.code, error_message=str(e), retryable=e.retryable)
         return source, compressed, draft_from_plan(source)
@@ -103,3 +103,56 @@ class AplusResultHandler:
 
     def after_failure(self, db: Session, attempt: dict[str, Any], error_code: str, retryable: bool) -> list[int]:
         return []  # 자동 재시도 없음(제안 · 수동 재시도만) — 단계 미등록이라 지금은 호출되지 않는다
+
+
+class AplusReportHandler:
+    """A+ 단계(aplus_label · plan · compress · recheck · cutout) 하나의 보고 채택(A 결정 2026-12-02 — 하류 실행 안 job 단위 단계).
+
+    인계 본문(BE 내부): `payload = {"report": 그 단계 StageReport}`. 단계 결과는 인계(task_handoff.payload)에 남고, 결과 판은
+    마지막에 `AplusResultHandler` 가 따로 채택한다(진행 순서 · progress 연결은 활성화 단계 — 지금 없음).
+    - completed · skipped → done(skipped 는 skip_reason 그대로). 결과로 처리하는 대체(누끼 실패 · 런타임 부재 → 크롭 · 공급 실패 기록)는
+      보고 안의 결과라 그대로 done 이다. 압축의 호출 실패(model_call_failed · response_invalid)도 「1차 번역 사용」 결과로 done 이다
+      (실패 후 재시도가 아님 — 원인은 verify_result 에 남긴다).
+    - 그 밖의 failed → 실패(`APLUS_<단계>_<종류>` — 어댑터 규칙 · 새 이름 없음).
+    - 보고 구조 오류 → AdoptionRejected 영구 거절. 자동 재시도 없음(after_failure · automatic_retry_allowed 모두)."""
+
+    def __init__(self, step: str) -> None:
+        from pipeline.handoff.aplus import STAGES
+
+        self.step, self.stage = step, STAGES[step]
+
+    def adopt(self, db: Session, ctx: AdoptContext) -> AdoptOutcome:
+        try:
+            payload = ctx.handoff.get("payload")
+            if not isinstance(payload, dict):
+                raise ValueError("payload 가 객체가 아니다")
+            r = _report(payload.get("report"))
+            if r is None or r.stage != self.stage:
+                raise ValueError(f"{self.stage} 보고가 아니다")
+        except (ValueError, TypeError, KeyError, AttributeError) as e:
+            raise AdoptionRejected(f"A+ 보고 구조 오류(영구 거절): {e.__class__.__name__}: {e}"[:2000]) from e
+        if r.outcome == "skipped":
+            return AdoptOutcome(status="done", skip_reason=r.skip_reason)
+        if r.outcome == "failed" and not (self.step == "compress" and r.failure.kind in _COMPRESS_FALLBACK_KINDS):
+            try:
+                aplus_adapters.aplus_result_from_report(r)
+            except AdapterFailed as e:
+                return AdoptOutcome(status="failed", error_code=e.code, error_message=str(e), retryable=e.retryable)
+        verify = {"stage": r.stage, "outcome": r.outcome, "spec_sha256": (r.implementation or {}).get("spec_sha256")}
+        if r.outcome == "failed":
+            verify["fallback"] = {"kind": r.failure.kind, "use": "primary_translation"}  # 압축 실패 → 1차 번역 사용
+        return AdoptOutcome(status="done", verify_result=verify)
+
+    def after_failure(self, db: Session, attempt: dict[str, Any], error_code: str, retryable: bool) -> list[int]:
+        return []  # 자동 재시도 없음 — 수동 재시도 공개 경로는 TaskType · O4 · A9 · P5 계약 뒤
+
+
+def _register() -> None:
+    from app import execution
+    from pipeline.handoff.aplus import STAGES
+
+    for step in STAGES:
+        execution.register_handler(STAGES[step], AplusReportHandler(step))
+
+
+_register()

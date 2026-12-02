@@ -82,8 +82,9 @@ def test_unknown_step_and_identity_stage_mismatch(adapter):
                          spec_sha256=PIN.sha256, inputs={"sections": []})
 
 
-def test_not_registered_in_execution_flow():
-    """운영 흐름 미연결 — 실행 단계 표에 A+ 단계가 없다(활성화는 통합 결정 뒤)."""
+def test_not_dispatched_in_execution_flow():
+    """활성화 전 — A+ 단계는 실행 표에는 있지만(A 결정 12-02 · 하류 실행 안 job 단위) 큐 보내기(TASK_BY_STAGE)에는 없다."""
     from app import execution
 
-    assert not any(s.startswith("aplus") for s in execution.STAGE_TASK)
+    assert set(execution.APLUS_STAGES) <= set(execution.STAGE_TASK)
+    assert not any(s.startswith("aplus") for s in execution.TASK_BY_STAGE)

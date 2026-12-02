@@ -1,0 +1,114 @@
+{
+  "overall": {
+    "total": 686,
+    "attempted": 686,
+    "scored": 631,
+    "unscored": 55,
+    "sum": 1353,
+    "mean": 2.144215530903328,
+    "coverage": 0.9198250728862973,
+    "distribution": {
+      "1": 39,
+      "2": 488,
+      "3": 87,
+      "4": 8,
+      "5": 9
+    },
+    "statuses": {
+      "format_error": 682,
+      "output_limit": 4
+    },
+    "strict_format_ok": 0,
+    "missing_marker": 51
+  },
+  "by_product": {
+    "GS-01": {
+      "total": 182,
+      "attempted": 182,
+      "scored": 166,
+      "unscored": 16,
+      "sum": 348,
+      "mean": 2.0963855421686746,
+      "coverage": 0.9120879120879121,
+      "distribution": {
+        "1": 13,
+        "2": 128,
+        "3": 22,
+        "4": 2,
+        "5": 1
+      },
+      "statuses": {
+        "format_error": 181,
+        "output_limit": 1
+      },
+      "strict_format_ok": 0,
+      "missing_marker": 15
+    },
+    "GS-02": {
+      "total": 299,
+      "attempted": 299,
+      "scored": 276,
+      "unscored": 23,
+      "sum": 607,
+      "mean": 2.199275362318841,
+      "coverage": 0.9230769230769231,
+      "distribution": {
+        "1": 11,
+        "2": 216,
+        "3": 39,
+        "4": 3,
+        "5": 7
+      },
+      "statuses": {
+        "format_error": 297,
+        "output_limit": 2
+      },
+      "strict_format_ok": 0,
+      "missing_marker": 21
+    },
+    "GS-03": {
+      "total": 205,
+      "attempted": 205,
+      "scored": 189,
+      "unscored": 16,
+      "sum": 398,
+      "mean": 2.105820105820106,
+      "coverage": 0.9219512195121952,
+      "distribution": {
+        "1": 15,
+        "2": 144,
+        "3": 26,
+        "4": 3,
+        "5": 1
+      },
+      "statuses": {
+        "format_error": 204,
+        "output_limit": 1
+      },
+      "strict_format_ok": 0,
+      "missing_marker": 15
+    }
+  },
+  "comparison_first": {
+    "mean": 2.1603563474387526,
+    "scored": 449,
+    "total": 491,
+    "coverage": 0.9144602851323829,
+    "distribution": {
+      "1": 28,
+      "2": 345,
+      "3": 61,
+      "4": 6,
+      "5": 9
+    },
+    "strict": 0,
+    "mean_difference": -0.01614081653542465,
+    "coverage_difference_pp": 0.5364787753914468
+  },
+  "status": "수신 결과 검증 완료 · 통합 보고서 최종 검수 전",
+  "gpu": "T4: 사용자 정정 및 수신 environment.txt 근거; L4 혼용으로 기록하지 않음",
+  "source": "received-results.zip",
+  "rule": "status ok/format_error 및 단일 RESULT 표지 점수만 집계; 결측0점 대체 없음",
+  "attempt_files": 686,
+  "unprocessed": 0
+}

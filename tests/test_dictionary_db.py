@@ -24,7 +24,7 @@ def _insert_dict(url, ext, dict_type="regulatory", status="regulated", expr="표
 # ── 마이그레이션 ─────────────────────────────────────────────────────────
 
 def test_upgrade_adds_constraints_and_columns(db_url):
-    command.upgrade(_alembic(), "head")
+    command.upgrade(_alembic(), "0006")
     assert _revision(db_url) == "0006"
     cons = {r[0] for r in _q(db_url, "SELECT conname FROM pg_constraint WHERE conrelid IN "
                                      "('expression_dictionary'::regclass, 'expression_dictionary_evidence'::regclass)")}

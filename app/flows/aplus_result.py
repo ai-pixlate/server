@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any, Callable, Mapping
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -120,3 +120,26 @@ def save_result(db: Session, job_id: int, draft: ResultDraft, values: ResultValu
                 "VALUES (:m, :f, :i, :fp, :x, :o, :b, 0)"),
                 {"m": mid, "f": s.field, "i": s.item_index, "fp": s.field_path, "x": s.text, "o": values.text_origin(m, s), "b": s.source_block_ids})
     return rid
+
+
+# ── AI-38(2026-12-02) 내부 값 — 공개 값 목록은 BE–FE 계약(README 7.9 ③ A9 · I7)에서 맞춘다 ─────────────────────────
+TEXT_ORIGIN_COMPRESSED = "compressed"  # 채택된 압축 결과(outcome=compressed)로 바뀐 칸
+TEXT_ORIGIN_COMPOSED = "composed"  # 그 밖의 칸(7칸 구성의 1차 번역 조합 그대로 — 압축 kept · 대상 아님 · 압축 단계 실패 포함)
+
+
+def text_origin_from_compress(compress_result: Any) -> Callable[[ModuleDraft, SlotDraft], str]:
+    """압축 결과 → 칸별 최초 문구 출처. 채택된 압축 결과만 compressed, 나머지는 composed(AI-38).
+    압축 결과가 없거나 실패면(첫 호출 실패 → 7칸 구성 그대로 — aplus.md 4.7) 모든 칸이 composed."""
+    adopted: set[tuple[int, str]] = set()
+    if compress_result is not None and getattr(compress_result, "status", None) == "ok":
+        adopted = {(f.slot, f.field) for f in compress_result.fields if f.outcome == "compressed"}
+    return lambda m, s: TEXT_ORIGIN_COMPRESSED if (m.position, s.field_path) in adopted else TEXT_ORIGIN_COMPOSED
+
+
+def slot_check_state(result: Mapping[str, Any]) -> dict[str, Any]:
+    """슬롯 규칙 검사 결과(`pipeline/aplus/slot_check.check_slot`) → 검사 상태(AI-38). complete=false 는 failed 이고 범위 부족 사유를
+    그대로 둔다. AI 단계 실행 실패(StageReport failed)와 섞지 않는다 — 이 함수는 검사가 끝난 결과만 받는다.
+    상태 값은 기존 검사 상태(BlockCheck · settled / failed)를 쓴다. 출처 블록의 상태로 settled 를 만들지 않는다(AI-13)."""
+    if result.get("complete"):
+        return {"state": "settled", "reasons": []}
+    return {"state": "failed", "reasons": list(result.get("incomplete_reasons") or ["incomplete"])}

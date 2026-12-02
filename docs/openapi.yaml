@@ -36,6 +36,8 @@ info:
     - 3.5.10 공개 뒤 서버 실제 응답에 맞춘 보정은 버전을 올리지 않고 `docs/README.md` 7.6 「3.5.10 보정 이력」에 남긴다.
     - `[PRD v3.5.10 · 계약 확정(FE 11-05)]` = FE가 필드 설계를 BE에 맡긴 /preview 렌더 입력·지문·시도/결과다. BE 계약안을 FE가 11-05에 수용해 확정했다.
     - 3차(11/27) 예정 기능(최종 이미지 경계 판정 Q-07과 그 응답 필드 `boundaryCheck`, 확정 때 추가 확인 절차, LLM 규제 판정, 시스템 자동 조정 등)은 이 명세에 넣지 않는다 — 2차 연결에 필요한 필드가 아니다.
+      예외(PM 12-01 · 12-02): N6 최종 렌더의 이미지 경계 이탈 **실패 처리**만 넣는다 — task errorCode `IMAGE_BOUNDARY_EXCEEDED` · 재시도 불가(FIN-01 · JOB-06 · `JobAsyncTaskItem.errorCode`).
+      경계 판정 응답 필드(`boundaryCheck` · N5 판정 · 실패 섹션 · 블록 · 입력 식별 등 실패 상세)는 여전히 넣지 않는다(후속).
 
     ## 화면(Screen) ↔ API 매핑 (MVP=Must)
     각 오퍼레이션에 `x-screen` 확장으로 대응 PRD 화면을 표기했다. Must 화면 전부 API로 커버됨.
@@ -1013,7 +1015,14 @@ components:
         retryCount: { type: integer }
         maxRetry: { type: integer }
         retryable: { type: boolean }
-        errorCode: { type: [string, 'null'] }
+        errorCode:
+          type: [string, 'null']
+          description: >
+            task 실패 코드(자유 문자열 값 공간 — HTTP `error.code` enum 아님). 최종 렌더(taskType `render` · unitType `job`)의
+            `IMAGE_BOUNDARY_EXCEEDED` = 이미지 경계 이탈(글자가 섹션 촬영 영역 또는 원본별 최종 합성 이미지 밖으로 잘림) — 이 항목은 언제나
+            `retryable: false`(같은 입력으로는 성공할 수 없다). 자동 재시도 없음 · [다시 시도](JOB-06 · FIN-01)는 409 `RETRY_NOT_ALLOWED` ·
+            부분 산출물 없음 · [중단](JOB-07 N6 확장)으로 수정 내용을 유지한 N5 복귀. FE 는 이 코드로 경계 오류 화면([중단]만)을 고른다.
+            실패한 섹션 · 블록 등 상세는 이 응답에 없다(후속 — PM 12-02). [PM 12-01 · 12-02 · FE 12-02 · 로컬 구현 · 미배포]
         revision: { type: [integer, 'null'] }
     AnalysisProgress:
       type: object
@@ -1313,6 +1322,8 @@ components:
           description: >
             기준 글자 크기 대비 **절대 배율**(직전 배율에 곱하지 않는다). null = 배율 해제(적용값 1.0). 상한 없음(PRD J109③).
             섹션보다 큰 글자도 그리고 넘침으로 판정한다. 렌더러가 예외로 그리지 못하면 저장은 200이고 그 렌더 시도가 failed다(미리보기 `PREVIEW_UNEXPECTED`, 최종 렌더 `RENDER_UNEXPECTED`). 그리기는 끝났는데 글자 픽셀이 섹션 안에 없어도 넘침으로 채택한다(PM 11-09 — 2차는 기존 규칙 유지, 셀러는 N5 미리보기·넘침 표시로 확인. 픽셀 손실 판정은 3차 Q-07).
+            단 N6 최종 렌더는 다르다(PM 12-01 · 12-02): 글자가 섹션 촬영 영역 밖으로 잘리면 최종 렌더 실패 `IMAGE_BOUNDARY_EXCEEDED`(재시도 불가 — FIN-01). 미리보기(N5)는 막지 않는다.
+            글자가 배치 박스만 넘고 섹션 안에 있으면(일반 넘침) N6 도 실패가 아니다.
             1.0을 보내면 null과 같은 상태로 저장한다(2차 정규화 — FE 수용·AI 동의 11-04).
     LayoutBox:
       type: object
@@ -2593,6 +2604,8 @@ paths:
       description: task_type ∈ {translate, render} ∧ failed ∧ retry_count<max_retry. 그 외 409 RETRY_NOT_ALLOWED.
         render(미리보기·최종) 시도의 고정 입력 renderer 가 실행 렌더러와 다르거나 없어도 409 RETRY_NOT_ALLOWED(같은 입력으로는
         성공할 수 없어 새 시도·횟수를 만들지 않음 — 그 시도의 JOB-05 retryable=false). 🟢9월.
+        최종 렌더 시도가 이미지 경계 이탈(errorCode `IMAGE_BOUNDARY_EXCEEDED`)로 실패했어도 같은 이유로 409 RETRY_NOT_ALLOWED(새 시도·횟수 없음 ·
+        JOB-05 retryable=false · PM 12-01 · 12-02). 경계 이탈이 아닌 렌더 실패의 재시도는 바뀌지 않는다.
       responses:
         '200':
           description: '재시도 큐잉됨'
@@ -3778,6 +3791,13 @@ paths:
         같은 실행의 재시도 시도(retry_count 누적·max_retry 한도, 초기화 없음). 진행 중 실행이 없고 최신 실행이 성공 종료(done) · 취소(cancelled)이거나 실행이 아직 없으면 새 최종 렌더 실행
         (저장 뒤 재렌더가 보통 이 경우). 최신 실행이 한도 소진으로 실패 종료(failed)됐으면 작업 상태(done 포함)와 무관하게 409 RETRY_NOT_ALLOWED(새 실행·시도 없음).
         현재 시도 고정 입력의 renderer 가 실행 렌더러와 다르거나 없으면 재시도하지 않고 409 RETRY_NOT_ALLOWED(새 시도·횟수 없음).
+        **이미지 경계 이탈(PM 12-01 · 12-02 · 로컬 구현 · 미배포)**: 최종 렌더는 섹션마다 글자가 섹션 촬영 영역 밖으로 잘리는지, 원본별로 쌓은 최종
+        이미지 밖으로 나가는지 판정한다(같으면 정상 · 허용 오차 0). 잘림이 있으면 그 시도는 failed · errorCode `IMAGE_BOUNDARY_EXCEEDED` ·
+        JOB-05 retryable=false — 자동 재시도 없음, 같은 입력의 [다시 시도](이 엔드포인트 · JOB-06)는 409 RETRY_NOT_ALLOWED(새 시도·횟수 없음),
+        작업은 failed/N6, 산출물(deliverable)은 만들지 않는다(부분 산출물 없음). [중단](JOB-07 N6 확장)은 수정 내용을 유지한 N5 로 돌아간다.
+        글자가 배치 박스만 넘고 섹션 안에 있는 일반 넘침은 실패가 아니다. 한 시도에 경계 이탈과 다른 섹션 실패가 함께 있으면 errorCode 는
+        `IMAGE_BOUNDARY_EXCEEDED`, 시도 전체를 멈춘 실패(입력 변경 · 렌더 환경 등)가 있으면 그 실패의 코드다. 확정(CFM-04)에 새 409 차단은 없다.
+        실패한 섹션 · 블록 · 입력 식별은 응답에 싣지 않는다(후속 — PM 12-02).
         202 renderTaskId(시도 id) → JOB-05 폴링.
         최초 렌더는 confirm(CFM-04)이 자동 등록하므로 이 엔드포인트는 수동 재렌더용(A4·Q9).
         렌더 실패 여부는 renderTaskId로 JOB-05 폴링(taskType=render·status=failed · 섹션 단위는 unitType=section) —

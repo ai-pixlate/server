@@ -35,9 +35,15 @@ def job_prefixes(job_id: int) -> list[str]:
 
 
 def cancel_job(db: Session, job_id: int, seller_id: int) -> dict[str, Any] | None:
-    if not db.execute(text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s"), {"j": job_id, "s": seller_id}).first():
+    """사용자 취소. 남의 · 없는 작업 · 카드 삭제(LIB-02)한 작업은 None(→ 404) — 삭제한 작업은 셀러에게 없는 작업이고,
+    취소로 status 가 cancelled 로 바뀌면 PM 「삭제해도 done 유지」와 어긋난다. 잠금 대기 중 삭제가 먼저 커밋돼도 잠금 아래에서 다시 본다."""
+    if not db.execute(text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s AND content_removed_reason IS NULL"),
+                      {"j": job_id, "s": seller_id}).first():
         return None
     job = execution.lock_job(db, job_id)
+    if job.get("content_removed_reason") is not None:
+        db.rollback()
+        return None
     keys = cancel_locked(db, job, reason=common.CANCEL_USER, actor_type=common.ACTOR_SELLER, actor_id=seller_id)
     db.commit()
     purge_storage(job_id, keys)
@@ -52,6 +58,35 @@ def auto_cancel_eligible(job: dict[str, Any]) -> bool:
     return job["status"] == "failed" or (job["status"], job["current_step"]) in AUTO_CANCEL_STATES
 
 
+def stop_runs(db: Session, job_id: int) -> None:
+    """job 잠금 아래 진행 중 실행을 모두 중단한다(표준 실행 = 대표 실행 중단 · 세대 +1 · 늦은 결과 거절 / 0008 이전 레거시 행 = cancelled).
+    취소(cancel_locked)와 카드 삭제(app.flows.library_delete)가 함께 쓴다. GPU 쪽 시도도 이 중단으로 폐기 판정을 받는다."""
+    for run in db.execute(
+        text("SELECT id FROM job_async_task WHERE job_id = :j AND parent_task_id IS NULL AND execution_schema_version = 1 "
+             "AND status IN ('pending', 'running') ORDER BY id"), {"j": job_id}
+    ).all():
+        execution.cancel_run(db, run[0])
+    db.execute(text("UPDATE job_async_task SET status = 'cancelled', finished_at = now() "
+                    "WHERE job_id = :j AND execution_schema_version = 0 AND status IN ('pending', 'running')"), {"j": job_id})
+
+
+# 작업의 파일 참조 열 — 취소 · 카드 삭제가 지울 저장소 키를 모은다(접두사 밖 레거시 키 포함)
+FILE_REF_SQL = (
+    "SELECT file_url FROM source_image WHERE job_id = :j",
+    "SELECT unnest(ARRAY[image_key, inpaint_image_url, mask_image_url, render_image_key]) FROM section WHERE job_id = :j",
+    "SELECT image_url FROM deliverable WHERE job_id = :j",
+    "SELECT file_url FROM export_artifact WHERE job_id = :j",
+    "SELECT unnest(ARRAY[staging_key, verified_key]) FROM task_artifact WHERE job_id = :j",
+)
+
+
+def collect_file_keys(db: Session, job_id: int) -> list[str]:
+    keys: list[str] = []
+    for sql in FILE_REF_SQL:
+        keys += [r[0] for r in db.execute(text(sql), {"j": job_id}).all() if r[0]]
+    return keys
+
+
 def cancel_locked(db: Session, job: dict[str, Any], *, reason: str, actor_type: str, actor_id: int | None) -> list[str]:
     """job 잠금 아래 취소(사용자 취소 · 자동 취소 공통 — 처리가 같다). 커밋 · S3 삭제는 호출자. 지울 참조 키를 돌려준다."""
     job_id = job["id"]
@@ -61,22 +96,8 @@ def cancel_locked(db: Session, job: dict[str, Any], *, reason: str, actor_type: 
                    {"j": job_id})
         common.write_event(db, job_id, common.EV_JOB_CANCELLED,
                            {"reason": reason, "step": job["current_step"], "from_status": job["status"]})
-    for run in db.execute(
-        text("SELECT id FROM job_async_task WHERE job_id = :j AND parent_task_id IS NULL AND execution_schema_version = 1 "
-             "AND status IN ('pending', 'running') ORDER BY id"), {"j": job_id}
-    ).all():
-        execution.cancel_run(db, run[0])
-    db.execute(text("UPDATE job_async_task SET status = 'cancelled', finished_at = now() "
-                    "WHERE job_id = :j AND execution_schema_version = 0 AND status IN ('pending', 'running')"), {"j": job_id})
-    # 참조 키 수집(접두사 밖 레거시 키 포함)
-    for sql in (
-        "SELECT file_url FROM source_image WHERE job_id = :j",
-        "SELECT unnest(ARRAY[image_key, inpaint_image_url, mask_image_url, render_image_key]) FROM section WHERE job_id = :j",
-        "SELECT image_url FROM deliverable WHERE job_id = :j",
-        "SELECT file_url FROM export_artifact WHERE job_id = :j",
-        "SELECT unnest(ARRAY[staging_key, verified_key]) FROM task_artifact WHERE job_id = :j",
-    ):
-        keys += [r[0] for r in db.execute(text(sql), {"j": job_id}).all() if r[0]]
+    stop_runs(db, job_id)
+    keys += collect_file_keys(db, job_id)  # 참조 키 수집(접두사 밖 레거시 키 포함)
     section_ids = [r[0] for r in db.execute(text("SELECT id FROM section WHERE job_id = :j"), {"j": job_id}).all()]
     # audit: 콘텐츠(detail) 제거, 행위자·시각·대상은 유지
     db.execute(

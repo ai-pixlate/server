@@ -85,7 +85,7 @@ def _content_allowlist() -> set[str] | None:
 # 시작 (ANL-01)
 # ---------------------------------------------------------------------------------------------------------
 def start_analysis(db: Session, job_id: int, seller_id: int) -> dict[str, Any]:
-    owned = db.execute(text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s"), {"j": job_id, "s": seller_id}).first()
+    owned = db.execute(text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s AND content_removed_reason IS NULL"), {"j": job_id, "s": seller_id}).first()
     if not owned:
         raise StartRejected(404, "JOB_NOT_FOUND", "job not found")
     job = execution.lock_job(db, job_id)

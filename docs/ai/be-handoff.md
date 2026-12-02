@@ -386,7 +386,7 @@ python -m pipeline.run ocr --split pipeline/samples/synthetic_01/expected/split.
 
 - 규칙 · LLM 결과는 같은 등급의 「규제 검증 결과」 한 신호로 보인다. 화면에 규칙/AI 출처나 불일치 안내를 두지 않는다. 내부 근거 · 결과(두 축 · producer)는 구분해 보존한다.
 - 검사 실패 블록: 「⚠ 검사하지 못했습니다」. 2차 규칙 검사 최종 실패는 추가 확인 없이 통과(8.5). 서버는 추가 확인을 요구하지 않고, 12월 규칙 · LLM 경고와 검사 실패의 확인은 FE 화면에서만 한다 [PM 결정 2026-12-02 · 사용자 전달].
-- `condition_unverifiable`: 확인할 조건(`unverified_conditions`)을 포함한 조건부 경고로 보인다. 같은 블록 · 같은 사전 항목(`external_id`)의 조건부 경고가 이미 있으면 하나만 보인다.
+- `condition_unverifiable`: 확인할 조건(`unverified_conditions`)을 함께 보인다. 같은 블록 · 같은 사전 항목(`external_id`)의 경고가 이미 있으면 하나만 보인다. 금지(regulated) 항목에도 나올 수 있고 칩 분류는 사전 판정값을 유지한다 — 금지 항목을 조건부로 바꾸지 않는다 [AI 회신 2026-12-02 · 사용자 전달]. (이전 표현 「조건부 경고로 보인다」는 2026-10-12 PM 검토 당시 이력)
 - `insufficient_evidence` · `insufficient_context`는 「검사하지 못했습니다」로 표시한다 — 공개 필드 · 상태 이름은 미정(LLM 연결 때) [PM 결정 2026-12-02 · 사용자 전달]. (이전: 12월 계획에서 정한다 — 미결)
 - 사전 기록만 근거인 risk(`basis_summary=dictionary_only`)를 법규 위반 확정처럼 표시하지 않는다.
 - regulated·conditional 매칭의 원판정값·사전 ID·span과 강제 용어 신호 `type=mandatory_term_unapplied`를 보존한다. 이 신호는 `producer=glossary_validation`이 소유·교체한다. 2차 공개 코드는 금지·조건부 모두 `prohibited_expression`으로 FE·PM 확정이며, 판정 구분은 BE 공개 필드 `regulationVerdict`(사전 원판정값)로 한다 [AI 회신 2026-12-01 AI-30 · 사용자 전달]. Notion A9의 강제 용어 미적용 제외 제안은 PM 미승인이며 2차 ConfirmRequest의 실제 확인 범위와 구분한다(`contract.md` 7.1). [BE–AI §3.3 A9]
@@ -418,7 +418,7 @@ python -m pipeline.run ocr --split pipeline/samples/synthetic_01/expected/split.
 | E1 | LLM 판정의 BE 연결은 PM 결정대로 12월 최종 통합에서 한다(D12 보완). BE가 결정을 다시 확인했다. 연결 세부는 E2~E5 |
 | E2 | 확정 — 의미 키는 `review.review_input_keys(request, cfg)` |
 | E3 | 확정 — 채택 때 BE가 채택 payload의 같은 블록 · 같은 `external_id` 판정에서 `reason`과 `unverified_conditions`를 flag로 복사해 보존한다. 결합 · 중복 처리는 아래 E4의 기준(8.11)을 따른다 |
-| E4 | 확정 — 신호 `reason`에 판단 이유(조건부면 확인할 조건 포함), `basisArticle`은 null |
+| E4 | **현재(2026-12-02)**: 판단 이유와 확인할 조건은 각각 보존하고, 공개 배치는 BE–FE 계약으로 정한다 — 규칙 사전 사유(공개 `reason`, E6)와 LLM 판단 이유는 서로 덮어쓰지 않는다 [AI 회신 2026-12-02 · 사용자 전달]. `basisArticle`은 null. **과거 결정(2026-11-30 · 이력)**: 확정 — 신호 `reason`에 판단 이유(조건부면 확인할 조건 포함), `basisArticle`은 null |
 | E5 | **현재(2026-12-02)**: `insufficient_evidence` · `insufficient_context`는 **표시 정책 확정 · 공개 전달 형식 미정**이다 — 판정 결과는 보존하고 「검사하지 못했습니다」로 표시한다 [PM 결정 2026-12-02 · 사용자 전달]. 이 결정으로 새 공개 필드 · 상태를 정하지 않는다(전달 형식은 LLM 연결 때). **과거 결정(2026-11-30 · 이력)**: 확정(BE 수정안) — 판정은 결과를 보존하되 신호로 내지 않는다. 표시는 #81에서 정한다. (2026-12-01 추가) 원안의 `basis_summary=dictionary_only` risk 조건 「판정 구분 필드(#82)가 정해질 때까지」는 해소 — 판정 구분은 BE 공개 필드 `regulationVerdict`(사전 원판정값 · LLM 판정으로 바꾸지 않음)이고 칩은 사전값 기준이다 [AI 회신 2026-12-01 AI-30 · AI-31 · 사용자 전달]. LLM 신호(이 risk 포함)의 공개 · 칩 연결은 LLM 연결 때 한다 |
 | E6 | (2026-12-01 갱신) 사유 원천은 정해졌다 — 규칙 검사 신호의 `reason`은 **검사 요청 당시 고정한 사전 묶음의 그 항목 `reason`** 원문이며, 없으면 null이다. 허용 조건을 따로 추출 · 생성하지 않고, 현재 사전으로 과거 사유를 덮어쓰지 않는다 [AI 회신 2026-12-01 AI-10 · 사용자 전달]. 이번 출시에서 규칙 경고에 이 사전 사유를 제공한다 [PM 승인 2026-12-02 · 사용자 전달]. LLM 판단 이유의 연결은 이 결정에 들지 않는다(E3 · E4 · LLM 연결 때). (2026-11-30 결과: 이번 확정 대상에서 뺀다 — 규칙 검사 신호의 `reason`은 null) |
 | E7 | 시간 제한 · 재시도만 확정 — 요청당 90초, 일시 오류 재요청 1회. N2 · N4와 같은 방식(SDK 내부 재시도 끔, 호출부 최대 2회)으로 다른 계층의 재시도가 겹치지 않게 한다. PM 확인을 받았다(사용자 전달 2026-11-30). AI 설정 · 호출 반영은 후속이다. 출력 상한 · 분할 크기는 정하지 않았다 |

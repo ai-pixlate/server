@@ -1772,8 +1772,12 @@ components:
       description: 'job(is_saved=true) 투영 + deliverable 썸네일 (테이블 아님 · Response DTO)'
       properties:
         jobId: { type: integer, format: int64 }
+        brandId:
+          type: integer
+          format: int64
+          description: '[FE 동의 11-26 · 1.2.0 PM 순서 ① 브랜드별 보관함] 작업이 속한 브랜드(`job.brand_id` — 항상 값). 브랜드 구분은 이름이 아니라 이 값으로 한다(이름은 바뀔 수 있음).'
         productName: { type: [string, 'null'] }
-        brandName: { type: [string, 'null'] }
+        brandName: { type: [string, 'null'], description: '브랜드 영문명(`brand.name_en`) — 기존 의미 유지' }
         targetCountry: { type: [string, 'null'] }
         targetLanguage: { type: [string, 'null'] }
         specType: { $ref: '#/components/schemas/SpecType' }
@@ -4068,10 +4072,27 @@ paths:
       operationId: libraryList
       x-screen: 'M1'
       x-source: API-LIB-01
-      description: 'job(is_saved=true) 투영 + deliverable 썸네일(presigned). 🟢9월.'
+      description: >
+        job(is_saved=true) 투영 + deliverable 썸네일(presigned). 🟢9월.
+        [FE 동의 11-26 · 1.2.0 PM 순서 ① 브랜드별 보관함] `brandId` 를 주면 그 브랜드의 저장 작업만 준다(셀러 조건은 그대로 —
+        남의 · 없는 브랜드는 404 `NOT_FOUND` · `details.reason: brand_not_found`, 존재 은닉). 내 브랜드인데 저장 작업이 없으면 200 `[]`.
+        생략하면 기존 동작(셀러의 저장 작업 전체). 정렬(`savedAt` 최신순 · 같으면 `jobId` 큰 것 먼저) · 상태 조건 없음은 그대로.
+        페이지 번호(F-LST-01) · 검색 · 카드 삭제 제외(F-LST-04)는 이 계약에 없다.
+      parameters:
+        - name: brandId
+          in: query
+          required: false
+          description: '브랜드 ID(정수 · 한 번). 형식 오류(정수 아님 · 빈 값)는 422 `VALIDATION_ERROR` · `details.fields[].loc: [query, brandId]`. 0 · 음수는 소유 브랜드가 없어 404.'
+          schema: { type: integer, format: int64 }
       responses:
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: '`VALIDATION_ERROR` — `brandId` 형식 오류(`details.fields`)'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '200':
           description: '카드 목록'
           content:

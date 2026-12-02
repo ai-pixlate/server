@@ -12,6 +12,8 @@
   - 압축 failed 가 호출 실패(model_call_failed · response_invalid)면 7칸 결과를 그대로 쓴다(aplus.md 4.7 「첫 호출 실패 → 7칸 그대로」).
     그 밖의 압축 실패(사전 · 입력 등)는 통과로 바꾸지 않고 실패(`APLUS_COMPRESS_<종류>`)다(aplus.md 「사전 · 용어 오류는 전체 실패」).
   - 압축 completed: 압축 결과의 칸으로 저장(채택된 압축 칸만 compressed — AI-38).
+- **보고 · payload 구조 오류**(형식 · 단계 이름 · 결과 모델 · 칸 변환 실패)는 다시 해도 같으므로 `AdoptionRejected` 영구 거절이다.
+  DB · 저장소 일시 오류는 잡지 않고 그대로 올린다 — `execution.adopt` 가 롤백 · adopt_attempts+1 하고 복구가 다시 채택한다.
 - **작업당 결과 판 하나**: 이미 있으면 `AdoptionRejected`(기본 코드 `ADOPTION_REJECTED` · retryable=False — 영구 거절 · 새 코드 이름 없음).
   같은 시도의 재전달은 이 핸들러에 오지 않는다 — `execution.adopt` 가 인계 상태 `adopted` 를 보고 먼저 끝낸다(정상 중복 처리).
   여기 걸리는 것은 다른 시도 · 실행이 이미 저장한 경우다.
@@ -49,14 +51,16 @@ class AplusResultHandler:
     def __init__(self, values_for: Callable[[Any], ResultValues]) -> None:
         self.values_for = values_for
 
-    def adopt(self, db: Session, ctx: AdoptContext) -> AdoptOutcome:
+    def _parse(self, ctx: AdoptContext) -> AdoptOutcome | tuple[Any, Any, Any]:
+        """보고 · payload 구조 해석(DB 접근 없음). 구조 오류는 호출자가 영구 거절로 바꾼다."""
         from pipeline.types import AplusCompressResult, AplusPlan
 
-        job_id = int(ctx.job["id"])
-        payload = ctx.handoff.get("payload") or {}
+        payload = ctx.handoff.get("payload")
+        if not isinstance(payload, dict):
+            raise ValueError("payload 가 객체가 아니다")
         plan_r, comp_r = _report(payload.get("plan")), _report(payload.get("compress"))
         if plan_r is None or plan_r.stage != "aplus_plan" or (comp_r is not None and comp_r.stage != "aplus_compress"):
-            raise AdoptionRejected("A+ 채택 입력이 7칸 구성 · 압축 보고가 아니다")
+            raise ValueError("A+ 채택 입력이 7칸 구성 · 압축 보고가 아니다")
         if plan_r.outcome == "skipped":
             return AdoptOutcome(status="done", skip_reason=plan_r.skip_reason or "no_targets")  # 결과 판을 만들지 않는다
         try:
@@ -73,12 +77,25 @@ class AplusResultHandler:
                 aplus_result_from_report(comp_r)
             except AdapterFailed as e:
                 return AdoptOutcome(status="failed", error_code=e.code, error_message=str(e), retryable=e.retryable)
+        return source, compressed, draft_from_plan(source)
+
+    def adopt(self, db: Session, ctx: AdoptContext) -> AdoptOutcome:
+        job_id = int(ctx.job["id"])
+        try:
+            parsed = self._parse(ctx)
+        except (ValueError, TypeError, KeyError, AttributeError) as e:  # pydantic ValidationError 포함 — 다시 해도 같은 결과
+            # 보고 · payload 구조 오류는 영구 거절(기본 코드 ADOPTION_REJECTED · 새 이름 없음). 일반 예외로 두면 execution.adopt 가
+            # 롤백 · adopt_attempts+1 뒤 복구가 같은 인계를 계속 다시 채택한다. DB · 저장소 일시 오류는 여기서 잡지 않는다(아래 — 그대로 올림).
+            raise AdoptionRejected(f"A+ 보고 구조 오류(영구 거절): {e.__class__.__name__}: {e}"[:2000]) from e
+        if isinstance(parsed, AdoptOutcome):
+            return parsed
+        source, compressed, draft = parsed
         db.execute(text("SELECT 1 FROM job WHERE id = :j FOR UPDATE"), {"j": job_id})  # 동시 채택 직렬화
         base = self.values_for(source)
         values = ResultValues(module_state=base.module_state, text_origin=text_origin_from_compress(compressed),
                               omitted_reason=base.omitted_reason)
         try:
-            rid = save_result(db, job_id, draft_from_plan(source), values)
+            rid = save_result(db, job_id, draft, values)
         except AplusResultExists as e:
             raise AdoptionRejected(f"작업 {job_id} 에 결과 판이 이미 있다 — 다른 시도 · 실행의 저장(영구 거절): {e}") from e
         return AdoptOutcome(status="done", verify_result={"aplus_result_id": rid,

@@ -1,0 +1,6 @@
+{
+  "basis": "판매 사이트 채널 정책 판정 규칙(contract.md 4.7 「정책」: 해당 · 불확실 → 판정 행 1건 + 제외 권고). 채널 사전 판정값은 policy 하나. BE 는 채널 행이 실린 묶음에만 policy_rules.verdict_map 끝에 덧붙인다(A 결정 12-02 — 채널 없는 묶음의 rules 지문 불변)",
+  "verdict_map": [
+    {"dict_type": "channel", "verdict_status": "policy", "alternative": "any", "emit_verdict_status": "policy", "bucket": "exclude"}
+  ]
+}

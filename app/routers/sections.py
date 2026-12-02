@@ -141,7 +141,7 @@ def get_section(job_id: int, section_id: int, db: Session = Depends(get_db), sel
 
 
 _OP_SECTION_PATCH = "section_patch"
-_AUTO_REASONS = ("auto_regulatory", "auto_channel", "auto_local", "auto_local_failed")
+_AUTO_REASONS = ("auto_regulatory", "auto_channel", "auto_channel_failed", "auto_local", "auto_local_failed")  # auto_channel_failed: 채널 공급 켜기 전에는 생기지 않음
 
 
 def _section(db: Session, job_id: int, section_id: int) -> dict:

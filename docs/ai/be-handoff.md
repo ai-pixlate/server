@@ -419,22 +419,25 @@ python -m pipeline.run ocr --split pipeline/samples/synthetic_01/expected/split.
 | E2 | 확정 — 의미 키는 `review.review_input_keys(request, cfg)` |
 | E3 | 확정 — 채택 때 BE가 채택 payload의 같은 블록 · 같은 `external_id` 판정에서 `reason`과 `unverified_conditions`를 flag로 복사해 보존한다. 결합 · 중복 처리는 아래 E4의 기준(8.11)을 따른다 |
 | E4 | 확정 — 신호 `reason`에 판단 이유(조건부면 확인할 조건 포함), `basisArticle`은 null |
-| E5 | 확정(BE 수정안) — `insufficient_evidence` · `insufficient_context` 판정은 결과를 보존하되 신호로 내지 않는다. 표시는 #81에서 정한다 |
-| E6 | 이번 확정 대상에서 뺀다 — 규칙 검사 신호의 `reason`은 지금처럼 null |
+| E5 | 확정(BE 수정안) — `insufficient_evidence` · `insufficient_context` 판정은 결과를 보존하되 신호로 내지 않는다. 표시는 #81에서 정한다. (2026-12-01 추가) 원안의 `basis_summary=dictionary_only` risk 조건 「판정 구분 필드(#82)가 정해질 때까지」는 해소 — 판정 구분은 BE 공개 필드 `regulationVerdict`(사전 원판정값 · LLM 판정으로 바꾸지 않음)이고 칩은 사전값 기준이다 [AI 회신 2026-12-01 AI-30 · AI-31 · 사용자 전달]. LLM 신호(이 risk 포함)의 공개 · 칩 연결은 LLM 연결 때 한다 |
+| E6 | (2026-12-01 갱신) 사유 원천은 정해졌다 — 규칙 검사 신호의 `reason`은 **검사 요청 당시 고정한 사전 묶음의 그 항목 `reason`** 원문이며, 없으면 null이다. 허용 조건을 따로 추출 · 생성하지 않고, 현재 사전으로 과거 사유를 덮어쓰지 않는다 [AI 회신 2026-12-01 AI-10 · 사용자 전달]. 이번 출시에서 규칙 경고에 이 사전 사유를 제공한다 [PM 승인 2026-12-02 · 사용자 전달]. LLM 판단 이유의 연결은 이 결정에 들지 않는다(E3 · E4 · LLM 연결 때). (2026-11-30 결과: 이번 확정 대상에서 뺀다 — 규칙 검사 신호의 `reason`은 null) |
 | E7 | 시간 제한 · 재시도만 확정 — 요청당 90초, 일시 오류 재요청 1회. N2 · N4와 같은 방식(SDK 내부 재시도 끔, 호출부 최대 2회)으로 다른 계층의 재시도가 겹치지 않게 한다. PM 확인을 받았다(사용자 전달 2026-11-30). AI 설정 · 호출 반영은 후속이다. 출력 상한 · 분할 크기는 정하지 않았다 |
 
 **현재 경로(코드 대조 사실)**
 
-| 구간 | 상태 | 위치 |
-|---|---|---|
-| AI 생성 | 판정마다 판단 이유 `reason`(한국어 한두 문장) · `unverified_conditions` · `basis` · `basis_summary`를 보고 `payload.blocks[].judgments[]`에 낸다. 실제 모델 소규모 실측에서 생성 확인 | `pipeline/handoff/review.py` `judgment_out` |
-| AI flag 후보 | `blocks[].flags[]`(contract 7.1 LLM 항목)에는 판단 이유 · 미확인 조건이 없다. 같은 블록 · 같은 `external_id`의 판정 1건으로 찾는다(테스트 `test_every_llm_flag_joins_one_judgment_with_reason`) | `review.flags_of` |
-| BE 실행 | LLM 검사를 등록 · 호출하지 않는다 — 2차 활성 검사는 rule만 | `app/flows/text_check.py` `SUPPORTED_CHECKS` |
-| BE 신호 | 규칙 검사 flag만 `prohibited_expression` · `mandatory_term_unapplied`로 바꾸고 `reason` · `basisArticle`은 null, 블록 · 코드당 1개로 묶는다. `translation_llm_review`는 대응하지 않는다 | `text_check.check_signals` · `_flag_signal_code` |
-| API | `ReviewSignal.reason` · `basisArticle` 필드가 있다 | `docs/openapi.yaml` ReviewSignal |
-| FE | 신호 `reason`이 있으면 블록 번호 아래 「[라벨] 사유」 행으로 보인다. 브라우저 실행은 미확인 | client `lib/n5/adapter.ts` · `n5-section-status.tsx` |
+열 구분: 「기준 판」 = server develop `e49b04e`(갈래 7 브랜치 `feature/preview-last-overflow-signals`의 기준 — 지금 develop/작업 기준 상태). 「이 PR 반영 후」 = 같은 브랜치의 규칙 신호 변경(커밋 `72a2280` + AI 회신 2026-12-01 AI-10 · AI-30 · AI-31 반영분)이 병합된 뒤의 상태 — 병합 · 배포 전이다. 「같음」은 이 PR이 그 구간을 바꾸지 않는다는 뜻이다.
 
-설명은 AI에서 생성되지만 BE가 LLM 검사를 부르지 않아 운영에서는 만들어지지 않는다(1차 단절). 부르더라도 flag 저장 · 신호 변환에서 판단 이유가 빠진다(2차 단절). FE는 `reason`이 오면 표시할 경로가 있다.
+| 구간 | 기준 판 상태 | 이 PR 반영 후 상태 | 위치 |
+|---|---|---|---|
+| AI 생성 | 판정마다 판단 이유 `reason`(한국어 한두 문장) · `unverified_conditions` · `basis` · `basis_summary`를 보고 `payload.blocks[].judgments[]`에 낸다. 실제 모델 소규모 실측에서 생성 확인 | 같음(AI 코드 · 프롬프트 변경 없음) | `pipeline/handoff/review.py` `judgment_out` |
+| AI flag 후보 | `blocks[].flags[]`(contract 7.1 LLM 항목)에는 판단 이유 · 미확인 조건이 없다. 같은 블록 · 같은 `external_id`의 판정 1건으로 찾는다(테스트 `test_every_llm_flag_joins_one_judgment_with_reason`) | 같음 | `review.flags_of` |
+| BE 실행 | LLM 검사를 등록 · 호출하지 않는다 — 2차 활성 검사는 rule만 | 같음(LLM 연결은 별도 작업) | `app/flows/text_check.py` `SUPPORTED_CHECKS` |
+| BE 채택(규칙 flag 저장) | AI flag의 `external_id`를 지우고 DB `dictionary_id`만 남긴다. 사유는 저장하지 않는다 | `external_id`를 `dictionary_id`와 함께 남기고, 검사 요청 당시 고정한 사전 묶음의 그 항목 `reason` 원문을 flag `reason`으로 저장한다(없으면 null · 추출 · 생성 없음 — E6) | `text_check._flag_db` · `_bundle_reasons` |
+| BE 신호 | 규칙 검사 flag만 `prohibited_expression` · `mandatory_term_unapplied`로 바꾸고 `reason` · `basisArticle`은 null, 블록 · 코드당 1개로 묶는다. `translation_llm_review`는 대응하지 않는다 | 규칙 `prohibited_expression`은 블록 × 사전 항목(`itemKey` = `external_id`)으로 내고 `reason`(저장한 묶음 사유) · `regulationVerdict`(사전 원판정값 — 칩 기준) · `locations`(문제 표현 · 현재 번역문 UTF-16 좌표, 확인 못 하면 좌표 null)를 싣는다. `basisArticle`은 null. `mandatory_term_unapplied`는 블록 · 코드당 1개 그대로. `translation_llm_review`는 여전히 대응하지 않는다 | `text_check.check_signals` · `_flag_signal_code` |
+| API | `ReviewSignal.reason` · `basisArticle` 필드가 있다 | 같은 필드에 `itemKey` · `regulationVerdict` · `locations`가 더해진다 | `docs/openapi.yaml` ReviewSignal |
+| FE | 신호 `reason`이 있으면 블록 번호 아래 「[라벨] 사유」 행으로 보인다. 브라우저 실행은 미확인 | 같음(FE 코드는 이 PR 범위 밖). 규칙 경고의 사전 사유는 이번 출시에 제공한다(E6) [PM 승인 2026-12-02 · 사용자 전달] — FE 의 기존 `reason` 표시 경로로 보인다(브라우저 확인 전) | client `lib/n5/adapter.ts` · `n5-section-status.tsx` |
+
+설명은 AI에서 생성되지만 BE가 LLM 검사를 부르지 않아 운영에서는 만들어지지 않는다(1차 단절). 부르더라도 flag 저장 · 신호 변환에서 판단 이유가 빠진다(2차 단절) — 이 PR 반영 후에도 LLM 쪽은 같다(규칙 신호의 사전 사유만 채워진다). FE는 `reason`이 오면 표시할 경로가 있다. 규칙 매칭과 LLM `basis_summary=dictionary_only` risk는 어느 상태에서도 법규 위반 확정으로 표현하지 않는다(확인 필요 표시 — 7.1 · E5).
 
 **제안(2026-11-19 원안 — 확정 결과는 위 표)**
 

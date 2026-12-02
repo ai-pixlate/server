@@ -94,6 +94,7 @@ def cancel_locked(db: Session, job: dict[str, Any], *, reason: str, actor_type: 
         "DELETE FROM section WHERE job_id = :j",  # 블록·판정·산출물 연결 CASCADE
         "DELETE FROM source_image WHERE job_id = :j",
         "DELETE FROM export_artifact WHERE job_id = :j",
+        "DELETE FROM aplus_result WHERE job_id = :j",  # A+ 결과 판 — 모듈 · 텍스트 슬롯(셀러 문구 · 번역문) CASCADE(0021)
         "DELETE FROM edit_signal WHERE job_id = :j",
         "DELETE FROM job_keyword WHERE job_id = :j",
         # event_log 는 지우지 않는다 — F-JOB-07 남는 것(작업 이벤트, 문구 없음). README 7.8 ④

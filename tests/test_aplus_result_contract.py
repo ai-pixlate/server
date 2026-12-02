@@ -290,6 +290,27 @@ def test_idempotent_replay_and_reuse(slot_env):
     assert rb.status_code != 409 or _err(rb)["code"] != "DUPLICATE"
 
 
+# ── 취소 뒤 콘텐츠 삭제 ───────────────────────────────────────────────
+def _aplus_counts(job_id):
+    return _q("SELECT (SELECT count(*) FROM aplus_result WHERE job_id = :j) AS r, "
+              "(SELECT count(*) FROM aplus_module m JOIN aplus_result r ON r.id = m.result_id WHERE r.job_id = :j) AS m, "
+              "(SELECT count(*) FROM aplus_text_slot WHERE module_id IN (SELECT m.id FROM aplus_module m "
+              " JOIN aplus_result r ON r.id = m.result_id WHERE r.job_id = :j)) AS s, "
+              "(SELECT count(*) FROM aplus_text_slot) AS all_s", j=job_id)[0]
+
+
+def test_cancel_deletes_aplus_result_modules_and_slots(slot_env):
+    """취소(DELETE /jobs/{id}) · 24시간 자동 취소가 같이 쓰는 콘텐츠 삭제(cancel_locked)가 A+ 결과 판 · 모듈 · 텍스트 슬롯(셀러 문구)을 지운다."""
+    e = slot_env
+    assert _patch(e, {"revision": 1, "text": "seller text"}).status_code == 200
+    before = _aplus_counts(e["job"])
+    assert (before["r"], before["m"], before["s"]) == (1, 1, 2)
+    r = e["c"].delete(f"/v1/jobs/{e['job']}")
+    assert r.status_code == 200, r.text
+    after = _aplus_counts(e["job"])
+    assert (after["r"], after["m"], after["s"], after["all_s"]) == (0, 0, 0, 0)
+
+
 # ── 저장 표 downgrade 가드 ───────────────────────────────────────────
 def test_store_downgrade_guard():
     with fresh_database() as url:

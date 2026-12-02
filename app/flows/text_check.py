@@ -682,25 +682,39 @@ def execute_text_check(attempt_id: int) -> dict[str, Any]:
     return downstream._guard(attempt_id, work)
 
 
-def _flag_db(f: dict[str, Any], dict_ids: dict[str, int]) -> dict[str, Any]:
+def _flag_db(f: dict[str, Any], dict_ids: dict[str, int], reasons: dict[str, str | None] | None = None) -> dict[str, Any]:
     """AI flag(원본 external_id · glossary id 문자열) → 저장 flag(DB id). contract 7.1.
     규칙 규제 flag 의 원판정값(`dictionary_verdict_status`)은 그대로 남긴다 — contract 7.1 「regulated · conditional 매칭은
     dictionary_verdict_status · 사전 ID · span 을 유지한다」. 공개 신호(check_signals)는 이 저장값만 보고 현재 사전 행을 다시 읽지 않는다.
     사전 원본 ID(`external_id`)는 지우지 않고 DB id 와 함께 남긴다(합의 FE 12-01 — 공개 `itemKey` = 블록 안 external_id. 사전 전체 재적재 때
     PK 가 새로 매겨져도 원본 ID 는 유지된다). span(problem_text · start · end) 등 AI 가 준 출처 · 대응 정보도 그대로 둔다.
-    [AI 확인 대기 — AI-Q5] 규칙 사유(사전 reason)를 flag 에 복사하는 자리. 원천(채택 시점 사전 표 / 요청 때 고정한 사전 묶음)이 정해지기 전에는
-    복사하지 않는다 — 공개 `reason` 은 null 이다."""
+    규칙 사유(AI-10 확인 12-01): 규칙 규제 flag(producer translation_validation)에 **검사 요청 때 고정한 사전 묶음**의 그 항목 `reason` 을
+    원문 그대로 `reason` 으로 복사한다(reasons = {external_id: reason}). 묶음에 사유가 없으면 null — 허용 조건을 따로 추출 · 생성하지 않는다.
+    채택 시점의 현재 사전 표는 읽지 않는다."""
     out = {k: v for k, v in f.items() if k != "glossary_id"}
     if "external_id" in f:
         if f["external_id"] not in dict_ids:
             raise AdoptionRejected(f"사전 항목 {f['external_id']} 의 DB id 없음", code="CHECK_RESULT_INVALID")
         out["dictionary_id"] = dict_ids[f["external_id"]]
+        if reasons is not None and f.get("producer") == "translation_validation":
+            out["reason"] = reasons.get(f["external_id"])
     if "glossary_id" in f:
         try:
             out["glossary_id"] = int(f["glossary_id"])
         except (TypeError, ValueError) as e:
             raise AdoptionRejected(f"glossary_id {f['glossary_id']!r} 변환 실패", code="CHECK_RESULT_INVALID") from e
     return out
+
+
+def _bundle_reasons(db: Session, m: dict[str, Any]) -> dict[str, str | None]:
+    """이 시도가 요청 때 고정한 사전 묶음의 항목별 사유 {external_id: reason}(AI-10 — 원문 그대로, 빈 값은 null).
+    실행과 같은 고정 묶음(bundle_handoff_id)이고, 그 지문이 시도 명세의 bundle_sha256 과 다르면 채택하지 않는다(실행 때 검사와 같은 기준)."""
+    from app.dictionary_bundle import entries_by_ref
+
+    bundle = _bundle_of_handoff(db, m["bundle_handoff_id"])
+    if bundle.get("sha256") != m.get("bundle_sha256"):
+        raise AdoptionRejected("고정한 사전 묶음의 내용이 다르다", code="INPUT_CHANGED")
+    return {k: (e.get("reason") or None) for k, e in entries_by_ref(bundle).items()}
 
 
 class TextCheckHandler:
@@ -739,10 +753,11 @@ class TextCheckHandler:
         ext = sorted({f["external_id"] for b in blocks for f in b.get("flags") or [] if "external_id" in f})
         dict_ids = {r[0]: r[1] for r in db.execute(
             text("SELECT external_id, id FROM expression_dictionary WHERE external_id = ANY(:e)"), {"e": ext}).all()} if ext else {}
+        reasons = _bundle_reasons(db, m) if ext else {}
         written = {}
         for b in blocks:
             bid = want[b["block_key"]]
-            new = [_flag_db(f, dict_ids) for f in b.get("flags") or []]
+            new = [_flag_db(f, dict_ids, reasons) for f in b.get("flags") or []]
             keep = [f for f in (json_value(rows[bid]["compliance_flags"]) or []) if f.get("producer") not in OWN_PRODUCERS]
             db.execute(text("UPDATE text_block SET compliance_flags = CAST(:f AS jsonb) WHERE id = :b"),
                        {"f": stable_json(keep + new), "b": bid})
@@ -844,9 +859,13 @@ def check_signals(flags: Any, check: dict[str, Any] | None, trans1: str | None =
       내부 값 `_textSha256` — section_states)과 같고, 구간 문자열이 problem_text 와 같을 때만 UTF-16 으로 싣고, 아니면 start · end 둘 다 null.
       좌표는 강조 가능 여부일 뿐이며 최신성은 check.state · inputKey 다. 같은 구간 · 같은 좌표 없는 표현은 하나, 좌표 있는 항목에 이미 있는 표현은
       좌표 없이 다시 내지 않는다. 문제 표현이 없는 flag 는 위치 항목을 만들지 않는다. 순서: 좌표 있는 항목(start 순) → 좌표 없는 항목(저장 순).
-    - 사유: [AI 확인 대기 — AI-Q5] 채택 시점 사전 사유 보존(합의 FE 12-01)은 원천 확정 전이라 null. 조문 · 근거 URL 은 null(계약 허용),
-      taskId · retryable 은 translation_failed 전용이라 null.
-    - [LLM 연결 작업 — AI-Q4 · Q6 대기] 같은 (블록, itemKey) 의 LLM 결과를 두 번째 축으로 합치는 자리. 지금 LLM producer 는 내지 않는다.
+    - 사유(AI-10): 채택 때 flag 에 복사한 고정 묶음 사유(_flag_db)를 원문 그대로 `reason` 으로 낸다. 묶음에 없거나 사유를 저장하기 전
+      채택분이면 null. 한 신호의 flag 사유가 서로 다르면(이전 저장분 묶음 등) null — 섞어 만들지 않는다.
+    - 금지/조건부 구분(AI-30 · AI-31): `regulationVerdict` = 저장된 원판정값(dictionary_verdict_status — regulated · conditional). 칩은 이 사전값 기준이다.
+      한 신호의 flag 원판정값이 서로 다르면(이전 저장분 itemKey null 묶음에 금지 · 조건부가 섞인 경우) null — FE 는 구분값이 없으면 공통 경고로
+      처리한다(FE 11-27 호환). mandatory_term_unapplied 는 null.
+    - 조문 · 근거 URL 은 null(계약 허용), taskId · retryable 은 translation_failed 전용이라 null.
+    - [LLM 연결 때] 같은 (블록, itemKey) 의 LLM 결과(사유 · unverifiedConditions · condition_unverifiable 칩)를 합치는 자리. 지금 LLM producer 는 내지 않는다.
     - 확정의 필수 확인 집합(final.REQUIRED_ACK_CODES = translation_failed)에는 들어가지 않는다 — final.block_signals 와 별개다."""
     if not check or check.get("state") != SETTLED:
         return []
@@ -864,8 +883,10 @@ def check_signals(flags: Any, check: dict[str, Any] | None, trans1: str | None =
         groups.setdefault((code, item), []).append(f)
     out = []
     for (code, item), fs in groups.items():
-        locations = None
+        locations = reason = verdict = None
         if code == SIGNAL_PROHIBITED:
+            reason = _uniform(f.get("reason") for f in fs)
+            verdict = _uniform(f.get("dictionary_verdict_status") for f in fs)
             spans: dict[tuple[int, int], dict[str, Any]] = {}
             bare: dict[str, dict[str, Any]] = {}  # 좌표 없는 표현(같은 표현은 하나)
             for f in fs:
@@ -880,9 +901,16 @@ def check_signals(flags: Any, check: dict[str, Any] | None, trans1: str | None =
                     spans.setdefault((loc["start"], loc["end"]), loc)
             located = {x["problemText"] for x in spans.values()}  # 좌표 있는 항목에 이미 있는 표현은 좌표 없이 다시 내지 않는다
             locations = [spans[k] for k in sorted(spans)] + [v for p, v in bare.items() if p not in located]
-        out.append({"code": code, "reason": None, "basisArticle": None, "evidenceUrl": None, "taskId": None, "retryable": None,
-                    "itemKey": item, "locations": locations})
+        out.append({"code": code, "reason": reason, "basisArticle": None, "evidenceUrl": None, "taskId": None, "retryable": None,
+                    "itemKey": item, "regulationVerdict": verdict, "locations": locations})
     return out
+
+
+def _uniform(values: Any) -> str | None:
+    """모두 같은 비어 있지 않은 문자열이면 그 값, 아니면(서로 다름 · 없음 · 문자열 아님) None — 서로 다른 값을 섞어 하나로 만들지 않는다."""
+    vals = list(values)
+    first = vals[0] if vals else None
+    return first if isinstance(first, str) and first and all(v == first for v in vals) else None
 
 
 def public_check(check: dict[str, Any] | None) -> dict[str, Any] | None:

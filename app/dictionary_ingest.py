@@ -23,6 +23,12 @@
   근거 탭의 필수값(evidence_id·source_type·quote·url·verified_at)은 적재할 대표 근거 행에서 검사한다.
   근거 verified_at 은 검사만 하고 저장하지 않는다(근거 테이블에 열이 없음). 시장 관행은 allowed 행에만.
 - 대체 표현에 한국어가 남은 행은 적재하되 '미해결 — 프롬프트 사용 불가'로 따로 보고한다.
+- monograph_key(OTC 종류 열쇠, 작동흐름 §1-3 · §3-3 — v12 부터 필수 열): common 은 비우고 cosmetic · otc 는 채운다.
+  값은 그 국가의 OTC 종류 선택지(MONOGRAPH_KEYS = 마이그레이션 0020 의 master_otc_monograph 시드)에 있어야 한다.
+  plan · load 는 DB 마스터에도 있는지 다시 본다. 열이 없는 v12 이전 파일은 거부한다.
+- 한 작업에 같이 켜질 수 있는 두 행에서 금지 · 조건부 행과 allowed 행에 같은 검출 문자열이 있으면 오류.
+  작업 열쇠(없음 · 국가의 각 열쇠)마다 켜지는 행 = common + cosmetic(열쇠가 다른 행) + otc(열쇠가 같은 행).
+  비교는 NFKC · 대소문자 무시 · 공백과 하이픈 제거. (이 선택식은 적재 검사에만 쓴다 — 분석 묶음의 행 선택은 바꾸지 않았다.)
 
 현지부적합 → expression_dictionary (dict_type=local, target_country=US, regulatory_class=common)
 - common = 미국 작업의 모든 규제 분류에 공통 적용. 국가 범위를 없애는 뜻이 아니다.
@@ -63,6 +69,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from typing import Any, Optional
@@ -84,7 +91,7 @@ REG_COLUMNS = [
     "id", "dict_type", "target_country", "regulatory_class", "source_expression",
     "variant_expressions.ko", "variant_expressions.en", "alternative_expression", "verdict_status", "reason",
     "evidence_id", "evidence_source_type", "evidence_article", "evidence_url", "verified_at",
-    "internal_category", "confidence", "source", "version",
+    "internal_category", "confidence", "source", "version", "monograph_key",
 ]
 EVIDENCE_COLUMNS = ["evidence_id", "rg_id", "source_type", "company", "issued_at", "quote", "article", "url",
                     "is_primary", "verified_at"]
@@ -103,18 +110,22 @@ CHANNEL_EVIDENCE_TYPE = "channel_policy"  # 새 내부 저장 규칙(파일 값 
 EVIDENCE_TYPES = {"WL": "Warning Letter", "GD": "FDA 공식 문서", "MN": "OTC 모노그래프", "MP": "시장 관행"}
 MARKET_PRACTICE = "시장 관행"
 LOCAL_COUNTRY, LOCAL_CLASS = "US", "common"
+# 국가별 OTC 종류 열쇠 — 마이그레이션 0020 의 master_otc_monograph 시드와 같아야 한다
+MONOGRAPH_KEYS = {"US": ("M020", "M006", "M032", "M016")}
+KEYED_CLASSES = ("cosmetic", "otc")  # 열쇠를 반드시 채우는 분류. common 은 비운다
 
 DICT_FIELDS = [
     "external_id", "dict_type", "target_country", "regulatory_class", "source_expression", "variant_ko",
     "forbidden_en", "verdict_status", "alternative_expression", "reason", "confirmed_date",
-    "exclusion_context", "keep_context", "source_verdict_status", "site_key", "judgment_basis",
+    "exclusion_context", "keep_context", "source_verdict_status", "site_key", "judgment_basis", "monograph_key",
 ]
 SCOPE_KEY = ("dict_type", "target_country", "regulatory_class")
 CONTENT_KEY = SCOPE_KEY + ("source_expression",)
 EVIDENCE_FIELDS = ["evidence_source_type", "evidence_document", "evidence_quote", "evidence_article",
                    "evidence_url", "is_primary"]
 VARCHAR_LIMITS = {"external_id": 32, "dict_type": 20, "target_country": 8, "regulatory_class": 30,
-                  "source_expression": 300, "verdict_status": 20, "source_verdict_status": 20, "site_key": 40}
+                  "source_expression": 300, "verdict_status": 20, "source_verdict_status": 20, "site_key": 40,
+                  "monograph_key": 16}
 HANGUL = re.compile(r"[가-힣]")
 
 
@@ -310,6 +321,16 @@ def parse_regulatory(path: str, issues: list[Issue]) -> DictFile:
         r.take(rec, cell, "regulatory_class", "regulatory_class", lambda v: _text(v, True))
         if rec.get("regulatory_class") not in (None, *DICT_CLASSES):
             r.err("regulatory_class", f"{'·'.join(DICT_CLASSES)} 가 아님({rec['regulatory_class']!r})")
+        r.take(rec, cell, "monograph_key", "monograph_key", lambda v: _text(v, False))
+        cls, key = rec.get("regulatory_class"), rec.get("monograph_key")
+        if cls == "common" and key is not None:
+            r.err("monograph_key", f"common 행은 열쇠를 비운다({key!r})")
+        elif cls in KEYED_CLASSES and "monograph_key" in rec and key is None:
+            r.err("monograph_key", f"{cls} 행은 OTC 종류 열쇠가 있어야 한다")
+        country = rec.get("target_country")
+        if key is not None and country is not None and key not in MONOGRAPH_KEYS.get(country, ()):
+            r.err("monograph_key", f"{country} 의 OTC 종류 열쇠가 아님({key!r}) — "
+                                   f"{'·'.join(MONOGRAPH_KEYS.get(country, ())) or '선택지 없음'}")
         r.take(rec, cell, "source_expression", "source_expression", lambda v: _text(v, True))
         r.take(rec, cell, "variant_expressions.ko", "variant_ko", lambda v: _split(v, True))
         r.take(rec, cell, "variant_expressions.en", "forbidden_en", lambda v: _split(v, True))
@@ -429,6 +450,7 @@ def parse_local(path: str, issues: list[Issue]) -> DictFile:
             "external_id": eid, "dict_type": "local", "target_country": LOCAL_COUNTRY,
             "regulatory_class": LOCAL_CLASS, "forbidden_en": None, "alternative_expression": None,
             "site_key": None, "judgment_basis": None,  # v8 형식에는 판매 사이트 키가 없고 판단 근거는 적재하지 않았다
+            "monograph_key": None,  # OTC 종류 열쇠는 규제 행에만
         }
         r.take(rec, cell, "항목", "source_expression", lambda v: _text(v, True))
         r.take(rec, cell, "패턴", "variant_ko", lambda v: _split(v, True))
@@ -470,6 +492,7 @@ def _parse_v9_rows(df: DictFile, lbl: str, rows, dict_type: str, issues: list[Is
         rec: dict[str, Any] = {
             "external_id": eid, "dict_type": dict_type, "target_country": LOCAL_COUNTRY,
             "regulatory_class": LOCAL_CLASS, "forbidden_en": None, "alternative_expression": None,
+            "monograph_key": None,  # OTC 종류 열쇠는 규제 행에만
         }
         r.take(rec, cell, "항목", "source_expression", lambda v: _text(v, True))
         r.take(rec, cell, "패턴", "variant_ko", lambda v: _split(v, True))
@@ -513,6 +536,39 @@ def _parse_v9_rows(df: DictFile, lbl: str, rows, dict_type: str, issues: list[Is
                 df.evidence[eid] = evidence
 
 
+def _match_key(s: str) -> str:
+    return re.sub(r"[\s\-]+", "", unicodedata.normalize("NFKC", s)).casefold()
+
+
+def coactive_overlaps(records: list[dict[str, Any]]) -> list[Issue]:
+    """같이 켜질 수 있는 금지·조건부 행과 allowed 행이 같은 검출 문자열을 가지면 오류(작동흐름 §3-3)."""
+    issues: list[Issue] = []
+    seen: set[tuple] = set()
+    reg = [r for r in records if r["dict_type"] == "regulatory"]
+    for country in sorted({r["target_country"] for r in reg}):
+        rows = [r for r in reg if r["target_country"] == country]
+        for job_key in (None, *MONOGRAPH_KEYS.get(country, ())):
+            active = [r for r in rows if r["regulatory_class"] == "common"
+                      or (r["regulatory_class"] == "cosmetic" and r["monograph_key"] != job_key)
+                      or (r["regulatory_class"] == "otc" and r["monograph_key"] == job_key)]
+            strings: dict[str, list[dict]] = defaultdict(list)
+            for r in active:
+                for s in {_match_key(x) for x in (r["variant_ko"] or []) + (r["forbidden_en"] or [])}:
+                    strings[s].append(r)
+            for s, hits in strings.items():
+                allowed = [h["external_id"] for h in hits if h["verdict_status"] == "allowed"]
+                blocking = [h["external_id"] for h in hits if h["verdict_status"] != "allowed"]
+                for a in allowed:
+                    for b in blocking:
+                        if (a, b, s) in seen:
+                            continue
+                        seen.add((a, b, s))
+                        issues.append(Issue("전체", None, b, "variant_expressions",
+                                            f"{a}(allowed)와 같이 켜지는데 같은 검출 문자열 {s!r} — "
+                                            f"작업 열쇠 {job_key or '없음'}({country})"))
+    return issues
+
+
 def validate_files(regulatory: Optional[str], local: Optional[str]) -> DictValidation:
     issues: list[Issue] = []
     files = []
@@ -532,6 +588,7 @@ def validate_files(regulatory: Optional[str], local: Optional[str]) -> DictValid
     for key, where in by_key.items():
         if len(where) > 1:
             issues.append(Issue("전체", None, None, None, f"내용 키 중복 {key}: {where}"))
+    issues.extend(coactive_overlaps([r for f in files for r in f.records]))
     return DictValidation(files, issues)
 
 
@@ -561,16 +618,18 @@ def _db_dict_rows(conn: Connection):
 def _require_schema(conn: Connection) -> None:
     cols = {(r[0], r[1]) for r in conn.execute(text(
         "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = current_schema() "
-        "AND table_name IN ('expression_dictionary', 'expression_dictionary_evidence')"))}
-    need = [("expression_dictionary", c) for c in DICT_FIELDS] + [("expression_dictionary_evidence", "external_id")]
+        "AND table_name IN ('expression_dictionary', 'expression_dictionary_evidence', 'master_otc_monograph')"))}
+    need = ([("expression_dictionary", c) for c in DICT_FIELDS]
+            + [("expression_dictionary_evidence", "external_id"), ("master_otc_monograph", "monograph_key")])
     missing = [f"{t}.{c}" for t, c in need if (t, c) not in cols]
     if missing:
-        raise SystemExit(f"열이 없음 {missing} — 마이그레이션 0006 · 0014 를 먼저 적용")
+        raise SystemExit(f"열이 없음 {missing} — 마이그레이션 0006 · 0014 · 0020 을 먼저 적용")
 
 
 def build_plan(conn: Connection, vr: DictValidation) -> DictPlan:
     plan = DictPlan()
     existing = _db_dict_rows(conn)
+    master = {(r[0], r[1]) for r in conn.execute(text("SELECT country_code, monograph_key FROM master_otc_monograph"))}
     by_ext = {r["external_id"]: r for r in existing}
     by_key = {tuple(r[k] for k in CONTENT_KEY): r for r in existing}
     ev_rows = conn.execute(text(
@@ -589,6 +648,9 @@ def build_plan(conn: Connection, vr: DictValidation) -> DictPlan:
             def fail(msg):
                 plan.issues.append(Issue(f.kind, row, eid, None, msg))
 
+            if rec["monograph_key"] is not None and (rec["target_country"], rec["monograph_key"]) not in master:
+                fail(f"DB OTC 종류 마스터에 없는 열쇠({rec['target_country']}, {rec['monograph_key']})")
+                continue
             cur = by_ext.get(eid)
             if cur is not None:
                 if tuple(cur[k] for k in SCOPE_KEY) != tuple(rec[k] for k in SCOPE_KEY):
@@ -726,6 +788,8 @@ def print_summary(vr: DictValidation) -> None:
                   f" · 「규제사전」 탭에 없는 항목만 가리키는 근거 행 {f.evidence_skipped}개는 읽지 않음")
             print(f"    rewritable→regulated {len(f.converted)}행: {', '.join(f.converted) or '없음'}"
                   f" · version 분포 {dict(sorted(f.versions.items()))}")
+            keys = Counter(f"{r['regulatory_class']}:{r['monograph_key'] or '-'}" for r in f.records)
+            print(f"    분류:열쇠 {dict(sorted(keys.items()))}")
             if f.unresolved:
                 print(f"    ⚠ 미해결 — 대체 표현에 한국어가 남음(프롬프트 사용 불가, 데이터 정정 필요): "
                       f"{', '.join(f.unresolved)}")

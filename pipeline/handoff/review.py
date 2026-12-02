@@ -91,13 +91,14 @@ def _evidence(row: Any) -> tuple[rv.Evidence, ...]:
 
 
 def select_items(cb: CheckedBundle, regulatory_class: str) -> tuple[list[rv.Item], list[rv.Item], list[str]]:
-    """(검사 항목, 참고 항목, 적용 분류 밖 ID). 묶음 순서. 문자열 매칭과 무관하게 적용 분류 전체."""
-    applied = set(cb.applied_classes(regulatory_class))
+    """(검사 항목, 참고 항목, 범위 밖 ID). 묶음 순서. 문자열 매칭과 무관하게 검사 범위 전체 —
+    종류 기준 묶음은 공급 행 전부, 종류 없는 묶음은 적용 분류(`CheckedBundle.supplied_regulation`)."""
+    supplied = {r.external_id for r in cb.supplied_regulation(regulatory_class)}
     checks: list[rv.Item] = []
     refs: list[rv.Item] = []
     out: list[str] = []
     for r in cb.regulation.values():
-        if r.regulatory_class not in applied:
+        if r.external_id not in supplied:
             out.append(r.external_id)
             continue
         role = "check" if r.verdict_status in CHECK_VERDICTS else "reference"
@@ -110,8 +111,17 @@ def select_items(cb: CheckedBundle, regulatory_class: str) -> tuple[list[rv.Item
 
 def check_item_ids(bundle: Any, regulatory_class: str, target_country: str) -> list[str]:
     """집계 기준 검사 항목 ID(묶음 순서). BE가 집계(`check_aggregate`)에 넘길 때 쓴다."""
-    cb = check_bundle(bundle, target_country=target_country, types=load_type_map())
+    cb = check_bundle(bundle, target_country=target_country, types=load_type_map(), regulatory_class=regulatory_class)
     return [i.external_id for i in select_items(cb, regulatory_class)[0]]
+
+
+def class_basis_of(cb: CheckedBundle, regulatory_class: str) -> dict[str, Any]:
+    """분류 근거(보고 · 모델 페이로드 product_class · 검증기 공용). 종류 기준 묶음만 regulation_scope 를 더한다 — 종류 없는 묶음은 그대로."""
+    rule = cb.rules.regulatory_class_map[regulatory_class]
+    out = {"selected": regulatory_class, "applied_classes": list(rule.applied_classes), "dict_coverage": rule.dict_coverage}
+    if cb.regulation_scope is not None:
+        out["regulation_scope"] = cb.regulation_scope
+    return out
 
 
 def item_snapshot(it: rv.Item) -> dict[str, Any]:
@@ -216,7 +226,7 @@ def _prepare(raw: Any, cfg: dict[str, Any]) -> tuple[TranslationReviewRequest, _
     except ValueError as e:
         raise _Fail("config_invalid", str(e)) from e
     try:
-        cb = check_bundle(req.bundle, target_country=req.target_country, types=load_type_map())
+        cb = check_bundle(req.bundle, target_country=req.target_country, types=load_type_map(), regulatory_class=req.regulatory_class)
     except BundleError as e:
         raise _Fail("bundle_invalid", str(e)) from e
     try:
@@ -225,8 +235,7 @@ def _prepare(raw: Any, cfg: dict[str, Any]) -> tuple[TranslationReviewRequest, _
     except HandoffInputError as e:
         raise _Fail(e.kind, str(e)) from e
     checks, refs, out = select_items(cb, req.regulatory_class)
-    rule = cb.rules.regulatory_class_map[req.regulatory_class]
-    class_basis = {"selected": req.regulatory_class, "applied_classes": list(rule.applied_classes), "dict_coverage": rule.dict_coverage}
+    class_basis = class_basis_of(cb, req.regulatory_class)
     tmap = {t.block_key: t for t in req.targets}
     cmap = {c.block_key: c for c in req.context}
     tids = {k: f"t{i + 1}" for i, k in enumerate(b.block_key for b in sorted(blocks, key=lambda b: (b.block_order, b.block_key)) if b.block_key in tmap)}

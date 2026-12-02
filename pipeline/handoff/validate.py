@@ -104,8 +104,20 @@ def _analyze(rep: StageReport, req: dict[str, Any], ctx: dict[str, Any]) -> list
     return p
 
 
+def _supplied_regulation(req: dict[str, Any]) -> list[dict[str, Any]]:
+    """요청 묶음에서 이 작업의 규제 검사 범위를 다시 계산한다(`CheckedBundle.supplied_regulation`과 같은 규칙).
+    종류 기준 묶음(regulation_scope)은 공급 행 전부, 종류 없는 묶음은 분류 규칙의 applied_classes [AI 합의 2026-12-02 · 사용자 전달]."""
+    entries = req["bundle"]["regulation"]["entries"]
+    if req["bundle"].get("regulation_scope") is not None:
+        return list(entries)
+    applied = set(req["bundle"]["rules"]["regulatory_class_map"][req["regulatory_class"]]["applied_classes"])
+    return [e for e in entries if e["regulatory_class"] in applied]
+
+
 def _judge(rep: StageReport, req: dict[str, Any], ctx: dict[str, Any]) -> list[str]:
     p = []
+    scope = req["bundle"].get("regulation_scope")
+    expect_checked = sorted(e["external_id"] for e in _supplied_regulation(req))
     tm = load_type_map()
     local_types = [t.content_type for t in tm.local]
     ar = AnalyzeResult.model_validate(req["analyze_result"])
@@ -176,6 +188,11 @@ def _judge(rep: StageReport, req: dict[str, Any], ctx: dict[str, Any]) -> list[s
                 p.append(f"{k}: 채널 판정 실패 섹션은 제외 권고여야 한다")
         if sum(1 for f in fs if f.content_type == tm.regulatory_content_type) > 1:
             p.append(f"{k}: 규제 검출 finding이 섹션당 1건을 넘는다")
+        reg_insp = s["audit"]["inspection"]["regulatory"]
+        if reg_insp.get("entries_checked") != expect_checked:
+            p.append(f"{k}: 규제 검사 항목(entries_checked)이 공급 범위와 다르다(기대 {expect_checked})")
+        if reg_insp.get("regulation_scope") != scope:
+            p.append(f"{k}: 보고의 regulation_scope가 요청 묶음과 다르다")
         texts = s["audit"]["block_texts"]
         for bk, t in texts.items():
             if bk not in sec_blocks or blocks[bk].source_ko != t:
@@ -302,13 +319,12 @@ def _text_check(rep: StageReport, req: dict[str, Any], ctx: dict[str, Any]) -> l
     if sorted(got) != sorted(want) or len(set(got)) != len(got):
         return ["검사 결과 키가 대상과 다르다"]
     reg = {e["external_id"]: e for e in req["bundle"]["regulation"]["entries"]}
-    applied = set(req["bundle"]["rules"]["regulatory_class_map"][req["regulatory_class"]]["applied_classes"])
-    expect_ids = {i for i, e in reg.items() if e["regulatory_class"] in applied}
+    supplied = _supplied_regulation(req)  # 종류 기준 묶음은 공급 행 전부 — 분류로 다시 거르지 않는다
+    expect_ids = {e["external_id"] for e in supplied}
     term_ids = {t["glossary_id"] for t in req["glossary"]["terms"]}
     src_of = {b["block_key"]: b["source_ko"] for b in req["blocks"]}
     terms_in = [tc.GlossaryTerm(x["glossary_id"], x["term_ko"], x["term_target"], x["enforcement"]) for x in req["glossary"]["terms"]]
-    rows = [tc.RegRow(e["external_id"], e["verdict_status"], tuple(e.get("variant_en", []))) for e in req["bundle"]["regulation"]["entries"]
-            if e["regulatory_class"] in applied]
+    rows = [tc.RegRow(e["external_id"], e["verdict_status"], tuple(e.get("variant_en", []))) for e in supplied]
     for b in rep.payload["blocks"]:
         k = b["block_key"]
         t = want[k]
@@ -383,16 +399,14 @@ def _translation_review(rep: StageReport, req: dict[str, Any], ctx: dict[str, An
     from pipeline.stages import translation_review as rv
 
     try:
-        cb = check_bundle(req["bundle"], target_country=req["target_country"], types=load_type_map())
+        cb = check_bundle(req["bundle"], target_country=req["target_country"], types=load_type_map(), regulatory_class=req["regulatory_class"])
     except BundleError as e:
         return [f"요청 묶음 오류: {e}"]
     checks, refs, out = rvh.select_items(cb, req["regulatory_class"])
     pl = rep.payload
     tkeys = [t["block_key"] for t in req.get("targets", [])]
-    rule = cb.rules.regulatory_class_map[req["regulatory_class"]]
     scope = {"check_item_ids": [i.external_id for i in checks], "reference_item_ids": [i.external_id for i in refs],
-             "out_of_scope_item_ids": out, "class_basis": {"selected": req["regulatory_class"], "applied_classes": list(rule.applied_classes),
-                                                          "dict_coverage": rule.dict_coverage},
+             "out_of_scope_item_ids": out, "class_basis": rvh.class_basis_of(cb, req["regulatory_class"]),
              "target_keys": tkeys, "pair_count": len(tkeys) * len(checks), "context_scope": "section"}
     p = []
     if pl.get("section_key") != req["section_key"] or pl.get("scope") != scope:

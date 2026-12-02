@@ -133,7 +133,7 @@ def judge_section(sec: Section, blocks: list[TextBlock], cb: CheckedBundle, regu
     ordered = sorted(blocks, key=lambda b: (b.block_order, b.block_key))
     by_key = {b.block_key: b for b in ordered}
     applied = cb.applied_classes(regulatory_class)
-    rg_rows = [r for r in cb.regulation.values() if r.regulatory_class in applied]
+    rg_rows = cb.supplied_regulation(regulatory_class)  # 종류 기준 묶음은 공급 행 전부(분류로 다시 거르지 않음)
     rg_specs = [PatternSpec(r.external_id, p) for r in rg_rows for p in r.variant_ko]
     allowed_ids = {r.external_id for r in rg_rows if r.verdict_status == "allowed"}
     rg_raw: list[RawMatch] = []
@@ -316,7 +316,8 @@ def judge_section(sec: Section, blocks: list[TextBlock], cb: CheckedBundle, regu
             "regulatory": {"status": "completed", "regulatory_class": regulatory_class, "applied_classes": applied,
                            "dict_coverage": cb.rules.regulatory_class_map[regulatory_class].dict_coverage,
                            "entries_checked": sorted(r.external_id for r in rg_rows), "raw_matches": len(rg_raw),
-                           "live_matches": len(rg_live), "finding": reg_fk is not None},
+                           "live_matches": len(rg_live), "finding": reg_fk is not None,
+                           **({"regulation_scope": cb.regulation_scope} if cb.regulation_scope else {})},
             "local": {"status": local_status, "items_checked": [t.external_id for t in cb.types.local] if local_status == "completed" else [],
                       "failure": local_failure},
         },
@@ -367,7 +368,7 @@ def run_judgment(raw: Any, cfg: dict[str, Any], *, llm: JudgeAssistant | None = 
     except ValueError as e:
         return failed_report(ident, "config_invalid", str(e), implementation=impl)
     try:
-        cb = check_bundle(req.bundle, target_country=req.target_country, types=load_type_map())
+        cb = check_bundle(req.bundle, target_country=req.target_country, types=load_type_map(), regulatory_class=req.regulatory_class)
     except BundleError as e:
         return failed_report(ident, "bundle_invalid", str(e), implementation=impl)
     try:

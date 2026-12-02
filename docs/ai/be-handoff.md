@@ -21,7 +21,7 @@
 - **지문**: `app.manifest`는 `pipeline.handoff.canonical`(JCS)에 위임한다. BE·AI 지문 구현은 하나다.
 - **AI 실패 보고**: 블록별 결과가 있으면 항목별 실패로, 없으면 `AdapterFailed`(`TRANSLATE_<KIND>` 등)로 기록한다. 오류 코드 문자열은 task `errorCode` 후보이며 API enum이 아니다.
 - **GPU 정리**: BE가 폐기를 확정하면 `handoff_status`가 `discard`를 돌려주고 AI `cleanup()`이 `verified`·`adopted`·`discard`일 때만 지운다. 인계 없이 권한을 잃은 시도만 BE가 따로 폐기 여부를 확인한다.
-- **남은 것**: 번역문 검사 연결(8절) — 문구 2차 첫 활성화의 규칙 검사 연결·검증 필수 조건은 8절과 계약 5.1.1을 따르며, LLM 판정은 12월 최종 통합에서 연결(8.13). GPU 제어 HTTP 바인딩.
+- **남은 것**: 번역문 검사 연결(8절) — 문구 2차 첫 활성화의 규칙 검사 연결·검증 필수 조건은 8절과 계약 5.1.1을 따르며, LLM 판정은 최종 통합에서 연결(8.13). GPU 제어 HTTP 바인딩.
 
 ## 1. 실행 상태 — AI 쪽이 지켜야 할 것
 
@@ -121,9 +121,9 @@
 
 | 자료 | 경로 | 소유 · 성격 |
 |---|---|---|
-| 설정 자료(정본) | `pipeline/data/style_defaults.json` — `defaults_version` `role-style@2026-11-05.2`(정렬을 역할별 값으로, `schema_version` 2) | AI. 디자인 토큰(`type_tokens`, 출처 design_image)과 사용자 승인 매핑 · 보완값(`pipeline_mapping`, 출처 user_approved)을 나눠 담는다. 같은 값을 다른 파일에 따로 두지 않는다 |
+| 설정 자료(정본) | `pipeline/data/style_defaults.json` — `defaults_version` `role-style@2026-11-30.1`(측정 굵기용 글꼴 5종 추가 — 이전 `role-style@2026-11-05.2`는 정렬을 역할별 값으로, `schema_version` 2) | AI. 디자인 토큰(`type_tokens`, 출처 design_image)과 사용자 승인 매핑 · 보완값(`pipeline_mapping`, 출처 user_approved)을 나눠 담는다. 같은 값을 다른 파일에 따로 두지 않는다 |
 | 로더 · 검증 · 계산 | `pipeline/handoff/style_defaults.py` — `load_style_defaults` · `verify_fonts` · `resolve_block` · `render_inputs` · `RULE_VERSION`(`role-style-rule/1`) | AI. 정책 규칙(`bundle.py`)처럼 BE가 import해 쓰는 것을 전제로 한다. 조판 · 측정은 하지 않는다 |
-| 폰트 파일 | `pipeline/data/fonts/pretendard/` — `Pretendard-Regular.otf` · `Pretendard-SemiBold.otf` · `LICENSE.txt` | 공식 배포본 그대로 저장소에 포함(git checkout으로 배포). 검증 · 재현 도구 `pipeline/data/fonts/tools/fetch_fonts.py` |
+| 폰트 파일 | `pipeline/data/fonts/pretendard/` — `Pretendard-{Thin,Light,Regular,Medium,SemiBold,Bold,Black}.otf` · `LICENSE.txt`(Thin · Light · Medium · Bold · Black은 측정 굵기용, 2026-11-30) | 공식 배포본 그대로 저장소에 포함(git checkout으로 배포). 검증 · 재현 도구 `pipeline/data/fonts/tools/fetch_fonts.py` |
 | 사례(입력 · 기대 결과) | `pipeline/samples/style_defaults/cases.json` — 10건(8종) | AI. 기대값은 손 계산(검증 대상 코드로 생성하지 않음) |
 | 참고 렌더 | `pipeline/handoff/style_reference.py` | AI 검증용. 운영 렌더 아님(6.5) |
 | 테스트 | `tests/test_pipeline_style_defaults.py` | 설정 · 폰트 · 환산 · 사례 · 참고 렌더 |
@@ -145,6 +145,11 @@
 |---|---|---|---|
 | `Pretendard-Regular.otf` | 1,574,352 | `3ffbacde6ab8411f1d2db54bb9b1f0b3ee2a738932033722cf0388c06aed1c93` | CFF · name ID 16/17 `Pretendard`/`Regular` · OS/2 usWeightClass 400 · `Version 1.309;Glyphs 3.2 (3225)` |
 | `Pretendard-SemiBold.otf` | 1,583,704 | `c89bc43027dc7cde5726e96223376f8eec09302b2fc1f8147fd5b57cfc376118` | CFF · name ID 16/17 `Pretendard`/`SemiBold` · OS/2 usWeightClass 600 · 같은 버전 |
+| `Pretendard-Thin.otf` | 1,487,484 | `635354dcdcc133318be74f9a83cb59d29652c56d463bcd34e20a8cd6e01f3af9` | CFF · `Pretendard`/`Thin` · usWeightClass 100 · 같은 버전(측정 굵기용, 2026-11-30) |
+| `Pretendard-Light.otf` | 1,599,968 | `51418ee96ef96e9059db88d7da82f24fada1f4aca70d5157c878ea6b460dd343` | CFF · `Pretendard`/`Light` · usWeightClass 300 · 같은 버전(측정 굵기용) |
+| `Pretendard-Medium.otf` | 1,584,068 | `d39e50e4bb52b4993b6a4eeb821a171254745bd824446af01e1f616b89fface0` | CFF · `Pretendard`/`Medium` · usWeightClass 500 · 같은 버전(측정 굵기용) |
+| `Pretendard-Bold.otf` | 1,576,660 | `2e91915fab54df71cc9598ebf608b2bdb54c6fe3c066ac61dff0bc44fca71cc7` | CFF · `Pretendard`/`Bold` · usWeightClass 700 · 같은 버전(측정 굵기용) |
+| `Pretendard-Black.otf` | 1,559,552 | `94628b0bcea8936b6e5c30d98d685eb9bbaffb0fe2ed255542ecc656c248e021` | CFF · `Pretendard`/`Black` · usWeightClass 900 · 같은 버전(측정 굵기용) |
 | `LICENSE.txt` | 4,419 | `b04538c9abec39a3db75108cf0af0fd9c77032fe8aa2cf38345b4d250e98e38e` | SIL Open Font License 1.1 |
 
 출처: 공식 저장소 `orioncactus/pretendard`의 릴리스 v1.3.9 `Pretendard-1.3.9.zip`(47,304,526 byte, SHA-256 `04be351a74d6bf7d60c480a3087e51d185485d35a52023142af1df19eb8c428a`) 안의 `public/static/` OTF와 `LICENSE.txt`. OFL은 라이선스를 함께 두는 조건으로 재배포를 허용한다 — 폰트와 `LICENSE.txt`를 같은 폴더에 둔다.
@@ -269,10 +274,10 @@ FE는 PATCH의 사용자 조정 객체에 편집한 필드만 넣는다(본문�
 | 연결할 것 | 지금 | 필요한 것 | 담당 |
 |---|---|---|---|
 | 측정 굵기 저장 | `StyleHandler`가 ⑦ 결과에서 4키(`font_color` · `bg_color` · `est_font_px` · `align`)만 `text_block.style`에 저장한다 | `font_weight`를 `text_block.style`의 선택 키로 함께 저장한다(BE 동의 2026-11-30). 키가 없는 기존 4키 데이터는 지금처럼 역할 굵기로 그린다. `resolve_block`은 `style`에 `font_weight`가 있으면 읽고, 없는 기존 저장값도 그대로 받는다 | BE |
-| 설정 자료의 글꼴 등록 | `style_defaults.json`의 `fonts.faces`에 Regular(400) · SemiBold(600)만 있다 | 다섯 굵기의 글꼴 파일과 해시 등록. 등록 전에는 `resolve_block`이 측정 굵기를 쓰지 않고 역할 굵기를 낸다 | AI |
+| 설정 자료의 글꼴 등록 | **등록함(2026-11-30, `role-style@2026-11-30.1`)** — `style_defaults.json`의 `fonts.faces`에 일곱 굵기(100 · 300 · 400 · 500 · 600 · 700 · 900)가 있다 | — `resolve_block`은 `style`에 `font_weight`가 있으면 그 굵기를 낸다 | AI |
 | 렌더 글꼴 | 서버 HTML 렌더의 고정 글꼴(`app/html_render.py` `FONT_FILES`)과 FE 조판이 400 · 600만 쓴다 | Thin · Light · Medium · Bold · Black 추가(BE · FE와 합의, 담당 구분은 BE가 다시 확인 2026-11-30, 일정 미정) | BE · FE |
 
-- **화면 결과와 입력 지문은 따로 본다**(BE 요청 2026-11-30). `font_weight`를 저장하기 시작해도 설정 자료에 그 굵기 글꼴이 없으면 그려지는 굵기는 같다. 그러나 렌더 입력 지문은 블록 `style` 전체의 해시(`style_sha256`, `app/flows/downstream.py` `_render_inputs`)를 담으므로 키가 더해진 블록은 지문이 바뀐다. 설정 자료에 글꼴을 등록하면 설정 · 글꼴 해시(`app/typeset.py` `style_inputs`)가 바뀌어 모든 렌더 입력 지문이 바뀐다. 그래서 AI 설정 자료 등록은 BE · FE 렌더 글꼴 반영과 순서를 맞춰 넣는다 — AI가 먼저 등록하지 않는다.
+- **화면 결과와 입력 지문은 따로 본다**(BE 요청 2026-11-30). `font_weight`를 저장하기 시작해도 설정 자료에 그 굵기 글꼴이 없으면 그려지는 굵기는 같다. 그러나 렌더 입력 지문은 블록 `style` 전체의 해시(`style_sha256`, `app/flows/downstream.py` `_render_inputs`)를 담으므로 키가 더해진 블록은 지문이 바뀐다. AI 설정 자료의 글꼴 등록(2026-11-30)은 설정 · 글꼴 해시(`app/typeset.py` `style_inputs`)를 바꿔, 배포 뒤 모든 렌더 입력 지문이 이전과 달라진다 — 진행 중이던 미리보기는 새 입력으로 다시 그려진다. BE가 `font_weight`를 저장하기 전에는 그려지는 굵기가 같다. BE가 저장을 켜면 측정 굵기가 렌더 입력으로 나가므로, 그 전에 BE · FE 렌더 글꼴(Thin · Light · Medium · Bold · Black)이 있어야 한다 — 없으면 브라우저가 가까운 굵기나 합성 굵기로 그릴 수 있다. [사용자 결정 2026-11-30]
 
 - 결과 형식이 바뀌어 ⑦ 구현 표시(`style_schema`)가 3이 된다. 배포 전에 계산된 스키마 1 · 2 결과는 `parse_style_result`가 계산 당시 형식대로 검증하므로 그대로 채택된다(굵기를 채우지 않는다). BE 채택 시험(`tests/test_exec_style_compat.py`)은 스키마 2 결과 채택 사례를 더했다 — DB가 필요해 AI 쪽에서는 실행하지 못했다.
 - 굵기는 블록당 하나다. 일부 단어만 굵은 문단은 한 굵기로 그려진다.
@@ -322,7 +327,7 @@ python -m pipeline.run ocr --split pipeline/samples/synthetic_01/expected/split.
 - 등록 때 `review_manifest(request, cfg)` · `text_check_manifest(request)`로 지문을 계산해 `expected_input_manifest_sha256`과 시도의 고정 지문에 둔다.
 - 현재 결과 유효성(`check.inputKey`)은 규칙 검사 요청과 같은 형식으로 `text_check_input_keys(request)`를 불러 블록별 키를 얻는다(revision·배치 제외). 등록 때의 키와 조회·채택·확정 때 현재 입력으로 다시 만든 키를 블록마다 비교한다. 저장 위치·필드는 BE가 정한다. 키가 같아도 lease·현재 시도·취소/확정 보호를 생략하지 않으며 섹션 보고는 부분 채택하지 않는다.
 - 용어집 공급(`select_glossary`)은 인증↔문구 충돌 예외를 쓰려면 `gl.Entry`에 DB `term_kind`를 넘긴다. 넘기지 않으면 기존 동작(충돌 시 공급 실패)이다. 블록별 공급 관계(`gl.select_by_block`)를 번역 요청까지 전달하는 형식은 미정이다(`contract.md` 5.1.1).
-- **활성 검사 구성**: 실행(작업)마다 이번에 돌릴 검사를 정해 등록 · 집계에 같은 값을 쓴다 — 규칙 검사만 `("rule",)` 또는 두 검사 `("rule", "llm")`. stage 허용과 실제 활성화는 분리한다. 문구 2차 첫 활성화에 규칙 검사 연결·검증은 필수이며(계약 5.1.1), LLM 판정의 BE 연결은 PM 결정대로 12월 최종 통합에서 한다(D12 보완, BE 확인 2026-11-30 — 연결 세부는 8.13). [BE–AI §3.1 A7] 비활성 검사는 등록하지 않는다. 구성을 어디에 둘지(설정 · 실행 행 등)는 BE가 정한다. 새 API 필드 · DB 스키마는 AI가 정하지 않는다.
+- **활성 검사 구성**: 실행(작업)마다 이번에 돌릴 검사를 정해 등록 · 집계에 같은 값을 쓴다 — 규칙 검사만 `("rule",)` 또는 두 검사 `("rule", "llm")`. stage 허용과 실제 활성화는 분리한다. 문구 2차 첫 활성화에 규칙 검사 연결·검증은 필수이며(계약 5.1.1), LLM 판정의 BE 연결은 최종 통합에서 한다(PM 결정 D12 보완, PR #168 BE 확인 2026-11-30 — 연결 세부는 8.13). [BE–AI §3.1 A7] 비활성 검사는 등록하지 않는다. 구성을 어디에 둘지(설정 · 실행 행 등)는 BE가 정한다. 새 API 필드 · DB 스키마는 AI가 정하지 않는다.
 
 ### 8.2 등록 위치
 
@@ -354,7 +359,7 @@ python -m pipeline.run ocr --split pipeline/samples/synthetic_01/expected/split.
 
 ### 8.6 실패 · 재시도
 
-- `model_call_failed` · `response_invalid`(retryable=true)는 자동 재시도 후보다. 출력 잘림(`response_invalid` + retryable=false, 분할 `output_truncated`)과 `unsupported_input`은 같은 설정 재시도로 풀리지 않는다 — 설정을 바꾸면 지문이 바뀌어 새 시도가 된다. 한도는 BE 운영값이다.
+- `model_call_failed` · `response_invalid`(retryable=true)는 자동 재시도 후보다. 단 LLM 판정(`translation_review`)은 API 요청 단계에서만 1회 재요청하고 BE 작업 자동 재실행은 하지 않는다(8.13 E7). 출력 잘림(`response_invalid` + retryable=false, 분할 `output_truncated`)과 `unsupported_input`은 같은 설정 재시도로 풀리지 않는다 — 설정을 바꾸면 지문이 바뀌어 새 시도가 된다. 한도는 BE 운영값이다.
 - 한도를 넘긴 최종 실패는 검사 실패로 남기고, 번역 직후든 N5 수정 후든 해당 블록에 「⚠ 검사하지 못했습니다」를 표시한다. 2차 규칙 검사 최종 실패의 확정 처리는 8.5를 따른다. 실패를 문제없음 · 검사 완료로 표시하지 않는다.
 
 ### 8.7 마이그레이션 · 라우팅 — 구현안, 세부 미정
@@ -415,13 +420,13 @@ python -m pipeline.run ocr --split pipeline/samples/synthetic_01/expected/split.
 
 | # | 결과 |
 |---|---|
-| E1 | LLM 판정의 BE 연결은 PM 결정대로 12월 최종 통합에서 한다(D12 보완). BE가 결정을 다시 확인했다. 연결 세부는 E2~E5 |
+| E1 | LLM 판정의 BE 연결은 최종 통합에서 한다(PM 결정 D12 보완). BE가 결정을 다시 확인했다. 연결 세부는 E2~E5 |
 | E2 | 확정 — 의미 키는 `review.review_input_keys(request, cfg)` |
 | E3 | 확정 — 채택 때 BE가 채택 payload의 같은 블록 · 같은 `external_id` 판정에서 `reason`과 `unverified_conditions`를 flag로 복사해 보존한다. 결합 · 중복 처리는 아래 E4의 기준(8.11)을 따른다 |
 | E4 | **현재(2026-12-02)**: 판단 이유와 확인할 조건은 각각 보존하고, 공개 배치는 BE–FE 계약으로 정한다 — 규칙 사전 사유(공개 `reason`, E6)와 LLM 판단 이유는 서로 덮어쓰지 않는다 [AI 회신 2026-12-02 · 사용자 전달]. `basisArticle`은 null. **과거 결정(2026-11-30 · 이력)**: 확정 — 신호 `reason`에 판단 이유(조건부면 확인할 조건 포함), `basisArticle`은 null |
 | E5 | **현재(2026-12-02)**: `insufficient_evidence` · `insufficient_context`는 **표시 정책 확정 · 공개 전달 형식 미정**이다 — 판정 결과는 보존하고 「검사하지 못했습니다」로 표시한다 [PM 결정 2026-12-02 · 사용자 전달]. 이 결정으로 새 공개 필드 · 상태를 정하지 않는다(전달 형식은 LLM 연결 때). **과거 결정(2026-11-30 · 이력)**: 확정(BE 수정안) — 판정은 결과를 보존하되 신호로 내지 않는다. 표시는 #81에서 정한다. (2026-12-01 추가) 원안의 `basis_summary=dictionary_only` risk 조건 「판정 구분 필드(#82)가 정해질 때까지」는 해소 — 판정 구분은 BE 공개 필드 `regulationVerdict`(사전 원판정값 · LLM 판정으로 바꾸지 않음)이고 칩은 사전값 기준이다 [AI 회신 2026-12-01 AI-30 · AI-31 · 사용자 전달]. LLM 신호(이 risk 포함)의 공개 · 칩 연결은 LLM 연결 때 한다 |
 | E6 | (2026-12-01 갱신) 사유 원천은 정해졌다 — 규칙 검사 신호의 `reason`은 **검사 요청 당시 고정한 사전 묶음의 그 항목 `reason`** 원문이며, 없으면 null이다. 허용 조건을 따로 추출 · 생성하지 않고, 현재 사전으로 과거 사유를 덮어쓰지 않는다 [AI 회신 2026-12-01 AI-10 · 사용자 전달]. 이번 출시에서 규칙 경고에 이 사전 사유를 제공한다 [PM 승인 2026-12-02 · 사용자 전달]. LLM 판단 이유의 연결은 이 결정에 들지 않는다(E3 · E4 · LLM 연결 때). (2026-11-30 결과: 이번 확정 대상에서 뺀다 — 규칙 검사 신호의 `reason`은 null) |
-| E7 | 시간 제한 · 재시도만 확정 — 요청당 90초, 일시 오류 재요청 1회. N2 · N4와 같은 방식(SDK 내부 재시도 끔, 호출부 최대 2회)으로 다른 계층의 재시도가 겹치지 않게 한다. PM 확인을 받았다(사용자 전달 2026-11-30). AI 설정 · 호출 반영은 후속이다. 출력 상한 · 분할 크기는 정하지 않았다 |
+| E7 | 시간 제한 · 재시도만 확정 — 요청당 90초, 일시 오류 재요청 1회. N2 · N4와 같은 방식(SDK 내부 재시도 끔, 호출부 최대 2회)으로 다른 계층의 재시도가 겹치지 않게 한다. PM 확인을 받았다(사용자 전달 2026-11-30). AI 설정(`translation_review.timeout_s` = 90) · 호출(`pipeline.md` 7.2.1절)에 반영했다. BE 작업 계층의 자동 재실행 · 만료 복구 재계산도 `translate`와 같이 막았다(`app/execution.py` `automatic_retry_allowed`, 2026-11-30). 출력 상한 · 분할 크기는 정하지 않았다 |
 
 **현재 경로(코드 대조 사실)**
 
@@ -451,7 +456,7 @@ python -m pipeline.run ocr --split pipeline/samples/synthetic_01/expected/split.
 | E6 | 규칙 검사 신호의 `reason`(현재 null)을 사전 사유로 채울지 정한다 | 규칙 · LLM 결과는 같은 등급 한 신호(8.11) — 한쪽만 설명이 있으면 화면이 고르지 않다. AI 생성 설명이 아닌 선택 사항 | BE · PM |
 | E7 | LLM 호출 시간 제한 · 출력 상한 · 분할 크기 · 재시도 운영값을 정한다 | 실측에서 개발 잠정값 60초로 화장품 섹션 호출 4회 중 2회 시간 초과, 출력 상한 16,384로 40회 중 11회 응답 잘림(같은 설정 재시도 불가) — 실패면 설명 대신 「⚠ 검사하지 못했습니다」 | BE(실행 정책) · AI(config 기본값은 사용자 확정) |
 
-**남은 것**: 운영 LLM 실행 · 판단 이유 저장 · API 신호 변환 · 화면 표시 확인(12월 최종 통합 연결), LLM 공개 필드 · 상태 이름(미정), 출처 표시(`verdict_basis`, E4), LLM 호출의 출력 상한 · 분할 크기(E7). (2026-12-02 정리 — 「같은 코드 다중 신호의 경고 확인 식별(#82 warningKey)」 · 「LLM 최종 실패의 확인 절차와 근거 부족 판정의 표시(#81)」는 FE 화면 확인 · 「검사하지 못했습니다」 표시로 정해져 남은 것에서 뺐다 [PM 결정 2026-12-02 · 사용자 전달])
+**남은 것**: 운영 LLM 실행 · 판단 이유 저장 · API 신호 변환 · 화면 표시 확인(최종 통합 연결), LLM 공개 필드 · 상태 이름(미정), 출처 표시(`verdict_basis`, E4), LLM 호출의 출력 상한 · 분할 크기(E7). (2026-12-02 정리 — 「같은 코드 다중 신호의 경고 확인 식별(#82 warningKey)」 · 「LLM 최종 실패의 확인 절차와 근거 부족 판정의 표시(#81)」는 FE 화면 확인 · 「검사하지 못했습니다」 표시로 정해져 남은 것에서 뺐다 [PM 결정 2026-12-02 · 사용자 전달])
 
 ## 9. 긴 섹션 타일 OCR 인계(2026-10-13)
 

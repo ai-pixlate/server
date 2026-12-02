@@ -1,0 +1,100 @@
+{
+  "status": "PM 검수 반영·재집계; PR 미병합, TQ 미측정값 미확정",
+  "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732",
+  "H01": {
+    "generated": 30,
+    "expected": 31,
+    "initial_attempt_generated": 12,
+    "approved_rerun": "GS-03 승인 재실행 최종 상태를 원본당 한 번 반영. 최초 실패·비용 보존. PM 승인 근거는 댓글 링크이며 기존 승인 파일 무변경.",
+    "percent": 96.7741935483871,
+    "initial_attempt_percent": 38.70967741935484
+  },
+  "H04": {
+    "machine_snapshot": {
+      "counts": {
+        "not_applicable": 21,
+        "not_preserved": 28,
+        "preserved": 147,
+        "no_output": 3
+      },
+      "applicable": 178,
+      "measured": 175,
+      "preserved": 147,
+      "percent": 84.0,
+      "coverage_percent": 98.31460674157303,
+      "by_product": {
+        "GS-01": {
+          "not_applicable": 4,
+          "not_preserved": 5,
+          "preserved": 20,
+          "no_output": 3
+        },
+        "GS-02": {
+          "not_applicable": 6,
+          "not_preserved": 5,
+          "preserved": 78
+        },
+        "GS-03": {
+          "preserved": 49,
+          "not_preserved": 18,
+          "not_applicable": 11
+        }
+      }
+    },
+    "service_final": {
+      "counts": {
+        "not_applicable": 21,
+        "no_output": 28,
+        "not_preserved": 23,
+        "preserved": 127
+      },
+      "applicable": 178,
+      "measured": 150,
+      "preserved": 127,
+      "percent": 84.66666666666667,
+      "coverage_percent": 84.26966292134831,
+      "by_product": {
+        "GS-01": {
+          "not_applicable": 4,
+          "no_output": 28
+        },
+        "GS-02": {
+          "not_applicable": 6,
+          "not_preserved": 5,
+          "preserved": 78
+        },
+        "GS-03": {
+          "preserved": 49,
+          "not_preserved": 18,
+          "not_applicable": 11
+        }
+      }
+    }
+  },
+  "H02": {
+    "not_applicable": 3,
+    "no_output": 1,
+    "C": 11,
+    "B": 16,
+    "A": 3
+  },
+  "H03": {
+    "not_applicable": 3,
+    "no_output": 1,
+    "C": 11,
+    "B": 16,
+    "A": 3
+  },
+  "defects": {
+    "total": 83,
+    "by_severity": {
+      "critical": 23,
+      "major": 57,
+      "minor": 3
+    },
+    "GS01_diagnostic": 8,
+    "split_added": 2,
+    "new_added": 10,
+    "original": 71
+  }
+}

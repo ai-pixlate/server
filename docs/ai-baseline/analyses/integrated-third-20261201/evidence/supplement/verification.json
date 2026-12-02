@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "protected_official_files_checked": 4581,
+  "protected_mismatches": [],
+  "AI_first_hash_entries_checked": 507,
+  "PM_hash_entries_checked": 14,
+  "PM_review_reperformed": false,
+  "PM_comment_exact_match": true,
+  "TQ01_rows": 112,
+  "measured": 98,
+  "missing_output": 7,
+  "fixed_policy_excluded": 4,
+  "fixed_undetermined": 3,
+  "CER_totals_independently_summed": {
+    "S": 165,
+    "D": 303,
+    "I": 40,
+    "N": 14818
+  },
+  "OP03_evidence_recounted": true,
+  "no_model_calls": true,
+  "no_product_runs": true,
+  "no_product_edits": true,
+  "PR_edited_or_merged": false
+}

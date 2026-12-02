@@ -196,7 +196,7 @@ def test_preview_and_final_render_use_n5_render_input(env, font_calls, html_rend
     assert pv and all(p["status"] == "done" for p in pv)
     assert all(p["input_manifest"]["renderer"] == p["impl_version"] == typeset.RENDERER_VERSION for p in pv)
     assert all("bundle" in p["input_manifest"] and p["input_manifest"]["bundle"] == html_render.BUNDLE_ID for p in pv)
-    assert typeset.RENDERER_VERSION.startswith("html-typeset/1+chromium-")
+    assert typeset.RENDERER_VERSION.startswith("html-typeset/2+chromium-")
     n5 = sorted((b for s in c.get(f"/v1/jobs/{job}/preview").json()["sections"] if s["renderInput"] for b in s["renderInput"]["blocks"]),
                 key=lambda b: b["blockId"])
     drawn = sorted((b for call in html_render_session.calls for b in call["blocks"]), key=lambda b: b["blockId"])

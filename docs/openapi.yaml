@@ -1506,7 +1506,7 @@ components:
       properties:
         rendererId:
           type: string
-          description: '서버 렌더·측정 실행 환경 식별자 `html-typeset/<규칙판>+chromium-<Chromium 전체 버전>`(예 `html-typeset/1+chromium-159.0.8154.6`, 계약 6.7 · FE·AI 합의 11-21). 규칙판은 서버 고정본 글꼴·글꼴 힌팅·내부 경로 입출력 형식·넘침·줄 수 변환·글자 크기 대조 규칙·출력 배율 중 하나가 바뀌면 올린다. FE는 파싱하지 않고 같은지 비교(`render.result.rendererId`)와 진단에만 쓴다(FE 11-05).'
+          description: '서버 렌더·측정 실행 환경 식별자 `html-typeset/<규칙판>+chromium-<Chromium 전체 버전>`(예 `html-typeset/2+chromium-159.0.8154.6`, 계약 6.7 · FE·AI 합의 11-21). 규칙판은 서버 고정본 글꼴·글꼴 힌팅·내부 경로 입출력 형식·넘침·줄 수 변환·글자 크기 대조 규칙·출력 배율 중 하나가 바뀌면 올린다. FE는 파싱하지 않고 같은지 비교(`render.result.rendererId`)와 진단에만 쓴다(FE 11-05).'
         bundleId:
           type: [string, 'null']
           description: '서버가 그릴 때 여는 FE 빌드 식별자 `fe-<FE 전체 SHA 40자>`(계약 6.7 · FE·AI 합의 11-21). 렌더 고정 입력에 들어가므로 바뀌면 `inputFingerprint`가 바뀌고 이전 결과는 `isCurrent = false`다. 서버에 FE revision 설정이 없거나 전체 SHA 40자가 아니면 null(그때 서버 렌더는 실패한다). FE는 파싱하지 않고 같은지만 본다'

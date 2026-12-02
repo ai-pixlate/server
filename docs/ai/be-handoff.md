@@ -269,13 +269,14 @@ FE는 PATCH의 사용자 조정 객체에 편집한 필드만 넣는다(본문�
 
 ### 6.10 글자 굵기 측정 연결 — 미연결(2026-11-26, `open-questions.md` #101)
 
-⑦이 블록마다 굵기 `font_weight`(100 · 300 · 500 · 700 · 900 또는 NULL)를 낸다(결과 스키마 3, 규칙은 `pipeline.md` 7.7절). **지금은 운영 렌더에 반영되지 않는다** — 아래 세 가지가 연결돼야 측정 굵기로 그려진다. 연결 전에는 굵기가 지금과 같다(역할 굵기 400 · 600).
+⑦이 블록마다 굵기 `font_weight`(100 · 300 · 500 · 700 · 900 또는 NULL)를 낸다(결과 스키마 3, 규칙은 `pipeline.md` 7.7절). 아래 네 가지가 모두 연결돼야 측정 굵기로 그려진다. 서버 렌더 글꼴만으로는 연결되지 않는다 — 채택 · 저장과 FE 조판이 연결되기 전에는 역할 굵기(400 · 600)로 그려진다. 항목별 구현 상태는 `status.md` 1절 ⑦ 행이 소유한다.
 
-| 연결할 것 | 지금 | 필요한 것 | 담당 |
-|---|---|---|---|
-| 측정 굵기 저장 | `StyleHandler`가 ⑦ 결과에서 4키(`font_color` · `bg_color` · `est_font_px` · `align`)만 `text_block.style`에 저장한다 | `font_weight`를 `text_block.style`의 선택 키로 함께 저장한다(BE 동의 2026-11-30). 키가 없는 기존 4키 데이터는 지금처럼 역할 굵기로 그린다. `resolve_block`은 `style`에 `font_weight`가 있으면 읽고, 없는 기존 저장값도 그대로 받는다 | BE |
-| 설정 자료의 글꼴 등록 | **등록함(2026-11-30, `role-style@2026-11-30.1`)** — `style_defaults.json`의 `fonts.faces`에 일곱 굵기(100 · 300 · 400 · 500 · 600 · 700 · 900)가 있다 | — `resolve_block`은 `style`에 `font_weight`가 있으면 그 굵기를 낸다 | AI |
-| 렌더 글꼴 | 서버 HTML 렌더의 고정 글꼴(`app/html_render.py` `FONT_FILES`)과 FE 조판이 400 · 600만 쓴다 | Thin · Light · Medium · Bold · Black 추가(BE · FE와 합의, 담당 구분은 BE가 다시 확인 2026-11-30, 일정 미정) | BE · FE |
+| 연결할 것 | 역할 · 연결 요건 | 담당 |
+|---|---|---|
+| 측정 굵기 채택 · 저장 | ⑦ 결과의 `font_weight`를 `text_block.style`의 선택 키로 채택 · 저장한다(BE 동의 2026-11-30). 키가 없는 기존 4키(`font_color` · `bg_color` · `est_font_px` · `align`) 데이터는 역할 굵기로 그린다. `resolve_block`은 `style`에 `font_weight`가 있으면 읽고, 없는 기존 저장값도 그대로 받는다 | BE |
+| 설정 자료의 글꼴 등록 | `style_defaults.json`의 `fonts.faces`에 일곱 굵기(100 · 300 · 400 · 500 · 600 · 700 · 900)를 둔다. `resolve_block`은 `style`에 `font_weight`가 있으면 그 굵기를 낸다 | AI |
+| 서버 렌더 글꼴 | 서버 HTML 렌더의 고정 글꼴(`app/html_render.py` `FONT_FILES`)이 일곱 굵기를 Pretendard v1.3.9 web woff2로 SHA-256 대조해 내준다. 200 · 800은 목록 밖이라 막는다. 고정 글꼴이 바뀌면 렌더 규칙판(`RULE_VERSION`)을 올린다 | BE |
+| FE 조판 글꼴 | FE 조판이 서버 고정본과 같은 파일(같은 SHA-256)로 일곱 굵기를 그린다(BE · FE와 합의, 담당 구분은 BE가 다시 확인 2026-11-30) | FE |
 
 - **화면 결과와 입력 지문은 따로 본다**(BE 요청 2026-11-30). `font_weight`를 저장하기 시작해도 설정 자료에 그 굵기 글꼴이 없으면 그려지는 굵기는 같다. 그러나 렌더 입력 지문은 블록 `style` 전체의 해시(`style_sha256`, `app/flows/downstream.py` `_render_inputs`)를 담으므로 키가 더해진 블록은 지문이 바뀐다. AI 설정 자료의 글꼴 등록(2026-11-30)은 설정 · 글꼴 해시(`app/typeset.py` `style_inputs`)를 바꿔, 배포 뒤 모든 렌더 입력 지문이 이전과 달라진다 — 진행 중이던 미리보기는 새 입력으로 다시 그려진다. BE가 `font_weight`를 저장하기 전에는 그려지는 굵기가 같다. BE가 저장을 켜면 측정 굵기가 렌더 입력으로 나가므로, 그 전에 BE · FE 렌더 글꼴(Thin · Light · Medium · Bold · Black)이 있어야 한다 — 없으면 브라우저가 가까운 굵기나 합성 굵기로 그릴 수 있다. [사용자 결정 2026-11-30]
 

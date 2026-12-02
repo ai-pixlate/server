@@ -1,0 +1,223 @@
+{
+  "official_method": "OP03: logical units with automatic retry / all logical units; each fallback has its own eligible denominator",
+  "automatic_retry": {
+    "value": null,
+    "deduplicated_attempt_records": 726,
+    "ledger_logical_units": 726,
+    "DB_attempts": 737,
+    "DB_parent_scoped_units": 737,
+    "DB_round_stage_target_units": 736,
+    "retry_origin_counts": {
+      "None": 726
+    },
+    "BE_attempt_number_gt1": 0,
+    "known_SDK_extra_attempts_minimum": 2,
+    "known_recovered_requests": 1,
+    "known_retry_exhausted_requests": 1,
+    "manual_product_reruns": 1,
+    "reason": "SDK request/attempt-to-logical-target links are incomplete in initial logs and usage records. BE attempt_no=1 is not proof of zero SDK retries. Parent-run IDs separate the approved manual rerun; do not count it as auto retry. No complete numerator for either ledger or round-stage-target denominator.",
+    "round_stage_target_unique_count": 725,
+    "DB_units_absent_from_ledger": [
+      {
+        "job_id": 1,
+        "id": 147,
+        "parent_task_id": 28,
+        "stage": "style",
+        "target_id": 25,
+        "attempt_no": 1,
+        "status": "done",
+        "target_count": 0
+      },
+      {
+        "job_id": 1,
+        "id": 148,
+        "parent_task_id": 28,
+        "stage": "translate",
+        "target_id": 25,
+        "attempt_no": 1,
+        "status": "done",
+        "target_count": 0
+      },
+      {
+        "job_id": 1,
+        "id": 146,
+        "parent_task_id": 28,
+        "stage": "inpaint",
+        "target_id": 25,
+        "attempt_no": 1,
+        "status": "done",
+        "target_count": 0
+      },
+      {
+        "job_id": 1,
+        "id": 172,
+        "parent_task_id": 28,
+        "stage": "preview",
+        "target_id": 25,
+        "attempt_no": 1,
+        "status": "done",
+        "target_count": 0
+      },
+      {
+        "job_id": 3,
+        "id": 606,
+        "parent_task_id": 523,
+        "stage": "translate",
+        "target_id": 81,
+        "attempt_no": 1,
+        "status": "done",
+        "target_count": 0
+      },
+      {
+        "job_id": 3,
+        "id": 724,
+        "parent_task_id": 523,
+        "stage": "preview",
+        "target_id": 100,
+        "attempt_no": 1,
+        "status": "done",
+        "target_count": 0
+      },
+      {
+        "job_id": 3,
+        "id": 705,
+        "parent_task_id": 523,
+        "stage": "translate",
+        "target_id": 110,
+        "attempt_no": 1,
+        "status": "done",
+        "target_count": 0
+      },
+      {
+        "job_id": 3,
+        "id": 704,
+        "parent_task_id": 523,
+        "stage": "style",
+        "target_id": 110,
+        "attempt_no": 1,
+        "status": "done",
+        "target_count": 0
+      },
+      {
+        "job_id": 3,
+        "id": 703,
+        "parent_task_id": 523,
+        "stage": "inpaint",
+        "target_id": 110,
+        "attempt_no": 1,
+        "status": "done",
+        "target_count": 0
+      },
+      {
+        "job_id": 3,
+        "id": 711,
+        "parent_task_id": 523,
+        "stage": "preview",
+        "target_id": 81,
+        "attempt_no": 1,
+        "status": "done",
+        "target_count": 0
+      },
+      {
+        "job_id": 3,
+        "id": 744,
+        "parent_task_id": 523,
+        "stage": "preview",
+        "target_id": 110,
+        "attempt_no": 1,
+        "status": "done",
+        "target_count": 0
+      }
+    ],
+    "denominator_reconciliation": "Existing collector explicitly excludes target_count=0: 737 DB stage tasks - 11 zero-target tasks = 726 parent-scoped ledger units. Collapsing the approved GS03 manual analyze rerun under round+stage+target yields 725. Preserve both views; neither resolves the missing SDK retry numerator."
+  },
+  "fallbacks": {
+    "whole_source_section": {
+      "numerator": 0,
+      "denominator": 34,
+      "percent": 0.0,
+      "scope": "adopted official 34 unique source outcomes including approved GS03 rerun; failed initial GS03 attempt remains in execution ledger",
+      "evidence": "all three adopted analyze payloads explicitly contain split_fallbacks=[]"
+    },
+    "original_background": {
+      "numerator": 0,
+      "denominator": 99,
+      "percent": 0.0,
+      "basis": "99 positive final_px masks; all have adopted inpainted background. Four unchanged/zero-mask sections are normal no-op, not failure fallback."
+    },
+    "default_style": {
+      "numerator": null,
+      "denominator": 101,
+      "percent": null,
+      "confirmed_sections": 61,
+      "unknown_preview_sections": [
+        14
+      ],
+      "style_stage_failed_sections": 0,
+      "reason": "No failed style stages, but successful style can use per-field role_default. Preview source records confirm usage in a subset; GS01 section14 has no adopted preview. Do not equate zero style failures with zero default-style use or infer executed use from planned values."
+    },
+    "partial_translation": {
+      "numerator": 10,
+      "denominator": 100,
+      "percent": 10.0,
+      "basis": "TRANSLATE_PARTIAL sections with both preserved successful and missing failed blocks, continuing to N5",
+      "all_failed_continued_sections": 1,
+      "all_failed_section_ids": [
+        100
+      ],
+      "all_failed_policy": "TRANSLATE_ALL_FAILED is separately retained; not silently added to partial-success numerator. 11/100 means all translation-failure sections continuing, a separate diagnostic."
+    }
+  },
+  "extra_fallback": {
+    "merge_heuristic_v2": [
+      {
+        "job_id": 1,
+        "task_id": 2,
+        "section_id": 1,
+        "status": "DEADLINE_EXCEEDED",
+        "error_code": null,
+        "target_count": 2,
+        "skip_reason": null,
+        "snapshot": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\087239e13d7b4a75a257fb0e91a91848.json",
+        "snapshot_sha256": "af84d215a46ed29b853380d860cf49b19c1b10314e59547c326760e46a7fc3d9",
+        "handoff_id": 1,
+        "kind": "merge_llm_heuristic_v2",
+        "cause": "ServerError: 504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status': 'DEADLINE_EXCEEDED'}}",
+        "attempts": 2,
+        "http_code": 504,
+        "request_id": "032aaf6700bd",
+        "section_key": "sec_2_04",
+        "source_image_id": 2
+      }
+    ],
+    "count": 1,
+    "formal_four_type_rate": null,
+    "reason": "N2 merge fallback is not one of the four existing OP03 fallback categories; separately observed, not reclassified as whole-source split fallback"
+  },
+  "source_counts": {
+    "usage": 488,
+    "usage_with_request_id": 0,
+    "explicit_fallback_events": 0,
+    "style_tasks": 103,
+    "inpaint_tasks": 103,
+    "translate_tasks": 103
+  },
+  "SDK_recovery_evidence": [
+    {
+      "line": 268,
+      "text": "[2026-12-01 09:58:47,389] [    INFO] vlm.py:153 - Gemini ȣ�� stage=translate task=None request=b2b442105e2b attempt=1/2"
+    },
+    {
+      "line": 270,
+      "text": "[2026-12-01 10:00:15,968] [ WARNING] vlm.py:159 - Gemini ���� stage=translate task=None request=b2b442105e2b attempt=1/2 cause=ServerError code=504 retryable=True retry=True final=False"
+    },
+    {
+      "line": 271,
+      "text": "[2026-12-01 10:00:16,969] [    INFO] vlm.py:153 - Gemini ȣ�� stage=translate task=None request=b2b442105e2b attempt=2/2"
+    },
+    {
+      "line": 273,
+      "text": "[2026-12-01 10:00:39,572] [    INFO] vlm.py:167 - Gemini �Ϸ� stage=translate task=None request=b2b442105e2b attempt=2/2"
+    }
+  ]
+}

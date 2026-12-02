@@ -9,6 +9,7 @@
 | --- | --- |
 | 마이그레이션 `0006` | `expression_dictionary`: `UNIQUE(external_id)` · `UNIQUE(dict_type, target_country, regulatory_class, source_expression)` · `CHECK dict_type IN ('regulatory','local','channel')` · dict_type별 `verdict_status` CHECK · `exclusion_context`·`keep_context` TEXT · `source_verdict_status` VARCHAR(20)(판정 원값) 추가 |
 | | `expression_dictionary_evidence`: `external_id` VARCHAR(32)(원본 근거 ID) · `UNIQUE(dictionary_id, external_id)` · 부분 UNIQUE 인덱스 `uq_expr_evidence_primary`(사전 항목당 대표 근거 최대 1건) |
+| 마이그레이션 `0020` | OTC 종류 마스터 `master_otc_monograph` · `expression_dictionary.monograph_key` — 9절 |
 | 로더 | `app/dictionary_ingest.py` — `validate`(파일만) · `plan`(DB 조회·비교만, 읽기 전용 트랜잭션·명시적 쓰기 차단 잠금 없음) · `load`(잠금 후 비교를 다시 하고 사전·근거를 한 트랜잭션으로 적재) |
 | API·앱 코드 | 이번 적재 로더 외에 API·워커의 사전 조회 로직 변경은 없다. 마이그레이션 DDL 잠금과 운영에서의 실제 사용 여부는 적용 전에 확인한다 |
 
@@ -33,6 +34,7 @@ dict_type별 판정 허용값: `regulatory → regulated·conditional·allowed` 
 | reason | 같은 이름 | |
 | **verified_at (본문)** | **`confirmed_date`** | 필수 |
 | evidence_id · evidence_source_type · evidence_article · evidence_url | (근거 테이블) | 「근거」 탭 대표 근거 행과 같은지 검사 |
+| **monograph_key** | **`monograph_key`** | OTC 종류 열쇠(0020 부터 필수 열). common 은 비움, cosmetic·otc 는 필수, 값은 국가 선택지(US 4개) 안 — 9절 |
 | internal_category · confidence · source · version | 저장 안 함 | 검사는 한다 — 아래 3절 |
 
 ### 「근거」 탭 → `expression_dictionary_evidence` (규제 항목마다 대표 근거 1건)
@@ -129,7 +131,7 @@ python -m app.dictionary_ingest validate --regulatory "C:\경로\regulation_dict
 | 환경변수 | 쓰는 테스트 |
 | --- | --- |
 | `GLOSSARY_TEST_DATABASE_URL` | `tests/test_dictionary_db.py`(용어집 DB 테스트와 같은 변수) — 테스트마다 전용 DB를 만들고 지운다. `DATABASE_URL`만 있으면 실행하지 않는다. 운영 주소인지 자동 판별하지 않으므로 운영 DB를 지정하지 않는다 |
-| `DICT_XLSX_DIR` | 실제 전달본 검증 — 아래 파일을 **이 이름 그대로** 둔 폴더. 파일이 없는 테스트는 건너뛴다(`locale_unsuitable_dict.xlsx`는 두 경우 공통으로 필요)<br>· `regulation_dict.xlsx`(9/28 원본): 대표 근거 날짜 누락으로 validate 가 거부하는지(회귀) — `tests/test_dictionary_ingest.py`<br>· `regulation_dict_20260930.xlsx`(9/30 정정본): validate 통과(규제 16·대표 근거 16·현지 8) — `tests/test_dictionary_ingest.py`. 전용 DB에 두 번 적재해 사전 24·대표 근거 16, 두 번째는 변경 없음, 판정 원값 `rewritable` 2행(RG-008·030) — `tests/test_dictionary_db.py`(`GLOSSARY_TEST_DATABASE_URL` 필요) |
+| `DICT_XLSX_DIR` | 실제 전달본 검증 — 아래 파일을 **이 이름 그대로** 둔 폴더. 파일이 없는 테스트는 건너뛴다<br>· `규제사전_v12_시드_2026-10-30_최종.xlsx` · `규제사전_v12_2026-11-27.xlsx`: validate 통과(26행 · 대표 근거 26(원본 23) · 분류:열쇠 분포 · `⚠ 미해결` RG-021·022) — `tests/test_dictionary_ingest.py`. 열쇠 없는 v12 DB(dev 와 같은 상태)에 plan(갱신 15 / 16 · PK 지문 같음) → load → plan 변경 없음 → `VALIDATE CONSTRAINT` · 분석 묶음 행 선택 불변 — `tests/test_dictionary_db.py`(`GLOSSARY_TEST_DATABASE_URL` 필요)<br>· `regulation_dict.xlsx`(9/28) · `regulation_dict_20260930.xlsx`(9/30, 함께 `locale_unsuitable_dict.xlsx` 필요): 0020 이후 `monograph_key` 열이 없어 거부되는지만 본다 — `tests/test_dictionary_ingest.py` |
 
 ## 6. EC2 → RDS 적용 (Linux Bash) — 4절의 날짜 보완 후
 
@@ -347,3 +349,23 @@ dict_recheck
 - restore: DB 가 적용 결과와 같을 때만 명세의 적용 전 행을 원래 PK 그대로 되돌린다(판정이 가리키던 사전 PK 복구). 시퀀스는 되돌리지 않는다.
 - 종료 코드: 0 완료 · 1 중단(변경 없음) · 2 환경 · 3 완료 불명 · 4 DB 완료 · 결과 파일 미완료.
 - 롤백된 시도도 시퀀스 번호를 쓴다(PK 사이에 빈 번호가 생긴다 — 재사용이 아니다).
+
+## 9. OTC 종류 열쇠(monograph_key) — 마이그레이션 0020
+
+PR #103(0009) 중 열쇠 열 · 마스터 표 · 열쇠 규칙만 최신 계보(0019 다음)로 옮긴 것이다. #103 의 `--replace`(교체 적재) · `retired_at` 은 넣지 않았다 — 항목 ID 단일 UNIQUE 그대로.
+
+| 구분 | 내용 |
+| --- | --- |
+| `master_otc_monograph` | (국가, 열쇠) PK · 한국어 이름 · 영문 짧은 이름 · 표시 순서. 시드 US 4개: M020 선크림 · M006 여드름 · M032 비듬·지루성 피부염·건선 · M016 피부보호제. 조회 API · 작업 필드는 없다(표와 시드만) |
+| `expression_dictionary.monograph_key` | VARCHAR(16) NULL. FK `fk_expr_dict_monograph`(`(target_country, monograph_key)` → 마스터, RESTRICT) · CHECK `ck_expr_dict_monograph_key`(규제 행: common 비움 · cosmetic/otc 채움, **NOT VALID**) |
+| 로더 | `monograph_key` 열 필수(없는 v12 이전 파일은 거부). common 에 값 · cosmetic/otc 에 빈칸 · 국가 선택지 밖(`M02O` 같은 오타 포함) · DB 마스터에 없는 값은 오류. 요약에 `분류:열쇠` 분포를 출력 |
+| 같이 켜지는 행 검사 | 작업 열쇠(없음 · 각 열쇠)마다 common + cosmetic(열쇠 다름) + otc(열쇠 같음) 중 금지·조건부 행과 allowed 행이 같은 검출 문자열(NFKC · 대소문자 · 공백 · 하이픈 무시)을 가지면 오류. 부분 문자열은 오류 아님 |
+| 분석 묶음 | **바뀌지 않는다.** `app/dictionary_bundle.py` 는 이 열을 싣지 않고 행 선택도 지금처럼 분류(`applied_classes`)만 본다 — 열쇠 기준 선택은 이 판에 없다 |
+
+- NOT VALID: 0020 적용 시점의 열쇠 없는 기존 cosmetic · otc 행은 그대로 두지만, 그 행을 열쇠 없이 고치는 UPDATE(수동 SQL 등)는 거부된다.
+  로더는 파일의 열쇠를 함께 쓰므로 통과한다. **마이그레이션과 재적재 사이에 다른 사전 수정을 끼우지 않는다.**
+  재적재 뒤 `ALTER TABLE expression_dictionary VALIDATE CONSTRAINT ck_expr_dict_monograph_key` 로 전체를 검사한다.
+- 재적재(같은 항목 ID · PK 유지): 열쇠 없는 v12 10-30 DB 에 10-30 파일 plan = 갱신 15(cosmetic 4 + otc 11 의 열쇠) · 변경 없음 11,
+  11-27 파일 plan = 갱신 16(+ RG-025) · 변경 없음 10. 근거는 변경 없음 26. 로컬 일회용 DB 리허설 결과이며 대상 DB 에서 plan 으로 다시 확인한다.
+- downgrade 0019: CHECK · FK · 열 · 마스터 표를 지운다. 사전 행 · PK 는 그대로이고 열쇠 값만 사라진다(파일에서 다시 적재).
+- 11-10 전체 교체(`dictionary_full_reload`)의 restore 는 「적용 뒤 사전 값 지문」이 같을 때만 도는데, 열 추가 · 열쇠 적재가 그 지문을 바꾼다 — 0020 뒤 되돌림은 「이전 파일 다시 load」 방식만 쓴다.

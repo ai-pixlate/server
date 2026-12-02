@@ -1678,6 +1678,7 @@ components:
         - 블록 하나에 같은 코드의 경고가 여럿이어도 블록·코드 단위로 한 번 확인한다 — 현행.
 
         - 확인한 목록은 감사 로그에 블록 ID·코드·확인 기준(`taskId`)·revision으로 남긴다(PM C3) — 계약 확정·서버 구현 대기.
+          기록 대상은 이 요청의 필수 확인(`translation_failed`)뿐이다. 12월 규칙 · LLM 경고와 검사 실패의 확인은 FE 화면에서만 하며 서버에 기록하지 않는다(PM 12-02 — confirmReview 「검사가 최종 실패한 블록」).
 
         - 집합이 다르면 409 INVALID_STATE(`details.warnings` = 서버 집합) — 현행. 여기에 `details.reason: acknowledgement_mismatch`를 붙이는 것은 구현 완료·서버 배포 대기.
       properties:
@@ -3655,7 +3656,7 @@ paths:
 
         - 구현 완료·서버 배포 대기(기본 꺼짐 — 활성화는 별도): 규칙 검사 연결·검사 중 확정 거절(409 `check_not_settled`)·검사 최종 실패 통과(셀러가 고칠 수 없는 검사 오류 포함 — PM 11-10)
 
-        - 계약 확정·서버 구현 대기: 확인 기록 감사 로그
+        - 계약 확정·서버 구현 대기: 확인 기록 감사 로그(`translation_failed` 필수 확인만 — 12월 FE 화면 확인은 대상 아님, PM 12-02)
 
         - 구현 완료·서버 배포 대기: `translation_failed` 확인 기준 `taskId`(선택 필드) 검증 · 409 `acknowledgement_mismatch`·`acknowledgement_outdated`
 

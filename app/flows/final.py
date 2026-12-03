@@ -278,16 +278,84 @@ def _create_final_run(db: Session, job_id: int, m: dict[str, Any]) -> int:
                                     target_count=len(m["sections"]), max_retry=FINAL_MAX_RETRY)
 
 
+SECTION_FP_VERSION = 1  # 섹션 렌더 지문 규칙판 — 지문에 넣는 값이 바뀌면 올린다(옛 지문의 결과는 다시 쓰지 않게 된다)
+
+
+def _section_fp(m: dict[str, Any], s: dict[str, Any], rows: dict[int, dict[str, Any]]) -> str:
+    """섹션 하나의 렌더 결과를 정하는 입력 전체의 지문 — 같으면 같은 그림이다(재사용 조건).
+    섹션 고정 입력(배경 키 · sha256 · 블록 revision · 번역문 · 스타일 해시 · 적용 상자 · 셀러 배율 · 스타일 단계) + 원문 해시
+    (빈 원문 조판 규칙이 원문을 본다) + 스타일 기본값 자료(설정 · 글꼴 SHA · 규칙 버전) + 고정 렌더러(rendererId) + FE 번들(bundleId)."""
+    return stable_hash({
+        "v": SECTION_FP_VERSION,
+        "section": {k: s.get(k) for k in ("section_id", "background", "blocks", "style_stage")},
+        "sources": {str(b["block_id"]): sha256_text((rows.get(b["block_id"]) or {}).get("source_ko") or "") for b in s["blocks"]},
+        "style_defaults": m.get("style_defaults"), "renderer": m.get("renderer"), "bundle": m.get("bundle"),
+    })
+
+
+def _reusable(job_id: int, sid: int, fp: str) -> tuple[bytes, dict[str, Any]] | None:
+    """이 작업 · 이 섹션 · 같은 지문으로 이미 채택된 최종 렌더 섹션 결과(성공 또는 일부 실패 시도가 보존한 것) — 바이트 · 렌더 기록.
+    채택된 인계 · 산출물만 본다(늦은 결과 · 시간 초과 · 취소 · 대체된 시도의 인계는 거절이라 산출물이 unadopted). 저장소 바이트의
+    sha256 이 채택 기록과 다르면 쓰지 않는다(다시 그린다)."""
+    from app.storage import ObjectMissing, get_store
+
+    db = app_db.SessionLocal()
+    try:
+        r = db.execute(text(
+            "SELECT a.verified_key, a.source_ref, a.sha256, h.payload FROM task_artifact a JOIN task_handoff h ON h.id = a.handoff_id "
+            "JOIN job_async_task t ON t.id = h.task_id WHERE a.job_id = :j AND a.kind = 'render_image' AND a.part_key = :pk "
+            "AND a.state = 'adopted' AND h.state = 'adopted' AND t.stage = 'final_render' AND t.job_id = :j "
+            "AND h.payload -> 'section_fps' ->> :sid = :fp ORDER BY a.id DESC LIMIT 1"),
+            {"j": job_id, "pk": f"sec_{sid}", "sid": str(sid), "fp": fp}).mappings().first()
+    finally:
+        db.close()
+    if r is None:
+        return None
+    meta = ((json_value(r["payload"]) or {}).get("renders") or {}).get(str(sid))
+    if not meta:
+        return None
+    try:
+        data = get_store().get(artifacts.adopted_key(dict(r)))
+    except ObjectMissing:
+        return None
+    from app.manifest import sha256_bytes
+
+    if sha256_bytes(data) != r["sha256"]:
+        log.warning("최종 렌더 섹션 재사용 안 함 — 저장 바이트 sha256 불일치 job=%s section=%s", job_id, sid)
+        return None
+    return data, meta
+
+
+class _Stop(Exception):
+    """시도 전체를 멈추는 실패(입력 변경 · 설정 · 렌더 환경 · 예상 밖 오류) — 그때까지 그린 섹션은 보존한다."""
+
+    def __init__(self, code: str, message: str, retryable: bool):
+        super().__init__(message)
+        self.code, self.message, self.retryable = code, message, retryable
+
+
 def execute_final_render(attempt_id: int) -> dict[str, Any]:
-    from app.flows.downstream import _block_rows, _render_section
+    """최종 렌더 시도. 섹션마다 (1) 같은 지문의 채택 결과가 있으면 다시 쓰고 (2) 없으면 그린다.
+    - 섹션 단위 실패(그 섹션 입력으로 그릴 수 없는 스타일 · 렌더 환경은 정상인데 그 섹션 렌더가 실패)는 기록하고 다음 섹션을 계속한다.
+    - 시도 전체 실패(입력이 확정 당시와 다름 · 렌더러 불일치 · 스타일 기본값 자료 · 렌더 환경 자체 · 예상 밖 오류)는 그 자리에서 멈춘다.
+    - 실패가 하나라도 있으면 시도는 실패다(완료 · 저장 대기로 가지 않는다). 그때까지 성공한 섹션은 실패 인계의 산출물로 실어 보존하고
+      (채택된 인계의 산출물 = 다음 시도 · 재확정의 재사용 후보), 산출물(deliverable)은 만들거나 지우지 않는다.
+    - 모든 섹션이 준비되면 기존과 같이 원본별로 조립해 성공 인계를 낸다(재사용 섹션도 같은 산출물로 다시 싣는다)."""
+    from app.flows.downstream import _block_rows, _render_section, check_render_env
 
     lease = execution.acquire(attempt_id, execution.worker_identity())
     if lease is None:
         return {"attemptId": attempt_id, "ran": False}
     m = lease.manifest
+    files: dict[tuple[str, str], bytes] = {}
+    renders: dict[str, Any] = {}
+    fps: dict[str, str] = {}
+    failed: list[dict[str, Any]] = []
+
+    def section_failed(s, code, message, retryable):
+        failed.append({"section_id": s["section_id"], "code": code, "message": message[:500], "retryable": retryable})
+
     try:
-        files: dict[tuple[str, str], bytes] = {}
-        renders: dict[str, Any] = {}
         db = app_db.SessionLocal()
         try:
             rows = {}
@@ -295,23 +363,48 @@ def execute_final_render(attempt_id: int) -> dict[str, Any]:
                 rows.update({r["id"]: r for r in _block_rows(db, s["section_id"])})
         finally:
             db.close()
+        # 고정 입력의 renderer · bundle 을 그대로 넘긴다(키가 없던 옛 고정 입력은 없는 채로 → 불일치, common.renderer_mismatch)
+        pinned = {k: m[k] for k in ("renderer", "bundle") if k in m}
+        # 재사용 · 새로 그리기 모두 지금 렌더 환경(렌더러 · FE 번들 · 스타일 기본값 자료)이 고정 입력과 같아야 한다.
+        # 섹션 지문은 고정 입력 안의 값이라, 옛 설정으로 등록된 시도를 새 배포 뒤 실행하면 지문만으로는 막지 못한다
+        # (모두 재사용되면 옛 설정 결과로 성공) — 섹션을 보기 전에 한 번 대조한다. 다르면 시도 전체 멈춤(그린 섹션 없음).
+        check_render_env({"style_defaults": m["style_defaults"], **pinned})
         for s in m["sections"]:
+            sid = s["section_id"]
             texts, styles, sources = {}, {}, {}
             for b in s["blocks"]:
                 r = rows.get(b["block_id"])
                 if (r is None or r["revision"] != b["revision"] or r["trans_1"] is None or sha256_text(r["trans_1"]) != b["trans_sha256"]
                         or stable_hash(json_value(r["style"])) != b["style_sha256"]):
-                    raise AdoptionRejected("최종 렌더 입력이 확정 당시와 다르다", code="INPUT_CHANGED")
+                    raise _Stop("INPUT_CHANGED", "최종 렌더 입력이 확정 당시와 다르다", False)
                 texts[b["block_id"]], styles[b["block_id"]], sources[b["block_id"]] = (
                     r["trans_1"], json_value(r["style"]), r["source_ko"])
-            # 고정 입력의 renderer · bundle 을 그대로 넘긴다(키가 없던 옛 고정 입력은 없는 채로 → 불일치, common.renderer_mismatch)
-            pinned = {k: m[k] for k in ("renderer", "bundle") if k in m}
-            res = _render_section({**s, "style_defaults": m["style_defaults"], **pinned}, texts, styles, sources)
-            files[("render_image", f"sec_{s['section_id']}")] = res.png
-            renders[str(s["section_id"])] = {"width": res.width, "height": res.height,
-                                             "overflow": {str(k): v.overflow for k, v in res.blocks.items()},
-                                             "ink_visible": {str(k): v.ink_visible for k, v in res.blocks.items()},
-                                             "applied": {str(k): {"values": v.applied, "source": v.source} for k, v in res.blocks.items()}}
+            fp = _section_fp(m, s, rows)
+            hit = _reusable(m["job_id"], sid, fp)
+            if hit is not None:
+                files[("render_image", f"sec_{sid}")], renders[str(sid)] = hit
+                fps[str(sid)] = fp
+                continue
+            try:
+                res = _render_section({**s, "style_defaults": m["style_defaults"], **pinned}, texts, styles, sources)
+            except typeset.StyleInputInvalid as e:  # 이 섹션 입력으로 그릴 수 없다 — 다른 섹션은 계속
+                section_failed(s, e.code, str(e), False)
+                continue
+            except html_render.RenderUnavailable as e:
+                # 렌더 환경 자체(브라우저 · FE · 토큰 · 버전)가 안 되면 멈추고, 환경은 정상이면 이 섹션만 실패로 본다
+                reason = html_render.ensure_ready()
+                if reason is not None:
+                    raise _Stop("RENDER_UNEXPECTED", f"RenderUnavailable: {e} — 렌더 환경: {reason}", False) from e
+                section_failed(s, "RENDER_UNEXPECTED", f"RenderUnavailable: {e}", False)
+                continue
+            files[("render_image", f"sec_{sid}")] = res.png
+            fps[str(sid)] = fp
+            renders[str(sid)] = {"width": res.width, "height": res.height,
+                                 "overflow": {str(k): v.overflow for k, v in res.blocks.items()},
+                                 "ink_visible": {str(k): v.ink_visible for k, v in res.blocks.items()},
+                                 "applied": {str(k): {"values": v.applied, "source": v.source} for k, v in res.blocks.items()}}
+        if failed:
+            return _submit_partial(attempt_id, lease, m, files, renders, fps, failed, None)
         # 원본별로 포함 섹션을 세로로 쌓은 산출물 이미지(contract 3.3). 파일 처리는 채택 트랜잭션 밖(워커)에서 한다
         stacks: dict[str, Any] = {}
         by_src: dict[int, list[dict[str, Any]]] = {}
@@ -331,19 +424,44 @@ def execute_final_render(attempt_id: int) -> dict[str, Any]:
             stacks[str(src)] = {"sections": [s["section_id"] for s in secs], "offsets": offsets,
                                 "width": canvas.width, "height": canvas.height}
         env = Envelope(outcome="done", target_count=len(m["sections"]), input_fingerprint=lease.fingerprint,
-                       impl_version=typeset.RENDERER_VERSION, payload={"renders": renders, "stacks": stacks},
+                       impl_version=typeset.RENDERER_VERSION, payload={"renders": renders, "stacks": stacks, "section_fps": fps},
                        artifacts=[ArtifactSpec(kind=k, part_key=p, data=d) for (k, p), d in files.items()])
         return report(attempt_id, submit(lease, env, files))
-    except (typeset.StyleDefaultsUnavailable, typeset.StyleInputInvalid) as e:
-        return report(attempt_id, submit(lease, common.failed_envelope(lease, e.code, str(e), False, len(m["sections"]))))
-    except AdoptionRejected as e:
-        return report(attempt_id, submit(lease, common.failed_envelope(lease, e.code, str(e), e.retryable, len(m["sections"]))))
+    except _Stop as e:
+        return _submit_partial(attempt_id, lease, m, files, renders, fps, failed, e)
+    except typeset.StyleDefaultsUnavailable as e:  # 설정 자료 — 섹션과 무관하게 전체를 멈춘다(기존과 같은 비재시도 실패)
+        return _submit_partial(attempt_id, lease, m, files, renders, fps, failed, _Stop(e.code, str(e), False))
+    except AdoptionRejected as e:  # 배경이 고정 입력과 다름 · 렌더러 불일치(INPUT_CHANGED) — 섹션 하나의 문제가 아니라 입력 전체
+        return _submit_partial(attempt_id, lease, m, files, renders, fps, failed, _Stop(e.code, str(e), e.retryable))
     except execution.LeaseLost:
         return {"attemptId": attempt_id, "ran": True, "leaseLost": True}
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:  # noqa: BLE001 — 예상 밖 오류: 계속 그리지 않고 멈춘다(그때까지 그린 섹션만 보존)
         log.exception("final render 실패 attempt=%s", attempt_id)
-        execution.fail_attempt(lease, "RENDER_UNEXPECTED", f"{e.__class__.__name__}: {e}", retryable=False)
-        return {"attemptId": attempt_id, "ran": True, "failed": True}
+        return _submit_partial(attempt_id, lease, m, files, renders, fps, failed,
+                               _Stop("RENDER_UNEXPECTED", f"{e.__class__.__name__}: {e}", False))
+
+
+def _submit_partial(attempt_id: int, lease, m: dict[str, Any], files: dict[tuple[str, str], bytes], renders: dict[str, Any],
+                    fps: dict[str, str], failed: list[dict[str, Any]], stop: _Stop | None) -> dict[str, Any]:
+    """실패 인계 — 시도는 실패(기존 오류 코드 · 재시도 여부 그대로)이고, 그때까지 성공한 섹션 렌더를 산출물로 함께 싣는다.
+    실패 인계도 채택되면 산출물이 채택 기록으로 남아 다음 시도 · 재확정이 같은 지문일 때 다시 쓴다. 산출물(deliverable)은 건드리지 않는다.
+    오류 코드 · 재시도 여부: 시도 전체를 멈춘 실패가 있으면 그것, 아니면 첫 실패 섹션의 것(모두 재시도 가능할 때만 재시도 가능)."""
+    if stop is not None:
+        code, message, retryable = stop.code, stop.message, stop.retryable
+    else:
+        code, retryable = failed[0]["code"], all(f["retryable"] for f in failed)
+        message = f"섹션 {len(failed)}개 렌더 실패 — " + "; ".join(f"{f['section_id']}: {f['message']}" for f in failed)
+    files = {k: d for k, d in files.items() if k[1].startswith("sec_") and k[1][4:] in renders}  # 섹션 결과만(조립 중 실패한 원본 이미지 제외)
+    done = sorted(int(k) for k in renders)
+    payload = {"error_code": code, "message": message[:2000], "retryable": retryable,
+               "renders": renders, "section_fps": fps, "failed_sections": failed, "done_sections": done}
+    env = Envelope(outcome="failed", target_count=len(m["sections"]), input_fingerprint=lease.fingerprint,
+                   impl_version=typeset.RENDERER_VERSION, payload=payload,
+                   artifacts=[ArtifactSpec(kind=k, part_key=p, data=d) for (k, p), d in files.items()])
+    try:
+        return report(attempt_id, submit(lease, env, files))
+    except execution.LeaseLost:
+        return {"attemptId": attempt_id, "ran": True, "leaseLost": True}
 
 
 def _spec(db: Session, job_id: int) -> dict[str, Any]:

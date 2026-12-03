@@ -1,0 +1,1 @@
+{"request_id":"3943e2690437491fa024771fac3225ef","actor":"예람","action":"continue","acknowledgedWarnings":[{"blockId":96,"code":"translation_failed"}],"source":"current_chat_user_message","user_message":"GS-01 N5 무수정 확인, 블록 96 번역 실패와 섹션 14 미리보기 실패 확인.","change_count":0,"additional_acknowledgement":{"sectionId":14,"blockId":174,"issue":"preview glyph-fallback failure for ∗"}}

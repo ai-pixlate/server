@@ -1,0 +1,151 @@
+{
+  "status": "blocked_on_execution_environment_provenance",
+  "zip_sha256": "46b1e2473b41ffc516f108fa0cb45009c292d8e7b5424a5e32084ad58ac40841",
+  "zip_files": 1394,
+  "integrity_errors": [],
+  "passed_checks": 8963,
+  "summary_provisional_not_official": {
+    "overall": {
+      "total": 686,
+      "attempted": 686,
+      "scored": 631,
+      "unscored": 55,
+      "sum": 1353,
+      "mean": 2.144215530903328,
+      "coverage": 0.9198250728862973,
+      "distribution": {
+        "1": 39,
+        "2": 488,
+        "3": 87,
+        "4": 8,
+        "5": 9
+      },
+      "statuses": {
+        "format_error": 682,
+        "output_limit": 4
+      },
+      "strict_format_ok": 0,
+      "missing_marker": 51
+    },
+    "by_product": {
+      "GS-01": {
+        "total": 182,
+        "attempted": 182,
+        "scored": 166,
+        "unscored": 16,
+        "sum": 348,
+        "mean": 2.0963855421686746,
+        "coverage": 0.9120879120879121,
+        "distribution": {
+          "1": 13,
+          "2": 128,
+          "3": 22,
+          "4": 2,
+          "5": 1
+        },
+        "statuses": {
+          "format_error": 181,
+          "output_limit": 1
+        },
+        "strict_format_ok": 0,
+        "missing_marker": 15
+      },
+      "GS-02": {
+        "total": 299,
+        "attempted": 299,
+        "scored": 276,
+        "unscored": 23,
+        "sum": 607,
+        "mean": 2.199275362318841,
+        "coverage": 0.9230769230769231,
+        "distribution": {
+          "1": 11,
+          "2": 216,
+          "3": 39,
+          "4": 3,
+          "5": 7
+        },
+        "statuses": {
+          "format_error": 297,
+          "output_limit": 2
+        },
+        "strict_format_ok": 0,
+        "missing_marker": 21
+      },
+      "GS-03": {
+        "total": 205,
+        "attempted": 205,
+        "scored": 189,
+        "unscored": 16,
+        "sum": 398,
+        "mean": 2.105820105820106,
+        "coverage": 0.9219512195121952,
+        "distribution": {
+          "1": 15,
+          "2": 144,
+          "3": 26,
+          "4": 3,
+          "5": 1
+        },
+        "statuses": {
+          "format_error": 204,
+          "output_limit": 1
+        },
+        "strict_format_ok": 0,
+        "missing_marker": 15
+      }
+    },
+    "comparison_first": {
+      "mean": 2.1603563474387526,
+      "scored": 449,
+      "total": 491,
+      "coverage": 0.9144602851323829,
+      "distribution": {
+        "1": 28,
+        "2": 345,
+        "3": 61,
+        "4": 6,
+        "5": 9
+      },
+      "strict": 0,
+      "mean_difference": -0.01614081653542465,
+      "coverage_difference_pp": 0.5364787753914468
+    }
+  },
+  "sessions": [
+    {
+      "file": "sessions/20261201T031242Z-4809db.json",
+      "status": "running",
+      "pending": 686,
+      "completed": 588,
+      "first_at": "2026-12-01T03:14:41.327015+00:00",
+      "last_at": "2026-12-01T08:02:05.814720+00:00",
+      "gpu_model_recorded": null,
+      "last_key": "third-develop-gs-v1-20261201-01::GS-03-block-930"
+    },
+    {
+      "file": "sessions/20261202T060816Z-e84532.json",
+      "status": "completed",
+      "pending": 98,
+      "completed": 98,
+      "first_at": "2026-12-02T06:08:55.984220+00:00",
+      "last_at": "2026-12-02T06:55:52.070436+00:00",
+      "gpu_model_recorded": null,
+      "last_key": "third-develop-gs-v1-20261201-01::GS-03-block-1062"
+    }
+  ],
+  "gpu": {
+    "user_report": "T4에서 시작, L4로 변경 후 재개",
+    "zip_environment": "2026-12-02 06:07:13 UTC 환경 기록에 Tesla T4 명시",
+    "environment_sha256": "74963629b58a5ac1f28760ec4c2708a4fab092a005885bde6a9e94b9a08243f7",
+    "session_gpu_name": null,
+    "L4_evidence_files": [],
+    "important_discrepancy": "사용자 설명의 L4 재개와 ZIP 재개 직전 Tesla T4 기록 불일치. GPU별 실제 처리 범위 및 실행 변경 이력 미확인. 점수 영향은 추정하지 않음."
+  },
+  "limitations": [
+    "ZIP에 보존된 시도686개는 중복 없음. 저장 전 종료·삭제된 시도의 부재까지 증명하지는 않음.",
+    "최초 세션 status=running은 중단 시 최종 로그 미완료와 양립.588개 저장 및98개 재개를 항목·시도·시각으로 대조.",
+    "GPU 모델 기록이 세션별로 없고 최신 environment는T4. 실제 L4 사용을 단정하지 않음."
+  ],
+  "actions": "PR/공식 보고서 변경 없음. 실행 환경 불일치 확인 후 반영 여부 판단. 재채점 없음."
+}

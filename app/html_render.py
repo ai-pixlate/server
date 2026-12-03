@@ -7,7 +7,7 @@
 - 브라우저: worker 프로세스마다 Chromium headless shell 하나 · 페이지 하나(worker-cpu 는 `--pool=solo`). 처음 쓸 때 띄우고 재사용한다.
   `--font-render-hinting=none` — 없으면 리눅스가 글자 폭을 정수로 반올림해 N5(사용자 브라우저)와 줄바꿈이 갈린다(시제품 영어 26/29).
 - 요청 허용 목록: FE 원점(토큰 헤더는 이 원점에만) · 바탕(이 프로세스가 가진 바이트를 `render.local` 로 응답) ·
-  Pretendard 고정본(FE 가 jsDelivr 에서 읽는 같은 파일 3개 — 이미지 안 사본, SHA 대조). 그 밖은 모두 막는다(외부 CDN 의존 없음).
+  Pretendard 고정본(FE 가 jsDelivr 에서 읽는 같은 파일 — `FONT_FILES`, 이미지 안 사본, SHA 대조). 그 밖은 모두 막는다(외부 CDN 의존 없음).
 - 실패(브라우저 · FE · 버전 불일치 · 시간 초과 · 글꼴 미준비 · 측정 실패)는 대체 촬영 없이 `RenderUnavailable` — 호출자의 기존 실패 경로
   (`<STAGE>_UNEXPECTED`, retryable)로 간다. 새 오류 코드를 만들지 않는다. 실패하면 페이지를 버리고 다음 렌더에서 새로 연다.
 - 넘침 = FE 측정 엔진의 `overflow.any`(계약 6.2 D-01 · D-02: 배치된 글리프 ink, 소수 유지, 같으면 정상 · 넘으면 넘침, 허용 오차 없음).
@@ -38,14 +38,27 @@ TOKEN_HEADER = "x-pixlate-internal-render"
 BG_PREFIX = "http://render.local/bg/"
 FONT_PREFIX = "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/"
 FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts" / "pretendard-web-1.3.9"
-# FE root layout 이 읽는 CDN 경로 → (이미지 안 파일, sha256, content-type). 조판은 400 · 600 만 쓴다(ROLE 기본값).
+# FE root layout 이 읽는 CDN 경로 → (이미지 안 파일, sha256, content-type).
+# 굵기: 역할 기본값 400 · 600 + 측정 굵기 다섯 단계 100 · 300 · 500 · 700 · 900(`docs/ai/open-questions.md` #101 ·
+# `be-handoff.md` 6.10 — 렌더 글꼴 Thin · Light · Medium · Bold · Black 추가, BE · FE 담당). 목록 밖 굵기(200 · 800)는 막는다.
+# 추가 5종은 Pretendard v1.3.9 web woff2 — 400 · 600 과 같은 배포본(npm `pretendard@1.3.9` `dist/web/static/woff2/`)의 sha256.
 FONT_FILES: dict[str, tuple[str, str, str]] = {
     "dist/web/static/pretendard.css":
         ("pretendard.css", "479ddc1caf4fa5ef806598d7b7cec1b5f2d1993236eb9c82a42046bbe9c3275d", "text/css; charset=utf-8"),
+    "packages/pretendard/dist/web/static/woff2/Pretendard-Thin.woff2":
+        ("Pretendard-Thin.woff2", "1539755224a64719d5b18406762c476db74fcc299b9e4641ca1e9812fbc7a09b", "font/woff2"),
+    "packages/pretendard/dist/web/static/woff2/Pretendard-Light.woff2":
+        ("Pretendard-Light.woff2", "b7426635cce2ea2b95c9c802e43fba1c620e0dafaf25f737c069b8b4e09fa841", "font/woff2"),
     "packages/pretendard/dist/web/static/woff2/Pretendard-Regular.woff2":
         ("Pretendard-Regular.woff2", "fad853f7f47c6c8b103171e7193fa095708cdcd70850a71d93aa5379e8a61d63", "font/woff2"),
+    "packages/pretendard/dist/web/static/woff2/Pretendard-Medium.woff2":
+        ("Pretendard-Medium.woff2", "d03481330eeba0659ab5b87f25ceb504a35de377dd90a0d0aba2982eb2d05e2c", "font/woff2"),
     "packages/pretendard/dist/web/static/woff2/Pretendard-SemiBold.woff2":
         ("Pretendard-SemiBold.woff2", "c863f76a7de5c1ddc1ed8b2fa794964530774592c4f31407a84e2a2ae93f17f0", "font/woff2"),
+    "packages/pretendard/dist/web/static/woff2/Pretendard-Bold.woff2":
+        ("Pretendard-Bold.woff2", "4609c3356e536fafe38f4add0daeceb3d8595d3057bce13c428c33ddbd43d362", "font/woff2"),
+    "packages/pretendard/dist/web/static/woff2/Pretendard-Black.woff2":
+        ("Pretendard-Black.woff2", "c5fd0c3568fc1368a3edc0d0fbb36df029935954276e3573451b3bae09e27296", "font/woff2"),
 }
 
 
@@ -68,10 +81,11 @@ def fe_revision_valid(rev: str) -> bool:
 
 
 # 규칙판 — 아래 중 하나라도 바꾸면 올린다(/1 → /2). 바꾸면 전환 전 고정 입력은 INPUT_CHANGED(common.renderer_mismatch).
-#   서버 고정본 글꼴(FONT_FILES 3파일 SHA) · 글꼴 힌팅 옵션(CHROMIUM_ARGS) · 내부 경로 입출력 형식 · 넘침 · 줄 수 변환 ·
+#   서버 고정본 글꼴(FONT_FILES 파일 · SHA) · 글꼴 힌팅 옵션(CHROMIUM_ARGS) · 내부 경로 입출력 형식 · 넘침 · 줄 수 변환 ·
 #   글자 크기 대조 규칙 · 출력 배율(OUTPUT_SCALE — 촬영 PNG 의 CSS px 당 픽셀 수).
 # Chromium 버전은 규칙판과 따로 rendererId 에 들어간다. FE 빌드는 rendererId 가 아니라 bundleId 다.
-RULE_VERSION = 1
+# 2: FONT_FILES 에 Pretendard 100 · 300 · 500 · 700 · 900 추가(2026-12-01).
+RULE_VERSION = 2
 OUTPUT_SCALE = 1
 RENDERER_VERSION = f"html-typeset/{RULE_VERSION}+chromium-{CHROMIUM_VERSION}"
 

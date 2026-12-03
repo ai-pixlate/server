@@ -1,0 +1,95 @@
+{
+  "status": "AI draft; PM pending; not official final",
+  "H01": {
+    "generated": 30,
+    "expected": 31,
+    "not_applicable": 3,
+    "percent": 96.7741935483871,
+    "initial_attempt_only": 38.70967741935484,
+    "approved_rerun_rule": "GS-03 승인 재실행 최종 상태를 원본당 1회 집계. 최초 DNS 실패는 OP·비용에 보존. 최고 결과 선택 없음."
+  },
+  "H02": {
+    "not_applicable": 3,
+    "no_output": 1,
+    "C": 14,
+    "B": 13,
+    "A": 3
+  },
+  "H03": {
+    "not_applicable": 3,
+    "no_output": 1,
+    "C": 14,
+    "B": 13,
+    "A": 3
+  },
+  "H04": {
+    "machine_snapshot": {
+      "counts": {
+        "not_applicable": 21,
+        "not_preserved": 27,
+        "preserved": 135,
+        "no_output": 3,
+        "undetermined": 13
+      },
+      "applicable": 178,
+      "measured_draft": 162,
+      "preservation_draft_percent": 83.33333333333333,
+      "PM_confirmed": 0,
+      "by_product": {
+        "GS-01": {
+          "not_applicable": 4,
+          "not_preserved": 5,
+          "preserved": 20,
+          "no_output": 3
+        },
+        "GS-02": {
+          "not_applicable": 6,
+          "not_preserved": 5,
+          "preserved": 71,
+          "undetermined": 7
+        },
+        "GS-03": {
+          "preserved": 44,
+          "undetermined": 6,
+          "not_preserved": 17,
+          "not_applicable": 11
+        }
+      }
+    },
+    "service_final": {
+      "counts": {
+        "not_applicable": 21,
+        "no_output": 28,
+        "not_preserved": 22,
+        "preserved": 115,
+        "undetermined": 13
+      },
+      "applicable": 178,
+      "measured_draft": 137,
+      "preservation_draft_percent": 83.94160583941606,
+      "PM_confirmed": 0,
+      "by_product": {
+        "GS-01": {
+          "not_applicable": 4,
+          "no_output": 28
+        },
+        "GS-02": {
+          "not_applicable": 6,
+          "not_preserved": 5,
+          "preserved": 71,
+          "undetermined": 7
+        },
+        "GS-03": {
+          "preserved": 44,
+          "undetermined": 6,
+          "not_preserved": 17,
+          "not_applicable": 11
+        }
+      }
+    }
+  },
+  "visual_tiles_reviewed": 144,
+  "originals_reviewed": 34,
+  "final_images_reviewed": 30,
+  "PM_reviews_completed": 0
+}

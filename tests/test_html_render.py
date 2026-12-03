@@ -66,8 +66,8 @@ def test_route_token_only_to_fe_origin(env):
     assert _route(s, html_render.BG_PREFIX + "other.png")[0][:2] == ("fulfill", 404)
     font = _route(s, html_render.FONT_PREFIX + "packages/pretendard/dist/web/static/woff2/Pretendard-Regular.woff2")
     assert font[0][0] == "fulfill" and font[0][3] == "font/woff2" and len(font[0][2]) == 765892
-    # 고정본이 아닌 글꼴(다른 굵기 · woff) · 외부 주소는 막는다 — 토큰은 어디에도 실리지 않는다
-    for url in (html_render.FONT_PREFIX + "packages/pretendard/dist/web/static/woff2/Pretendard-Bold.woff2",
+    # 고정본이 아닌 글꼴(목록 밖 굵기 800 · woff) · 외부 주소는 막는다 — 토큰은 어디에도 실리지 않는다
+    for url in (html_render.FONT_PREFIX + "packages/pretendard/dist/web/static/woff2/Pretendard-ExtraBold.woff2",
                 html_render.FONT_PREFIX + "packages/pretendard/dist/web/static/woff/Pretendard-Regular.woff",
                 "https://example.com/x.js", "https://fonts.googleapis.com/css2"):
         assert _route(s, url) == [("abort",)]
@@ -78,6 +78,9 @@ def test_route_token_only_to_fe_origin(env):
 
 def test_fonts_pinned_by_sha(monkeypatch, tmp_path):
     assert set(html_render.load_fonts()) == set(html_render.FONT_FILES)
+    # 역할 기본값 400 · 600 + 측정 굵기 100 · 300 · 500 · 700 · 900(open-questions #101) — 200 · 800 은 없다
+    assert sorted(n for n, _, t in html_render.FONT_FILES.values() if t == "font/woff2") == sorted(
+        f"Pretendard-{w}.woff2" for w in ("Thin", "Light", "Regular", "Medium", "SemiBold", "Bold", "Black"))
     shutil.copytree(html_render.FONT_DIR, tmp_path / "f")
     (tmp_path / "f" / "Pretendard-SemiBold.woff2").write_bytes(b"not the pinned font")
     monkeypatch.setattr(html_render, "FONT_DIR", tmp_path / "f")
@@ -335,8 +338,8 @@ def test_ensure_ready_counts_consecutive_deferrals(html_render_session):
 def test_renderer_version_and_render_input_are_shared():
     assert typeset.RENDERER_VERSION == html_render.RENDERER_VERSION
     # 합의 형식(11-21): rendererId 에 FE 빌드는 들어가지 않는다(그것은 bundleId)
-    assert html_render.RULE_VERSION == 1
-    assert html_render.RENDERER_VERSION == f"html-typeset/1+chromium-{html_render.CHROMIUM_VERSION}" == "html-typeset/1+chromium-159.0.8154.6"
+    assert html_render.RULE_VERSION == 2  # 2: Pretendard 5굵기 추가(FONT_FILES)
+    assert html_render.RENDERER_VERSION == f"html-typeset/2+chromium-{html_render.CHROMIUM_VERSION}" == "html-typeset/2+chromium-159.0.8154.6"
     assert html_render.bundle_id_for("0123456789abcdef0123456789abcdef01234567") == "fe-0123456789abcdef0123456789abcdef01234567"
     assert [html_render.bundle_id_for(r) for r in ("", "abcdef1", "0123456789ABCDEF0123456789ABCDEF01234567", "0123456789abcdef0123456789abcdef0123456g")] == [None] * 4
     assert html_render.BUNDLE_ID is None  # 시험 환경은 FE revision 설정이 없다

@@ -132,11 +132,11 @@ prompt_path = "pipeline/prompts/translate.md"   # 초안 v1(실측 전). 확정�
 temperature = 0                # 개발용 잠정값(③-1 · ④와 같은 계열)
 timeout_s = 90                 # 개별 API 요청 제한(초). 사용자 확정 · BE 동의 전달 2026-11-27
 
-[translation_review]           # ⑧ 번역문 LLM 규제 판정 — 번역기와 독립된 호출 · 프롬프트(사용자 결정 2026-10-12). 아래 값은 모두 개발용 잠정값(운영 확정값 아님)
+[translation_review]           # ⑧ 번역문 LLM 규제 판정 — 번역기와 독립된 호출 · 프롬프트(사용자 결정 2026-10-12). 아래 값은 확정이라고 적은 것 외에는 개발용 잠정값(운영 확정값 아님)
 model = "gemini-3.8-flash"     # 개발용. 모델 선택은 이 설정으로 바꾼다(번역 모델과 같을 필요 없음)
 prompt_path = "pipeline/prompts/translation_review.md"   # 초안 v1(실측 전). 상대 경로는 레포 루트 기준
 temperature = 0                # 개발용 잠정값
-timeout_s = 60                 # 분할 1회 호출 시간 제한(초). 개발용 — 운영 시간 · 재시도 한도는 BE 실행 정책
+timeout_s = 90                 # 개별 API 요청 제한(초). 사용자 확정 · PM 확인 · BE 동의 2026-11-30(N2 · N4와 같은 요청 정책, pipeline.md 7.2.1절)
 max_input_chars = 60000        # 분할 1회 입력(프롬프트 원문 + 직렬화 페이로드)의 Unicode 코드 포인트 상한. 토큰 한도를 보장하지 않는다
 max_pairs_per_call = 40        # 분할 1회의 (대상 × 검사 항목) 쌍 상한. 사용자 확정 2026-11-19(120 → 40 — 120에서 큰 섹션 60초 시간 초과, 실험 기록 2026-11-19_08 4.8)
 max_output_tokens = 16384      # 응답 출력 상한. 이 한도로 잘린 응답은 같은 설정 재시도 불가 실패(response_invalid · retryable=false)
@@ -156,12 +156,12 @@ temperature = 0
 timeout_s = 180                # 상품 1회 호출(섹션 전체 · 이미지 여러 장) 시간 제한(초). 애플리케이션 재시도 없음
 prompt_path = "pipeline/prompts/aplus_plan.md"   # 초안 v1(실측 전). 상대 경로는 레포 루트 기준
 
-[aplus_compress]               # A+ 템플릿 모듈 — 압축(2차 번역): 템플릿 한도를 넘은 글 칸을 한도 안으로 줄인다(open-questions #94). 모두 개발용 잠정값
+[aplus_compress]               # A+ 템플릿 모듈 — 압축(2차 번역): 템플릿 한도를 넘은 글 칸을 한도 안으로 줄인다(open-questions #94). over_ratio는 확정, 나머지는 개발용 잠정값
 model = "gemini-3.8-flash"
 temperature = 0
 timeout_s = 240                # 1회 호출(글만 보낸다 · 이미지 없음) 시간 제한(초). 애플리케이션 재시도 없음. 사용자 결정 2026-11-26(120 → 240 — 120에서 세 상품 중 한 상품이 시간 초과, 실험 기록 2026-11-26_aplus_compress-trial)
 max_retries = 1                # 채택되지 않은 칸만 다시 묻는 횟수 — 상품당 호출은 최대 1 + 이 값. 0이면 다시 묻지 않는다
-over_ratio = 1.5               # 권장 길이(템플릿 한도)의 몇 배까지 그대로 두는지 — 그보다 긴 칸만 압축하고, 답도 그 길이 이하면 채택한다(가이드 상한보다 크면 가이드 상한). 1이면 권장 길이를 넘은 칸 전부. 사용자 결정 2026-11-26(실험 기록 2026-11-26_aplus_compress-over-ratio-trial)
+over_ratio = 1.5               # 권장 길이(템플릿 한도)의 몇 배까지 그대로 두는지 — 그보다 긴 칸만 압축하고, 답도 그 길이 이하면 채택한다(가이드 상한보다 크면 가이드 상한). 1이면 권장 길이를 넘은 칸 전부. 사용자 결정 2026-11-26(실험 기록 2026-11-26_aplus_compress-over-ratio-trial) · 확정 2026-11-30(권장 길이는 디자인용 내부 값 — 지켜야 하는 것은 가이드 상한)
 prompt_path = "pipeline/prompts/aplus_compress.md"   # 초안 v3(2026-11-26 — 권장 길이 `recommended_chars`와 넘으면 안 되는 길이 `max_chars` 구분). 상대 경로는 레포 루트 기준
 
 [aplus_cutout]                 # A+ 템플릿 모듈 — 이미지 칸 누끼(open-questions #98). 모두 개발용 잠정값. 근거 시험: docs/ai-experiments/2026-11-23_aplus_cutout-trial.md
@@ -172,3 +172,6 @@ edge_shrink_px = 1             # 가장자리를 안쪽으로 줄이는 픽셀 �
 min_fragment_ratio = 0.003     # 넓혀 자른 조각 넓이 대비 이 비율보다 작은 떨어진 조각은 지운다(가장 큰 덩어리는 남긴다). 0이면 끔. 시험 전
 pad_ratio = 0.04               # 대상에 맞춰 다시 자른 뒤 두르는 투명 여백(긴 변 대비). 시험 전
 edge_touch_ratio = 0.02        # 대상이 자른 자리의 한 변을 이 비율 넘게 차지하면 "잘렸을 수 있음" 표시
+
+[aplus_typeset]                # A+ 템플릿 모듈 — 넘침 조판 자동 조정(aplus.md 4.9 · open-questions #97). 원본 경로 자동 조정 규칙을 그대로 쓰고 좌우 경계만 A+에 맞춘다. 개발용 잠정값
+margin_x = 40                  # 폭을 넓힐 수 있는 모듈 좌우 가장자리 안쪽 여백(px). spec.json global_notes 여백 「좌우 40~56px」의 작은 쪽. 이미 그 밖에 놓인 글 상자는 그 끝까지. 1B는 글 상자 구역이 경계라 쓰지 않는다. 높이를 늘리지 않으므로 위아래 여백은 없다

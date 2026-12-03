@@ -52,14 +52,18 @@ def wire(monkeypatch):
     return state
 
 
-@pytest.fixture(params=["merge", "translate"])
+@pytest.fixture(params=["merge", "translate", "translation_review"])
 def caller(request):
     cfg = load_config()
     if request.param == "merge":
         obj = vlm.GeminiMergeAssistant("gemini-test", 0, cfg["merge"]["llm_timeout_s"])
         call = lambda: obj("prompt", "payload")
-    else:
+    elif request.param == "translate":
         obj = vlm.GeminiTranslateAssistant("gemini-test", 0, cfg["translate"]["timeout_s"])
+        call = lambda: obj("prompt", "payload", None)
+    else:
+        c = cfg["translation_review"]
+        obj = vlm.GeminiTranslationReviewAssistant("gemini-test", 0, c["timeout_s"], c["max_output_tokens"])
         call = lambda: obj("prompt", "payload", None)
     yield obj, call
     if obj._client is not None:
@@ -168,6 +172,8 @@ def test_scope_remembers_success_before_later_ocr_failure_and_resets(wire):
 @pytest.mark.parametrize("stage,origin,code,allowed", [
     ("translate", "auto", "TRANSLATE_ALL_FAILED", False),
     ("translate", "recovery", "LEASE_EXPIRED", False),
+    ("translation_review", "auto", None, False),
+    ("translation_review", "recovery", "LEASE_EXPIRED", False),
     ("analyze", "recovery", "LEASE_EXPIRED", False),
     ("analyze", "auto", "ANALYZE_RESULT_INVALID", False),
     ("analyze", "auto", "ARTIFACT_STORE", False),
@@ -182,7 +188,7 @@ def test_task_retry_gate(be_dependencies, stage, origin, code, allowed):
     assert automatic_retry_allowed({"stage": stage, "error_code": code}, origin) is allowed
 
 
-@pytest.mark.parametrize("stage", ["analyze", "translate"])
+@pytest.mark.parametrize("stage", ["analyze", "translate", "translation_review"])
 @pytest.mark.parametrize("origin", ["auto", "recovery", "user"])
 @pytest.mark.parametrize("job_status", ["processing", "cancelled"])
 def test_retry_creation_blocks_automatic_but_preserves_job06(be_dependencies, monkeypatch, stage, origin, job_status):
@@ -261,7 +267,7 @@ def test_analyze_worker_retries_only_before_gemini(be_dependencies, monkeypatch,
     assert len(wire.calls) == (2 if failure == "gemini" else 1) * int(started)
 
 
-@pytest.mark.parametrize("stage", ["analyze", "translate"])
+@pytest.mark.parametrize("stage", ["analyze", "translate", "translation_review"])
 def test_recovery_does_not_recalculate_unknown_call_count(be_dependencies, monkeypatch, stage):
     from app import execution, recovery
 

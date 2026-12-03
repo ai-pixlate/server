@@ -1,0 +1,32 @@
+[
+  {
+    "character": "∗",
+    "codepoint": "U+2217",
+    "NFKC": "∗",
+    "platform_fonts": {
+      "fonts": [
+        {
+          "familyName": "Cambria Math",
+          "postScriptName": "CambriaMath",
+          "isCustomFont": false,
+          "glyphCount": 1
+        }
+      ]
+    }
+  },
+  {
+    "character": "*",
+    "codepoint": "U+002A",
+    "NFKC": "*",
+    "platform_fonts": {
+      "fonts": [
+        {
+          "familyName": "Pretendard",
+          "postScriptName": "Pretendard-Regular",
+          "isCustomFont": false,
+          "glyphCount": 1
+        }
+      ]
+    }
+  }
+]

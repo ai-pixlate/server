@@ -11,7 +11,8 @@ downgrade 가드). 저장소 = pgvector(정본 docs/ai/contract.md 「RDS pgvect
 | glossary_embedding | 벡터 1행. kind row(행 전체 · alt_no 0) / alt(대안 · alt_no 1부터). glossary 와 FK 없음 — external_id · source_version ·
 |                    | source_sha256 로 대조한다(적재 도구 app.glossary_embedding_load 의 대응 검사). 전체 교체 도구 · 로더는 바꾸지 않는다 |
 
-확장 의존(**최종 채택 아님 — 기록 §15-3 결정 대기**): 이 마이그레이션은 `vector` 확장을 설치하지 않고, 없으면 멈춘다.
+확장 의존(채택 2026-11-30 — 표 두 개 · 활성 세트 하나 · glossary FK 없음 · 확장 없으면 중단 · 세트 있으면 downgrade 중단):
+이 마이그레이션은 `vector` 확장을 설치하지 않고, 없으면 멈춘다(설치는 확장 생성 권한이 있는 계정으로 따로 한다).
 alembic 은 한 줄이라 이 판 이후의 모든 `upgrade head` 가 확장 설치 전에는 끝나지 않는다(시험 DB · CI 포함).
 pgvector 에 기대는 코드 위치(저장 방식을 바꾸는 결정이 나면 모두 바꿔야 한다):
   - 이 파일: REQUIRE_VECTOR 가드(pg_extension 조회) · glossary_embedding.embedding 열 형 `vector(1024)`

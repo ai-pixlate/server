@@ -466,8 +466,21 @@ def decide_boundaries(
     return result
 
 
+def opaque_rgba_to_rgb(im: Image.Image) -> Image.Image:
+    """알파가 전부 255인 RGBA는 알파만 뺀 RGB로 바꾼다(픽셀 값 그대로). 그 밖의 모드 · 투명 픽셀이 있는 RGBA는 그대로 둔다.
+
+    ⑥ 인페인팅 · ⑦ 스타일은 RGB 섹션만 받는다. 투명 픽셀이 있는 섹션은 원본 모드로 남아 그 입력 검사에서 거절된다.
+    """
+    if im.mode == "RGBA" and im.getchannel("A").getextrema() == (255, 255):
+        return im.convert("RGB")
+    return im
+
+
 def crop_sections(src: SourceImage, im: Image.Image, boundaries: list[int], out_dir: Path) -> SplitResult:
-    """세로 경계 목록(오름차순, 0과 height 제외)으로 섹션 이미지를 잘라 저장한다. 경계 결정 알고리즘과 분리된 공통 부분."""
+    """세로 경계 목록(오름차순, 0과 height 제외)으로 섹션 이미지를 잘라 저장한다. 경계 결정 알고리즘과 분리된 공통 부분.
+
+    섹션마다 `opaque_rgba_to_rgb`를 거쳐 저장한다 — 알파가 전부 불투명한 RGBA 섹션은 RGB로, 그 밖에는 원본 모드 그대로.
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
     w, h = im.size
     edges = [0, *boundaries, h]
@@ -478,7 +491,7 @@ def crop_sections(src: SourceImage, im: Image.Image, boundaries: list[int], out_
             raise ValueError(f"경계가 오름차순이 아니다: {edges}")
         key = section_key(src.source_image_id, i + 1)
         path = out_dir / f"{key}.png"
-        save_png(im.crop((0, top, w, bottom)), path)
+        save_png(opaque_rgba_to_rgb(im.crop((0, top, w, bottom))), path)
         sections.append(
             Section(
                 section_key=key,

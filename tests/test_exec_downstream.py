@@ -1460,6 +1460,11 @@ def test_final_render_new_run_after_success_is_kept(env, monkeypatch):
     runs, cur = _final(job)
     assert [r["status"] for r in runs] == ["done", "done"] and (cur["status"], cur["retry_count"]) == ("done", 0)
     # 저장 뒤(done/N6)에도 새 렌더는 기존대로 허용된다. 그 새 실행이 한도까지 실패하면 실행 failed, 이전 성공으로 우회 불가
+    # 입력이 그대로면 새 실행은 채택된 섹션 결과를 재사용해 그리지 않으므로(fix/n6-partial-render-recovery) 실패가 생기지 않는다.
+    # 재사용 후보가 없는 재렌더(예: 렌더 판이 바뀐 뒤)를 만들어, 실패가 쌓이는 경로를 그대로 본다.
+    from app.flows import final
+
+    monkeypatch.setattr(final, "_reusable", lambda *a, **k: None)
     fr.mode = "fatal"
     for n in range(3):  # 새 실행(0) → 재시도(1·2)
         assert c.post(f"/v1/jobs/{job}/render").status_code == 202
@@ -1832,8 +1837,19 @@ def test_final_auto_retry_is_not_created_for_old_renderer_and_adoption_commits(e
     c, job = ids["c"], ids["job"]
     fr = _FinalRenderMode(monkeypatch)
     c.post(f"/v1/jobs/{job}/confirm", json={"acknowledgedWarnings": []})
-    monkeypatch.setattr(typeset, "RENDERER_VERSION", NEW_RENDERER)
-    fr.mode = "transient"  # 렌더러 검사 전에 일어나는 재시도 가능 실패
+    # 최종 렌더는 시도 시작 때 렌더 환경을 대조한다(fix/n6-partial-render-recovery — 재사용 전 대조). 그래서 렌더러가
+    # 처음부터 다르면 INPUT_CHANGED 로 먼저 멈춘다. 이 시험은 「시도 도중(시작 대조 뒤) 렌더러가 바뀌고 재시도 가능 실패가 난」
+    # 경우의 자동 재시도 차단을 본다 — 첫 섹션 렌더 직전에 렌더러를 바꾼다.
+    from app.flows import downstream as ds
+
+    inner = ds._render_section
+
+    def flip(*a, **k):
+        monkeypatch.setattr(typeset, "RENDERER_VERSION", NEW_RENDERER)
+        return inner(*a, **k)
+
+    monkeypatch.setattr(ds, "_render_section", flip)
+    fr.mode = "transient"  # 렌더러가 바뀐 뒤 일어나는 재시도 가능 실패
     env["q"].drain()
     runs, cur = _final(job)
     assert (cur["status"], cur["error_code"], cur["retry_count"]) == ("failed", "RENDER_FAILED", 0)
@@ -1949,7 +1965,7 @@ def test_preview_render_input_fingerprint_current_result_and_blocks(env):
     assert _db_marks(job) == marks  # 조회만 — 시도·인계·섹션·블록·작업 행이 바뀌지 않는다
     assert pv["renderer"] == {"rendererId": typeset.RENDERER_VERSION, "bundleId": None}
     # 합의 형식(계약 6.7, 11-21) — FE는 파싱하지 않음. 시험 환경은 FE revision 이 없어 bundleId = null
-    assert re.fullmatch(r"html-typeset/1\+chromium-[0-9.]+", pv["renderer"]["rendererId"])
+    assert re.fullmatch(r"html-typeset/2\+chromium-[0-9.]+", pv["renderer"]["rendererId"])
     blocks = c.get(f"/v1/jobs/{job}/blocks").json()
     assert pv["sections"]
     for s in pv["sections"]:

@@ -1,0 +1,49 @@
+{
+  "status": "awaiting_separate_execution_approval",
+  "targets": 686,
+  "unique_keys": 686,
+  "by_product": {
+    "GS-01": 182,
+    "GS-02": 299,
+    "GS-03": 205
+  },
+  "by_phrase": {
+    "title": 210,
+    "caption": 317,
+    "body": 155,
+    "caution": 4
+  },
+  "all_pointer_hashes_valid": true,
+  "target_sha256": "cfe9bb3eaeecd78a3eb9e39290fdc632c5a5485b08002bdd78f6c5f0c277d6d5",
+  "method_files": {
+    "C:\\Users\\Yeram\\Documents\\ChatGPT\\pixlate AI 파이프라인\\fluency-poc-20261119\\full-eval-20261120\\protocol.py": "aa07c38c98e84e69d148bb8705becc6b22a6bc49b6c3743575fa0ec79f2f6575",
+    "C:\\Users\\Yeram\\Documents\\ChatGPT\\pixlate AI 파이프라인\\fluency-poc-20261119\\full-eval-20261120\\full_runner.py": "7e124f4565a0686c2142da82dba3e03d7d99a780ae9b787730c4f17a11bec45a",
+    "C:\\Users\\Yeram\\Documents\\ChatGPT\\pixlate AI 파이프라인\\fluency-poc-20261119\\full-eval-20261120\\validated-run-config.json": "9b53506dc9dbee4307e9c57336fa91265e2195d27b5ef0e8eb9437be45300a20"
+  },
+  "model": "Unbabel/M-Prometheus-7B",
+  "revision": "030fb74806e4228c466a98706a297d43b31ce5df",
+  "generation_calls_proposed": 686,
+  "API_calls_proposed": 0,
+  "paid_model_calls_executed": 0,
+  "evaluation_runs_executed": 0,
+  "output_token_upper_bound": 263424,
+  "input_limit_each": 2048,
+  "estimated_API_USD_if_original_free_Colab": 0,
+  "GPU_cost_USD": null,
+  "cost_reason": "기존 무료 Colab T4 실행 조건 재현 시 모델 API 과금 없음. GPU 가용성/쿼터/유료 대체 비용 미확정. 제품 생성 $44.14741775와 별도 원장 필요.",
+  "model_seed_result_reuse": 0,
+  "strict_parser_and_reported_score_separate": true,
+  "unresolved": "실제 T4 환경·토크나이저 입력 2048 한도·완성 프롬프트 해시 점검은 실행 준비 후 필요. 기존 측정 규칙은 확정 상태이며 새 정책 문제는 아님.",
+  "strings_verified": 686,
+  "all_blocks": 1087,
+  "exclusions": {
+    "section_excluded": 141,
+    "block_excluded": 189,
+    "translation_failed": 27,
+    "empty_source_no_translation": 44
+  },
+  "historical_seconds_mean": 27.279780586649693,
+  "historical_time_samples": 491,
+  "projected_inference_hours": 5.198313745122691,
+  "time_estimate_limit": "동일 T4 조건의 과거 491개 평균을 686개에 선형 적용한 참고치. 로딩·접속·큐·재개·수동검수 제외. 실제 시간 보장 아님."
+}

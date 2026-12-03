@@ -129,6 +129,22 @@ C2=$(cid pixlate-worker-cpu); O2=$(cid pixlate-worker-ocr); A2=$(cid pixlate-api
 echo "== 10. Gemini 파일 내용 변경"
 echo "GEMINI_API_KEY=AIzaFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFA2" > /etc/pixlate/worker-gemini.env; $S >/tmp/o 2>&1
 ok "cpu 만 교체(옛 ocr·adopt 컨테이너 불변)" '[ $(cid pixlate-worker-cpu) != $C2 ] && [ $(cid pixlate-worker-ocr) = $O2 ] && [ $(cid pixlate-api) = $A2 ] && [ $(cid pixlate-worker-adopt) = $D2 ]'
+C3=$(cid pixlate-worker-cpu); A3=$(cid pixlate-api); D3=$(cid pixlate-worker-adopt); V3=$(cid pixlate-recovery)
+
+echo "== 10b. cpu 동시 처리 수(release.conf CPU_CONCURRENCY)"
+echo "CPU_CONCURRENCY=1" >> /etc/pixlate/release.conf; $S >/tmp/o 2>&1; rc=$?
+ok "1 = 값 없음과 같은 solo 명령 → 아무것도 교체 안 함" "[ $rc = 0 ] && [ \$(cid pixlate-worker-cpu) = $C3 ] && [ \$(cid pixlate-api) = $A3 ] && cmdof pixlate-worker-cpu | grep -q -- '-Q cpu --pool=solo -n cpu@%h'"
+sed -i 's/^CPU_CONCURRENCY=.*/CPU_CONCURRENCY=4/' /etc/pixlate/release.conf; $S >/tmp/o 2>&1; rc=$?
+ok "4 → cpu 만 prefork 4 로 교체(api·adopt·복구 재사용)" "[ $rc = 0 ] && [ \"\$(cmdof pixlate-worker-cpu)\" = 'python /opt/pixlate/bin/redact_run.py -- python -m celery -A app.celery_app:celery_app worker -Q cpu --pool=prefork --concurrency 4 -n cpu@%h --loglevel=info' ] && [ \$(cid pixlate-worker-cpu) != $C3 ] && [ \$(st pixlate-worker-cpu) = running ] && [ \$(cid pixlate-api) = $A3 ] && [ \$(cid pixlate-worker-adopt) = $D3 ] && [ \$(cid pixlate-recovery) = $V3 ]"
+ok "adopt 워커는 solo 그대로" 'cmdof pixlate-worker-adopt | grep -q -- "-Q adopt --pool=solo -n adopt@%h"'
+C4=$(cid pixlate-worker-cpu); $S >/tmp/o 2>&1
+ok "4 반복 실행 → ID 불변" "[ \$(cid pixlate-worker-cpu) = $C4 ]"
+for bad in 0 9 x 4a; do
+  sed -i "s/^CPU_CONCURRENCY=.*/CPU_CONCURRENCY=$bad/" /etc/pixlate/release.conf; $S >/tmp/o 2>&1; rc=$?
+  ok "잘못된 값 $bad → exit 1 · 전부 정지(공개 상태로 남기지 않음)" "[ $rc = 1 ] && grep -q 'CPU_CONCURRENCY 형식' /tmp/o && [ \$(st pixlate-api) = exited ] && [ \$(st pixlate-worker-cpu) = exited ]"
+done
+sed -i '/^CPU_CONCURRENCY=/d' /etc/pixlate/release.conf; $S >/tmp/o 2>&1; rc=$?
+ok "값 삭제 → solo 로 돌아옴 · 전부 running" "[ $rc = 0 ] && cmdof pixlate-worker-cpu | grep -q -- '-Q cpu --pool=solo -n cpu@%h' && for c in pixlate-api pixlate-worker-cpu pixlate-worker-adopt pixlate-recovery; do [ \$(st \$c) = running ] || exit 1; done"
 
 echo "== 11. 종료 처리"
 sleep 3; docker stop -t 30 pixlate-worker-cpu >/dev/null

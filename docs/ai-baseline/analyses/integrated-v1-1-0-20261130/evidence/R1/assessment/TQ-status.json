@@ -1,0 +1,24 @@
+{
+  "TQ01": "미측정: 고정 105개 전체 연결 미확보; TQ01-input-coverage.json 참조",
+  "TQ02": "명세상 측정 보류",
+  "TQ03": {
+    "status": "미측정: M-Prometheus 추가 실행 금지 준수",
+    "GS02_preserved_blocks": 456,
+    "GS02_success_targets": 266,
+    "GS02_excluded_categories": {
+      "section_excluded": 140,
+      "translation_failed": 7,
+      "empty_source_no_translation": 5,
+      "block_excluded": 38
+    },
+    "GS03_partial_nonempty_translation_candidates": 209,
+    "GS03_note": "N5 미도달. DB 후보를 별도 보존; 기존 signals/실패 우선순위 대조 및 대상 확정 후 별도 모델 평가 필요. 두 후보 묶음을 합쳐 점수 분모로 확정하지 않음.",
+    "model": "Unbabel/M-Prometheus-7B@030fb74806e4228c466a98706a297d43b31ce5df",
+    "existing_baseline_limitations": "단일 평가모델·독립 검증 없음·출력 형식 완전 충족 0개·점수 확보 449/491개·평균 약 2.16/5",
+    "new_scores": null,
+    "additional_model_calls": 0
+  },
+  "TQ04": "명세상 보류",
+  "TQ05": "독립 규제 위험 표현 평가셋 실행 필요. OP07 분포를 재현율로 대체하지 않음.",
+  "TQ06": "자동 측정법·분모·기준값 미확정; 시각 결함만 H 평가로 기록"
+}

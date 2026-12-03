@@ -1,0 +1,1384 @@
+[
+  {
+    "id": 162,
+    "section_id": 14,
+    "block_order": 1,
+    "role": "title",
+    "source_ko": "10종 히알루쿨링으로\n산뜻하고 시원하게 Cooling!",
+    "source_lines": [
+      {
+        "bbox": {
+          "h": 71,
+          "w": 507,
+          "x": 238,
+          "y": 74
+        },
+        "text": "10종 히알루쿨링으로",
+        "regions": [
+          {
+            "bbox": {
+              "h": 71,
+              "w": 129,
+              "x": 238,
+              "y": 74
+            },
+            "poly": [
+              [
+                238,
+                74
+              ],
+              [
+                367,
+                74
+              ],
+              [
+                367,
+                145
+              ],
+              [
+                238,
+                145
+              ]
+            ],
+            "text": "10종",
+            "score": 0.9997968673706055,
+            "region_key": "reg_0001"
+          },
+          {
+            "bbox": {
+              "h": 68,
+              "w": 373,
+              "x": 372,
+              "y": 76
+            },
+            "poly": [
+              [
+                372,
+                76
+              ],
+              [
+                745,
+                76
+              ],
+              [
+                745,
+                144
+              ],
+              [
+                372,
+                144
+              ]
+            ],
+            "text": "히알루쿨링으로",
+            "score": 0.999739944934845,
+            "region_key": "reg_0002"
+          }
+        ],
+        "line_key": "line_001"
+      },
+      {
+        "bbox": {
+          "h": 107,
+          "w": 865,
+          "x": 67,
+          "y": 142
+        },
+        "text": "산뜻하고 시원하게 Cooling!",
+        "regions": [
+          {
+            "bbox": {
+              "h": 107,
+              "w": 865,
+              "x": 67,
+              "y": 142
+            },
+            "poly": [
+              [
+                68,
+                142
+              ],
+              [
+                932,
+                152
+              ],
+              [
+                931,
+                249
+              ],
+              [
+                67,
+                240
+              ]
+            ],
+            "text": "산뜻하고 시원하게 Cooling!",
+            "score": 0.9598485231399536,
+            "region_key": "reg_0003"
+          }
+        ],
+        "line_key": "line_002"
+      }
+    ],
+    "bbox": {
+      "h": 175,
+      "w": 865,
+      "x": 67,
+      "y": 74
+    },
+    "style": {
+      "align": "center",
+      "bg_color": "#FFFFFE",
+      "font_color": "#B0BA4A",
+      "est_font_px": 63.9
+    },
+    "block_status": "machine",
+    "trans_1": "Refreshing and refreshing cooling with 10 types of Hyalu-Cooling!",
+    "trans_2": null,
+    "origin_block_ids": null,
+    "char_count": 65,
+    "char_limit": null,
+    "overflow": false,
+    "compliance_flags": null,
+    "ocr_confidence": "0.9598",
+    "layout_adjust": null,
+    "updated_at": "2026-12-01 01:42:06.995338+09:00",
+    "revision": 1,
+    "is_product_label": false,
+    "is_brand_logo": false,
+    "is_excluded": false
+  },
+  {
+    "id": 163,
+    "section_id": 14,
+    "block_order": 2,
+    "role": "caption",
+    "source_ko": "[피부 쿨링 인체적용시험]\n한국피부과학연구원 | 성인여성 21명 | 2022.12.29~2023.02.03 |일시적,개인차 있음",
+    "source_lines": [
+      {
+        "bbox": {
+          "h": 24,
+          "w": 191,
+          "x": 405,
+          "y": 306
+        },
+        "text": "[피부 쿨링 인체적용시험]",
+        "regions": [
+          {
+            "bbox": {
+              "h": 24,
+              "w": 191,
+              "x": 405,
+              "y": 306
+            },
+            "poly": [
+              [
+                405,
+                306
+              ],
+              [
+                596,
+                306
+              ],
+              [
+                596,
+                330
+              ],
+              [
+                405,
+                330
+              ]
+            ],
+            "text": "[피부 쿨링 인체적용시험]",
+            "score": 0.9737324118614197,
+            "region_key": "reg_0004"
+          }
+        ],
+        "line_key": "line_003"
+      },
+      {
+        "bbox": {
+          "h": 22,
+          "w": 674,
+          "x": 163,
+          "y": 341
+        },
+        "text": "한국피부과학연구원 | 성인여성 21명 | 2022.12.29~2023.02.03 |일시적,개인차 있음",
+        "regions": [
+          {
+            "bbox": {
+              "h": 22,
+              "w": 674,
+              "x": 163,
+              "y": 341
+            },
+            "poly": [
+              [
+                163,
+                341
+              ],
+              [
+                837,
+                341
+              ],
+              [
+                837,
+                363
+              ],
+              [
+                163,
+                363
+              ]
+            ],
+            "text": "한국피부과학연구원 | 성인여성 21명 | 2022.12.29~2023.02.03 |일시적,개인차 있음",
+            "score": 0.9543290734291077,
+            "region_key": "reg_0005"
+          }
+        ],
+        "line_key": "line_004"
+      }
+    ],
+    "bbox": {
+      "h": 57,
+      "w": 674,
+      "x": 163,
+      "y": 306
+    },
+    "style": {
+      "align": "center",
+      "bg_color": "#FFFFFF",
+      "font_color": "#898989",
+      "est_font_px": 20.7
+    },
+    "block_status": "machine",
+    "trans_1": "[Skin Cooling Clinical Study]\nKorea Institute of Dermatological Sciences | 21 adult women | 2022.12.29–2023.02.03 | Temporary, individual results may vary",
+    "trans_2": null,
+    "origin_block_ids": null,
+    "char_count": 154,
+    "char_limit": null,
+    "overflow": false,
+    "compliance_flags": null,
+    "ocr_confidence": "0.9543",
+    "layout_adjust": null,
+    "updated_at": "2026-12-01 01:42:06.995338+09:00",
+    "revision": 1,
+    "is_product_label": false,
+    "is_brand_logo": false,
+    "is_excluded": false
+  },
+  {
+    "id": 164,
+    "section_id": 14,
+    "block_order": 3,
+    "role": "caption",
+    "source_ko": "제품사용전\n(가온후)",
+    "source_lines": [
+      {
+        "bbox": {
+          "h": 25,
+          "w": 96,
+          "x": 104,
+          "y": 537
+        },
+        "text": "제품사용전",
+        "regions": [
+          {
+            "bbox": {
+              "h": 25,
+              "w": 96,
+              "x": 104,
+              "y": 537
+            },
+            "poly": [
+              [
+                104,
+                537
+              ],
+              [
+                200,
+                537
+              ],
+              [
+                200,
+                562
+              ],
+              [
+                104,
+                562
+              ]
+            ],
+            "text": "제품사용전",
+            "score": 0.9976531267166138,
+            "region_key": "reg_0006"
+          }
+        ],
+        "line_key": "line_005"
+      },
+      {
+        "bbox": {
+          "h": 29,
+          "w": 72,
+          "x": 128,
+          "y": 561
+        },
+        "text": "(가온후)",
+        "regions": [
+          {
+            "bbox": {
+              "h": 29,
+              "w": 72,
+              "x": 128,
+              "y": 561
+            },
+            "poly": [
+              [
+                128,
+                561
+              ],
+              [
+                200,
+                561
+              ],
+              [
+                200,
+                590
+              ],
+              [
+                128,
+                590
+              ]
+            ],
+            "text": "(가온후)",
+            "score": 0.9922758340835571,
+            "region_key": "reg_0008"
+          }
+        ],
+        "line_key": "line_006"
+      }
+    ],
+    "bbox": {
+      "h": 53,
+      "w": 96,
+      "x": 104,
+      "y": 537
+    },
+    "style": {
+      "align": null,
+      "bg_color": "#FFFFFF",
+      "font_color": "#929292",
+      "est_font_px": 24.3
+    },
+    "block_status": "machine",
+    "trans_1": "Before product use\n(After heat application)",
+    "trans_2": null,
+    "origin_block_ids": null,
+    "char_count": 43,
+    "char_limit": null,
+    "overflow": false,
+    "compliance_flags": null,
+    "ocr_confidence": "0.9923",
+    "layout_adjust": null,
+    "updated_at": "2026-12-01 01:42:06.995338+09:00",
+    "revision": 1,
+    "is_product_label": false,
+    "is_brand_logo": false,
+    "is_excluded": false
+  },
+  {
+    "id": 170,
+    "section_id": 14,
+    "block_order": 9,
+    "role": "caption",
+    "source_ko": "6.78% 쿨링효과",
+    "source_lines": [
+      {
+        "bbox": {
+          "h": 45,
+          "w": 198,
+          "x": 486,
+          "y": 618
+        },
+        "text": "6.78% 쿨링효과",
+        "regions": [
+          {
+            "bbox": {
+              "h": 45,
+              "w": 89,
+              "x": 486,
+              "y": 618
+            },
+            "poly": [
+              [
+                488,
+                618
+              ],
+              [
+                575,
+                622
+              ],
+              [
+                573,
+                663
+              ],
+              [
+                486,
+                659
+              ]
+            ],
+            "text": "6.78%",
+            "score": 0.9972085952758789,
+            "region_key": "reg_0011"
+          },
+          {
+            "bbox": {
+              "h": 32,
+              "w": 90,
+              "x": 594,
+              "y": 627
+            },
+            "poly": [
+              [
+                594,
+                627
+              ],
+              [
+                684,
+                627
+              ],
+              [
+                684,
+                659
+              ],
+              [
+                594,
+                659
+              ]
+            ],
+            "text": "쿨링효과",
+            "score": 0.9861894845962524,
+            "region_key": "reg_0012"
+          }
+        ],
+        "line_key": "line_012"
+      }
+    ],
+    "bbox": {
+      "h": 45,
+      "w": 198,
+      "x": 486,
+      "y": 618
+    },
+    "style": {
+      "align": null,
+      "bg_color": "#B1BB41",
+      "font_color": "#FEFED5",
+      "est_font_px": 34.65
+    },
+    "block_status": "machine",
+    "trans_1": "6.78% cooling effect",
+    "trans_2": null,
+    "origin_block_ids": null,
+    "char_count": 20,
+    "char_limit": null,
+    "overflow": false,
+    "compliance_flags": null,
+    "ocr_confidence": "0.9862",
+    "layout_adjust": null,
+    "updated_at": "2026-12-01 01:42:06.995338+09:00",
+    "revision": 1,
+    "is_product_label": false,
+    "is_brand_logo": false,
+    "is_excluded": false
+  },
+  {
+    "id": 173,
+    "section_id": 14,
+    "block_order": 12,
+    "role": "caption",
+    "source_ko": "38.0",
+    "source_lines": [
+      {
+        "bbox": {
+          "h": 30,
+          "w": 49,
+          "x": 850,
+          "y": 705
+        },
+        "text": "38.0",
+        "regions": [
+          {
+            "bbox": {
+              "h": 30,
+              "w": 49,
+              "x": 850,
+              "y": 705
+            },
+            "poly": [
+              [
+                852,
+                705
+              ],
+              [
+                899,
+                707
+              ],
+              [
+                897,
+                735
+              ],
+              [
+                850,
+                732
+              ]
+            ],
+            "text": "38.0",
+            "score": 0.9983314871788025,
+            "region_key": "reg_0017"
+          }
+        ],
+        "line_key": "line_015"
+      }
+    ],
+    "bbox": {
+      "h": 30,
+      "w": 49,
+      "x": 850,
+      "y": 705
+    },
+    "style": {
+      "align": "right",
+      "bg_color": "#FFFFFF",
+      "font_color": "#868686",
+      "est_font_px": 27.0
+    },
+    "block_status": "machine",
+    "trans_1": "38.0",
+    "trans_2": null,
+    "origin_block_ids": null,
+    "char_count": 4,
+    "char_limit": null,
+    "overflow": false,
+    "compliance_flags": null,
+    "ocr_confidence": "0.9983",
+    "layout_adjust": null,
+    "updated_at": "2026-12-01 01:42:06.995338+09:00",
+    "revision": 1,
+    "is_product_label": false,
+    "is_brand_logo": false,
+    "is_excluded": false
+  },
+  {
+    "id": 171,
+    "section_id": 14,
+    "block_order": 10,
+    "role": "caption",
+    "source_ko": "34.0",
+    "source_lines": [
+      {
+        "bbox": {
+          "h": 27,
+          "w": 46,
+          "x": 527,
+          "y": 707
+        },
+        "text": "34.0",
+        "regions": [
+          {
+            "bbox": {
+              "h": 27,
+              "w": 46,
+              "x": 527,
+              "y": 707
+            },
+            "poly": [
+              [
+                527,
+                707
+              ],
+              [
+                573,
+                707
+              ],
+              [
+                573,
+                734
+              ],
+              [
+                527,
+                734
+              ]
+            ],
+            "text": "34.0",
+            "score": 0.9983367919921875,
+            "region_key": "reg_0015"
+          }
+        ],
+        "line_key": "line_013"
+      }
+    ],
+    "bbox": {
+      "h": 27,
+      "w": 46,
+      "x": 527,
+      "y": 707
+    },
+    "style": {
+      "align": null,
+      "bg_color": "#FFFFFF",
+      "font_color": "#6F6F6F",
+      "est_font_px": 24.3
+    },
+    "block_status": "machine",
+    "trans_1": "34.0",
+    "trans_2": null,
+    "origin_block_ids": null,
+    "char_count": 4,
+    "char_limit": null,
+    "overflow": false,
+    "compliance_flags": null,
+    "ocr_confidence": "0.9983",
+    "layout_adjust": null,
+    "updated_at": "2026-12-01 01:42:06.995338+09:00",
+    "revision": 1,
+    "is_product_label": false,
+    "is_brand_logo": false,
+    "is_excluded": false
+  },
+  {
+    "id": 174,
+    "section_id": 14,
+    "block_order": 13,
+    "role": "caption",
+    "source_ko": "a∗ value",
+    "source_lines": [
+      {
+        "bbox": {
+          "h": 26,
+          "w": 70,
+          "x": 832,
+          "y": 753
+        },
+        "text": "a∗ value",
+        "regions": [
+          {
+            "bbox": {
+              "h": 26,
+              "w": 70,
+              "x": 832,
+              "y": 753
+            },
+            "poly": [
+              [
+                832,
+                753
+              ],
+              [
+                902,
+                753
+              ],
+              [
+                902,
+                779
+              ],
+              [
+                832,
+                779
+              ]
+            ],
+            "text": "a∗ value",
+            "score": 0.8549790382385254,
+            "region_key": "reg_0018"
+          }
+        ],
+        "line_key": "line_016"
+      }
+    ],
+    "bbox": {
+      "h": 26,
+      "w": 70,
+      "x": 832,
+      "y": 753
+    },
+    "style": {
+      "align": "right",
+      "bg_color": "#FFFFFF",
+      "font_color": "#949494",
+      "est_font_px": 23.4
+    },
+    "block_status": "machine",
+    "trans_1": "a∗ value",
+    "trans_2": null,
+    "origin_block_ids": null,
+    "char_count": 8,
+    "char_limit": null,
+    "overflow": false,
+    "compliance_flags": null,
+    "ocr_confidence": "0.8550",
+    "layout_adjust": null,
+    "updated_at": "2026-12-01 01:42:06.995338+09:00",
+    "revision": 1,
+    "is_product_label": false,
+    "is_brand_logo": false,
+    "is_excluded": false
+  },
+  {
+    "id": 175,
+    "section_id": 14,
+    "block_order": 14,
+    "role": "caption",
+    "source_ko": "*10종 히알루론산 | 소듐하이알루로네이트,다이메틸실란올하이알루로네이트,\n하이드롤라이즈드소듐하이알루로네이트,하이드롤라이즈드하이알루로닉애씨드,포타슘하이알루로네이트,\n하이알루로닉애씨드,소듐하이알루로네이트크로스폴리머,하이드록시프로필트라이모늄하이알루로네이트,\n소둠하이알루로네이트다이메틸실란올,소듐아세틸레이티드하이알루로네이트",
+    "source_lines": [
+      {
+        "bbox": {
+          "h": 23,
+          "w": 576,
+          "x": 212,
+          "y": 843
+        },
+        "text": "*10종 히알루론산 | 소듐하이알루로네이트,다이메틸실란올하이알루로네이트,",
+        "regions": [
+          {
+            "bbox": {
+              "h": 23,
+              "w": 576,
+              "x": 212,
+              "y": 843
+            },
+            "poly": [
+              [
+                212,
+                843
+              ],
+              [
+                788,
+                843
+              ],
+              [
+                788,
+                866
+              ],
+              [
+                212,
+                866
+              ]
+            ],
+            "text": "*10종 히알루론산 | 소듐하이알루로네이트,다이메틸실란올하이알루로네이트,",
+            "score": 0.9558517336845398,
+            "region_key": "reg_0019"
+          }
+        ],
+        "line_key": "line_017"
+      },
+      {
+        "bbox": {
+          "h": 23,
+          "w": 797,
+          "x": 102,
+          "y": 878
+        },
+        "text": "하이드롤라이즈드소듐하이알루로네이트,하이드롤라이즈드하이알루로닉애씨드,포타슘하이알루로네이트,",
+        "regions": [
+          {
+            "bbox": {
+              "h": 23,
+              "w": 797,
+              "x": 102,
+              "y": 878
+            },
+            "poly": [
+              [
+                102,
+                878
+              ],
+              [
+                899,
+                878
+              ],
+              [
+                899,
+                901
+              ],
+              [
+                102,
+                901
+              ]
+            ],
+            "text": "하이드롤라이즈드소듐하이알루로네이트,하이드롤라이즈드하이알루로닉애씨드,포타슘하이알루로네이트,",
+            "score": 0.9792536497116089,
+            "region_key": "reg_0020"
+          }
+        ],
+        "line_key": "line_018"
+      },
+      {
+        "bbox": {
+          "h": 23,
+          "w": 792,
+          "x": 105,
+          "y": 913
+        },
+        "text": "하이알루로닉애씨드,소듐하이알루로네이트크로스폴리머,하이드록시프로필트라이모늄하이알루로네이트,",
+        "regions": [
+          {
+            "bbox": {
+              "h": 23,
+              "w": 792,
+              "x": 105,
+              "y": 913
+            },
+            "poly": [
+              [
+                105,
+                913
+              ],
+              [
+                897,
+                913
+              ],
+              [
+                897,
+                936
+              ],
+              [
+                105,
+                936
+              ]
+            ],
+            "text": "하이알루로닉애씨드,소듐하이알루로네이트크로스폴리머,하이드록시프로필트라이모늄하이알루로네이트,",
+            "score": 0.9884953498840332,
+            "region_key": "reg_0021"
+          }
+        ],
+        "line_key": "line_019"
+      },
+      {
+        "bbox": {
+          "h": 23,
+          "w": 581,
+          "x": 211,
+          "y": 948
+        },
+        "text": "소둠하이알루로네이트다이메틸실란올,소듐아세틸레이티드하이알루로네이트",
+        "regions": [
+          {
+            "bbox": {
+              "h": 23,
+              "w": 581,
+              "x": 211,
+              "y": 948
+            },
+            "poly": [
+              [
+                211,
+                948
+              ],
+              [
+                792,
+                948
+              ],
+              [
+                792,
+                971
+              ],
+              [
+                211,
+                971
+              ]
+            ],
+            "text": "소둠하이알루로네이트다이메틸실란올,소듐아세틸레이티드하이알루로네이트",
+            "score": 0.9538119435310364,
+            "region_key": "reg_0022"
+          }
+        ],
+        "line_key": "line_020"
+      }
+    ],
+    "bbox": {
+      "h": 128,
+      "w": 797,
+      "x": 102,
+      "y": 843
+    },
+    "style": {
+      "align": "center",
+      "bg_color": "#FFFFFF",
+      "font_color": "#A5A5A5",
+      "est_font_px": 20.7
+    },
+    "block_status": "machine",
+    "trans_1": "*10 types of Hyaluronic Acid | Sodium Hyaluronate, Dimethylsilanol Hyaluronate,\nHydrolyzed Sodium Hyaluronate, Hydrolyzed Hyaluronic Acid, Potassium Hyaluronate,\nHyaluronic Acid, Sodium Hyaluronate Crosspolymer, Hydroxypropyltrimonium Hyaluronate,\nSodium Hyaluronate Dimethylsilanol, Sodium Acetylated Hyaluronate",
+    "trans_2": null,
+    "origin_block_ids": null,
+    "char_count": 313,
+    "char_limit": null,
+    "overflow": false,
+    "compliance_flags": null,
+    "ocr_confidence": "0.9538",
+    "layout_adjust": null,
+    "updated_at": "2026-12-01 01:42:06.995338+09:00",
+    "revision": 1,
+    "is_product_label": false,
+    "is_brand_logo": false,
+    "is_excluded": false
+  },
+  {
+    "id": 172,
+    "section_id": 14,
+    "block_order": 11,
+    "role": "caption",
+    "source_ko": "36.0",
+    "source_lines": [
+      {
+        "bbox": {
+          "h": 27,
+          "w": 45,
+          "x": 693,
+          "y": 707
+        },
+        "text": "36.0",
+        "regions": [
+          {
+            "bbox": {
+              "h": 27,
+              "w": 45,
+              "x": 693,
+              "y": 707
+            },
+            "poly": [
+              [
+                693,
+                707
+              ],
+              [
+                738,
+                707
+              ],
+              [
+                738,
+                734
+              ],
+              [
+                693,
+                734
+              ]
+            ],
+            "text": "36.0",
+            "score": 0.9834609031677246,
+            "region_key": "reg_0016"
+          }
+        ],
+        "line_key": "line_014"
+      }
+    ],
+    "bbox": {
+      "h": 27,
+      "w": 45,
+      "x": 693,
+      "y": 707
+    },
+    "style": {
+      "align": null,
+      "bg_color": "#FFFFFF",
+      "font_color": "#8C8C8C",
+      "est_font_px": 24.3
+    },
+    "block_status": "machine",
+    "trans_1": "36.0",
+    "trans_2": null,
+    "origin_block_ids": null,
+    "char_count": 4,
+    "char_limit": null,
+    "overflow": false,
+    "compliance_flags": null,
+    "ocr_confidence": "0.9835",
+    "layout_adjust": null,
+    "updated_at": "2026-12-01 01:42:06.995338+09:00",
+    "revision": 1,
+    "is_product_label": false,
+    "is_brand_logo": false,
+    "is_excluded": false
+  },
+  {
+    "id": 165,
+    "section_id": 14,
+    "block_order": 4,
+    "role": "caption",
+    "source_ko": "1회사용 직후",
+    "source_lines": [
+      {
+        "bbox": {
+          "h": 25,
+          "w": 102,
+          "x": 97,
+          "y": 624
+        },
+        "text": "1회사용 직후",
+        "regions": [
+          {
+            "bbox": {
+              "h": 25,
+              "w": 102,
+              "x": 97,
+              "y": 624
+            },
+            "poly": [
+              [
+                97,
+                624
+              ],
+              [
+                199,
+                624
+              ],
+              [
+                199,
+                649
+              ],
+              [
+                97,
+                649
+              ]
+            ],
+            "text": "1회사용 직후",
+            "score": 0.9733890295028687,
+            "region_key": "reg_0009"
+          }
+        ],
+        "line_key": "line_007"
+      }
+    ],
+    "bbox": {
+      "h": 25,
+      "w": 102,
+      "x": 97,
+      "y": 624
+    },
+    "style": {
+      "align": null,
+      "bg_color": "#FFFFFF",
+      "font_color": "#292929",
+      "est_font_px": 22.5
+    },
+    "block_status": "machine",
+    "trans_1": "Immediately after 1 use",
+    "trans_2": null,
+    "origin_block_ids": null,
+    "char_count": 23,
+    "char_limit": null,
+    "overflow": false,
+    "compliance_flags": null,
+    "ocr_confidence": "0.9734",
+    "layout_adjust": null,
+    "updated_at": "2026-12-01 01:42:06.995338+09:00",
+    "revision": 1,
+    "is_product_label": false,
+    "is_brand_logo": false,
+    "is_excluded": false
+  },
+  {
+    "id": 166,
+    "section_id": 14,
+    "block_order": 5,
+    "role": "caption",
+    "source_ko": "30.0",
+    "source_lines": [
+      {
+        "bbox": {
+          "h": 27,
+          "w": 45,
+          "x": 195,
+          "y": 708
+        },
+        "text": "30.0",
+        "regions": [
+          {
+            "bbox": {
+              "h": 27,
+              "w": 45,
+              "x": 195,
+              "y": 708
+            },
+            "poly": [
+              [
+                195,
+                708
+              ],
+              [
+                240,
+                708
+              ],
+              [
+                240,
+                735
+              ],
+              [
+                195,
+                735
+              ]
+            ],
+            "text": "30.0",
+            "score": 0.9963054656982422,
+            "region_key": "reg_0013"
+          }
+        ],
+        "line_key": "line_008"
+      }
+    ],
+    "bbox": {
+      "h": 27,
+      "w": 45,
+      "x": 195,
+      "y": 708
+    },
+    "style": {
+      "align": null,
+      "bg_color": "#FFFFFF",
+      "font_color": "#939393",
+      "est_font_px": 24.3
+    },
+    "block_status": "machine",
+    "trans_1": "30.0",
+    "trans_2": null,
+    "origin_block_ids": null,
+    "char_count": 4,
+    "char_limit": null,
+    "overflow": false,
+    "compliance_flags": null,
+    "ocr_confidence": "0.9963",
+    "layout_adjust": null,
+    "updated_at": "2026-12-01 01:42:06.995338+09:00",
+    "revision": 1,
+    "is_product_label": false,
+    "is_brand_logo": false,
+    "is_excluded": false
+  },
+  {
+    "id": 168,
+    "section_id": 14,
+    "block_order": 7,
+    "role": "caption",
+    "source_ko": "32.0",
+    "source_lines": [
+      {
+        "bbox": {
+          "h": 27,
+          "w": 45,
+          "x": 361,
+          "y": 707
+        },
+        "text": "32.0",
+        "regions": [
+          {
+            "bbox": {
+              "h": 27,
+              "w": 45,
+              "x": 361,
+              "y": 707
+            },
+            "poly": [
+              [
+                361,
+                707
+              ],
+              [
+                406,
+                707
+              ],
+              [
+                406,
+                734
+              ],
+              [
+                361,
+                734
+              ]
+            ],
+            "text": "32.0",
+            "score": 0.9979830980300903,
+            "region_key": "reg_0014"
+          }
+        ],
+        "line_key": "line_010"
+      }
+    ],
+    "bbox": {
+      "h": 27,
+      "w": 45,
+      "x": 361,
+      "y": 707
+    },
+    "style": {
+      "align": "right",
+      "bg_color": "#FFFFFF",
+      "font_color": "#717171",
+      "est_font_px": 24.3
+    },
+    "block_status": "machine",
+    "trans_1": "32.0",
+    "trans_2": null,
+    "origin_block_ids": null,
+    "char_count": 4,
+    "char_limit": null,
+    "overflow": false,
+    "compliance_flags": null,
+    "ocr_confidence": "0.9980",
+    "layout_adjust": null,
+    "updated_at": "2026-12-01 01:42:06.995338+09:00",
+    "revision": 1,
+    "is_product_label": false,
+    "is_brand_logo": false,
+    "is_excluded": false
+  },
+  {
+    "id": 167,
+    "section_id": 14,
+    "block_order": 6,
+    "role": "caption",
+    "source_ko": "32.26",
+    "source_lines": [
+      {
+        "bbox": {
+          "h": 34,
+          "w": 74,
+          "x": 332,
+          "y": 622
+        },
+        "text": "32.26",
+        "regions": [
+          {
+            "bbox": {
+              "h": 34,
+              "w": 74,
+              "x": 332,
+              "y": 622
+            },
+            "poly": [
+              [
+                332,
+                622
+              ],
+              [
+                406,
+                622
+              ],
+              [
+                406,
+                656
+              ],
+              [
+                332,
+                656
+              ]
+            ],
+            "text": "32.26",
+            "score": 0.9992643594741821,
+            "region_key": "reg_0010"
+          }
+        ],
+        "line_key": "line_009"
+      }
+    ],
+    "bbox": {
+      "h": 34,
+      "w": 74,
+      "x": 332,
+      "y": 622
+    },
+    "style": {
+      "align": "right",
+      "bg_color": "#DBE3B3",
+      "font_color": "#215E43",
+      "est_font_px": 30.6
+    },
+    "block_status": "machine",
+    "trans_1": "32.26",
+    "trans_2": null,
+    "origin_block_ids": null,
+    "char_count": 5,
+    "char_limit": null,
+    "overflow": false,
+    "compliance_flags": null,
+    "ocr_confidence": "0.9993",
+    "layout_adjust": null,
+    "updated_at": "2026-12-01 01:42:06.995338+09:00",
+    "revision": 1,
+    "is_product_label": false,
+    "is_brand_logo": false,
+    "is_excluded": false
+  },
+  {
+    "id": 169,
+    "section_id": 14,
+    "block_order": 8,
+    "role": "caption",
+    "source_ko": "34.61",
+    "source_lines": [
+      {
+        "bbox": {
+          "h": 27,
+          "w": 52,
+          "x": 539,
+          "y": 540
+        },
+        "text": "34.61",
+        "regions": [
+          {
+            "bbox": {
+              "h": 27,
+              "w": 52,
+              "x": 539,
+              "y": 540
+            },
+            "poly": [
+              [
+                539,
+                540
+              ],
+              [
+                591,
+                540
+              ],
+              [
+                591,
+                567
+              ],
+              [
+                539,
+                567
+              ]
+            ],
+            "text": "34.61",
+            "score": 0.9979928135871887,
+            "region_key": "reg_0007"
+          }
+        ],
+        "line_key": "line_011"
+      }
+    ],
+    "bbox": {
+      "h": 27,
+      "w": 52,
+      "x": 539,
+      "y": 540
+    },
+    "style": {
+      "align": null,
+      "bg_color": "#C4C4C4",
+      "font_color": "#737373",
+      "est_font_px": 24.3
+    },
+    "block_status": "machine",
+    "trans_1": "34.61",
+    "trans_2": null,
+    "origin_block_ids": null,
+    "char_count": 5,
+    "char_limit": null,
+    "overflow": false,
+    "compliance_flags": null,
+    "ocr_confidence": "0.9980",
+    "layout_adjust": null,
+    "updated_at": "2026-12-01 01:42:06.995338+09:00",
+    "revision": 1,
+    "is_product_label": false,
+    "is_brand_logo": false,
+    "is_excluded": false
+  }
+]

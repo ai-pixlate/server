@@ -38,6 +38,17 @@ AWS에 올라가 있는 백엔드 구성과 배포·점검 방법입니다. 2026
 
 태스크별 큐의 정본은 `app/celery_app.py` `task_routes`와 `app/tasks.py` 머리 표입니다.
 
+**cpu 워커 동시 처리** — `release.conf` 의 `CPU_CONCURRENCY`(없으면 1).
+- `1`: `--pool=solo` — cpu 큐 일을 한 번에 하나씩 처리합니다(여러 사용자의 판정 · 라벨 · 번역 · 미리보기 · 렌더가 한 줄로 섬).
+- `2`~`8`: `--pool=prefork --concurrency N` — 자식 프로세스 N개가 동시에 처리합니다. 노드 이름(`cpu@%h`) · 큐 · 컨테이너는 같습니다.
+  - 자식마다 Chromium(HTML 렌더)과 파이썬을 따로 띄워 하나에 약 0.45GiB 를 더 씁니다(dev 실측 cpu 워커 437MiB, 2026-11-30).
+    **인스턴스 메모리를 먼저 키운 뒤 값을 올립니다**(t3.small 2GiB 에서는 2 도 여유가 거의 없음).
+  - 자식은 시작할 때 부모의 DB 연결 풀을 버리고 새로 연결합니다(`app/celery_app.py` `_fresh_db_pool`). 이 처리가 없으면
+    자식들이 같은 DB 연결을 나눠 써서 연결이 깨집니다(로컬 실측: 3bb23ed 그대로 prefork 4 → DB 오류 40건, 처리 뒤 0건 · 최대 4개 동시).
+  - Gemini 동시 호출 수가 N 만큼 늘어납니다(모델 할당량 확인 뒤 올림).
+  - 값을 바꾸면 다음 `start-pixlate.sh`(live) 실행 때 cpu 워커만 정지 확인 뒤 다시 만듭니다. 1 은 이전 명령과 같아서 아무것도 바꾸지 않습니다.
+  - 값이 형식(1~8)이 아니면 live 기동을 하지 않고 전부 멈춥니다.
+
 | 자원 | 이름 | 비고 |
 | --- | --- | --- |
 | EC2 | `pixate-server` | Ubuntu 24.04, t3.micro, 탄력적 IP. BE 레포는 `~/pixlate-api` |
@@ -74,7 +85,7 @@ AWS에 올라가 있는 백엔드 구성과 배포·점검 방법입니다. 2026
 | `deploy/bin/pixlate-stop-adopt` | `/opt/pixlate/bin/pixlate-stop-adopt` | adopt 워커만 정지(롤백용 — 아래 「5. 롤백」). 옛 판으로 되돌릴 때도 지우지 않고 둔다 |
 | `deploy/pixlate.env.example` | `/etc/pixlate/pixlate.env` (root 600) | API·cpu 워커·adopt 워커·복구 공용 환경변수. 실제 값은 서버에만 |
 | — | `/etc/pixlate/worker-gemini.env` (root:root 600) | `GEMINI_API_KEY` 한 줄. **cpu 워커에만** 연결(API·adopt 워커·복구에는 없음) |
-| — | `/etc/pixlate/release.conf` | `RELEASE_SHA=<40자리>`, `API_DIGEST=sha256:<64자리>` (비밀 아님) |
+| — | `/etc/pixlate/release.conf` | `RELEASE_SHA=<40자리>`, `API_DIGEST=sha256:<64자리>`, 선택 `CPU_CONCURRENCY=<1~8>`(cpu 워커 동시 처리 수 — 아래 「cpu 워커 동시 처리」) (비밀 아님) |
 | — | `/etc/pixlate/deploy.mode` | `maintenance` · `validate` · `live` 한 단어 |
 | `deploy/fe/compose.yaml` | `/opt/pixlate/fe/compose.yaml` | FE 컨테이너(`pixlate-fe`) 하나만 선언(아래 FE 절) |
 | `deploy/fe/pixlate-fe.sh` | `/opt/pixlate/fe/pixlate-fe.sh` | BE 가 live 로 적용됐을 때만 FE 기동·종료 감시·TERM 정지 |

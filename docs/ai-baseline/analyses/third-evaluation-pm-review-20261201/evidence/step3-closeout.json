@@ -1,0 +1,216 @@
+{
+  "evaluation_run_id": "third-develop-gs-v1-20261201-01",
+  "manual_rerun": "GS-03 only, one explicitly approved run; initial failure retained",
+  "process_exit": {
+    "code": 0,
+    "at": "2026-12-01T01:07:42.198970+00:00"
+  },
+  "git": {
+    "product": {
+      "sha": "a356811e9a34cf2b8171055f213089fab3866937",
+      "tracked_status": ""
+    },
+    "client": {
+      "sha": "6728468a45ec798a7a51d73f935521e332b92792",
+      "tracked_status": ""
+    }
+  },
+  "cumulative": {
+    "calls": 488,
+    "statuses": {
+      "done": 479,
+      "failed": 9
+    },
+    "known_usd": 2.54741775,
+    "unresolved_requests": 40,
+    "reservation_usd": 41.6,
+    "occupancy_usd": 44.14741775,
+    "known_tokens": {
+      "prompt_token_count": 1068838,
+      "candidates_token_count": 130261,
+      "thoughts_token_count": 363316,
+      "total_token_count": 1562415
+    }
+  },
+  "rerun_only": {
+    "calls": 163,
+    "statuses": {
+      "done": 161,
+      "failed": 2
+    },
+    "known_usd": 0.8239252499999999,
+    "unresolved_requests": 9,
+    "reservation_usd": 9.36,
+    "occupancy_usd": 10.18392525,
+    "known_tokens": {
+      "prompt_token_count": 348594,
+      "candidates_token_count": 41736,
+      "thoughts_token_count": 114683,
+      "total_token_count": 505013
+    }
+  },
+  "original_run_totals": {
+    "calls": 325,
+    "call_statuses": {
+      "done": 318,
+      "failed": 7
+    },
+    "final_images": 12,
+    "estimated_known_usd": 1.7234925,
+    "unresolved_calls": 31,
+    "reservation_usd": 32.24,
+    "budget_occupancy_usd": 33.9634925,
+    "max_calls": 1367,
+    "max_budget_usd": 50,
+    "known_token_sums": {
+      "prompt_token_count": 720244,
+      "candidates_token_count": 88525,
+      "thoughts_token_count": 248633,
+      "total_token_count": 1057402
+    },
+    "wall_seconds_including_human_wait": 7693.399538,
+    "stage_seconds_excluding_human_wait": 6674.297000000253,
+    "human_wait_seconds": 967.969000000041
+  },
+  "cases": {
+    "GS-01": {
+      "status": "failed",
+      "last_step": "N6",
+      "final_images": 0
+    },
+    "GS-02": {
+      "status": "done",
+      "last_step": "N6",
+      "final_images": 12
+    },
+    "GS-03": {
+      "status": "done",
+      "last_step": "N6",
+      "final_images": 18,
+      "final_sections": 37,
+      "initial_attempt": "N2 DNS failure retained",
+      "n3": "user confirmed unchanged; include37/exclude2; section77 judge504 exclusion and section112 local exclusion",
+      "n5": "user confirmed unchanged and all16 translation_failed warnings",
+      "warnings": [
+        {
+          "blockId": 834,
+          "code": "translation_failed"
+        },
+        {
+          "blockId": 877,
+          "code": "translation_failed"
+        },
+        {
+          "blockId": 901,
+          "code": "translation_failed"
+        },
+        {
+          "blockId": 960,
+          "code": "translation_failed"
+        },
+        {
+          "blockId": 961,
+          "code": "translation_failed"
+        },
+        {
+          "blockId": 962,
+          "code": "translation_failed"
+        },
+        {
+          "blockId": 963,
+          "code": "translation_failed"
+        },
+        {
+          "blockId": 964,
+          "code": "translation_failed"
+        },
+        {
+          "blockId": 965,
+          "code": "translation_failed"
+        },
+        {
+          "blockId": 966,
+          "code": "translation_failed"
+        },
+        {
+          "blockId": 967,
+          "code": "translation_failed"
+        },
+        {
+          "blockId": 969,
+          "code": "translation_failed"
+        },
+        {
+          "blockId": 973,
+          "code": "translation_failed"
+        },
+        {
+          "blockId": 992,
+          "code": "translation_failed"
+        },
+        {
+          "blockId": 993,
+          "code": "translation_failed"
+        },
+        {
+          "blockId": 1030,
+          "code": "translation_failed"
+        }
+      ]
+    }
+  },
+  "rerun_timing": {
+    "start": "2026-12-01T00:16:13.796587+00:00",
+    "end": "2026-12-01T01:07:42.198970+00:00",
+    "wall_seconds": 3088.402383,
+    "stage_seconds": {
+      "N2": 1822.28199999989,
+      "N4": 975.625,
+      "N6": 12.563000000081956
+    },
+    "human_wait_seconds": 229.70300000021234
+  },
+  "P0": {
+    "E01": "GS01 N2 최종504 heuristic_v2 fallback 후 계속 진행 관찰; GS03 DNS 오류는 별개",
+    "E05": "GS03 section100 block992 TRANSLATE_ALL_FAILED; other sections continued,37 preview/final sections and18 final images produced",
+    "E06": "GS03 included37 sections preview/final rendered successfully; no observed baseline error this run; not proof that fractional size risk is eliminated",
+    "E07": "GS01 N6 실패에도 정상 섹션23개 adopted 보존 관찰; 재사용은 재실행 금지로 미검증"
+  },
+  "preparation": {
+    "final_images": 30,
+    "tq03_targets": 686,
+    "tq03_gs03_categories": {
+      "translation_success": 205,
+      "block_excluded": 45,
+      "empty_source_no_translation": 7,
+      "section_excluded": 31,
+      "translation_failed": 16
+    },
+    "tq01_gs03_ocr_results": 39,
+    "tq01_frozen_reference": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\evaluation\\session\\step3-closeout\\frozen-ocr-v6",
+    "tq01_mapping_and_measurement_pending": true,
+    "additional_evaluation_model_called": false,
+    "official_scores_finalized": false,
+    "PM_review_complete": false,
+    "deferred_metrics": [
+      "TQ02",
+      "TQ04"
+    ]
+  },
+  "audit": {
+    "original_files_checked": 1863,
+    "original_errors": [],
+    "object_entries": 990,
+    "object_errors": [],
+    "evidence_files": 1451,
+    "evidence_errors": [],
+    "config_prompt_errors": []
+  },
+  "limitations": [
+    "Token totals cover returned usage only;40 unresolved requests retain1.04USD each; billing not finalized",
+    "Runtime inherited metadata contains historical observations; fresh environment check is gs03-rerun-01/readiness.json and preflight-verification.json",
+    "Full rerun console preserved in gs03-rerun-01/console.log; first-run console capture limitations remain",
+    "P0 and other changes both present; independent P0 effect not isolated",
+    "Final images decoded and hashed; visual quality scoring and PM review remain subsequent work"
+  ]
+}

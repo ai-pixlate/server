@@ -38,6 +38,20 @@ python docs/ai-experiments/tools/aplus_review/gallery.py --plan <aplus_plan.json
 
 출력: `index.html`(검수 화면) · `renders/*.png` · `content/*.json`(렌더러 입력) · `images/`(자른 사진) · `sources/`(원본 섹션 축소 그림) · `report.json` · `_renderer_spec/`(내보낸 치수 파일).
 
+## 넘침 조판 자동 조정 검수 화면
+
+압축 결과의 모듈마다 넘침 조판 자동 조정(`pipeline/aplus/typeset.py`, `docs/ai/aplus.md` 4.9)을 돌려 조정 전 · 후를 나란히 놓는 화면이다. 참고 렌더러로 그리되 글자 자동 축소는 끄고, 글 칸의 상자 · 스타일과 사진 · 장식 자리는 그린 화면에서 읽는다. 측정기는 이 도구가 브라우저에서 만든 근사다(가로 = 단어 상자, 세로 = 줄 상자). **FE 렌더 · FE 측정 엔진이 아니다** — 규칙이 어디까지 넓히고 무엇에서 멈추는지를 보는 용도이며 최종 효과의 근거가 아니다.
+
+```
+python docs/ai-experiments/tools/aplus_review/typeset_review.py --out <새 폴더> --product <이름>=<aplus_compress.json>=<section_images.json>[=<aplus_cutout.json>] [--product ...]
+```
+
+- `aplus_compress.json`: `pipeline.aplus.compress.run`의 결과(`status=ok`). `section_images.json`: `{section_key: 섹션 그림 경로}`. `aplus_cutout.json`을 주면 누끼 그림으로 그린다.
+- 화면: 모듈마다 조정 전 · 후 그림(빨간 점선 = 넘친 글 칸의 상자)과 글 칸별 글자 수 / 권장 · 결과 · 넘친 양 · 줄 수 · 상자 폭 · 글자 배율 · 남은 원인 · 넓히다 멈춘 곳.
+- 1A · 3A(위에서부터 쌓는 글 칸)는 칸 높이를 「최대 줄 수 × 글자 크기 × 행간」으로 본다.
+
+출력: `index.html`(그림을 넣은 파일 하나) · `report.json` · `<상품>/shots/`(조정 전 · 후 PNG) · `<상품>/html/` · `<상품>/images/`.
+
 ## 섹션 내용 라벨 확인 화면
 
 섹션마다 그림 · 읽은 글 · 모델이 붙인 라벨(주 · 보조 · 확신도 · 이유 · 가는 칸)을 나란히 놓아 눈으로 보는 화면이다. 판정을 기록하지 않는다. Pillow만 쓴다.

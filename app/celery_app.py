@@ -7,7 +7,7 @@ pixlate-redis 컨테이너. 태스크는 app.tasks 에서 자동 로드(include)
   - ocr : N2 ①②③ 분석(PaddleOCR·VLM)          → run_analyze
   - gpu : N4 ⑥ 인페인팅(LaMa, 학교 GPU)         → run_inpaint
   - cpu : ③-1·④⑤⑦⑧·미리보기·N6 렌더·원격 인계 채택 → run_judge, run_label, run_logo, run_style, run_translate,
-          run_preview, run_text_check, run_render, run_adopt
+          run_preview, run_text_check, run_translation_review, run_render, run_adopt
 메시지는 시도 id만 담는다(app.execution.dispatch). 라우팅은 task_routes 로 처리한다.
 
 gpu 큐는 EC2가 아니라 학교 GPU 워커가 EC2 Redis로 접속해 소비한다. 학교 서버는
@@ -99,6 +99,7 @@ celery_app.conf.update(
         "app.tasks.run_translate": {"queue": "cpu"},
         "app.tasks.run_preview": {"queue": "cpu"},
         "app.tasks.run_text_check": {"queue": "cpu"},
+        "app.tasks.run_translation_review": {"queue": "cpu"},
         "app.tasks.run_render": {"queue": "cpu"},
         "app.tasks.run_adopt": {"queue": "adopt"},
     },

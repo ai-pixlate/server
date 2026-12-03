@@ -757,12 +757,19 @@ class TranslateHandler:
                             verify_result=verify, retryable=code == TRANSLATE_ALL_FAILED)
 
     def after_done(self, db, att):
-        # 실제 저장된 문구로 활성 검사 등록(등록 보장 ①②) — 같은 채택 트랜잭션
-        return text_check.after_translate(db, att["parent_task_id"], att["unit_id"]) + progress(db, att["parent_task_id"], att["unit_id"])
+        # 실제 저장된 문구로 활성 검사 등록(등록 보장 ①②) — 같은 채택 트랜잭션. LLM 판정은 활성 검사에 llm 이 있을 때만 등록된다
+        from app import llm_review
+
+        return (text_check.after_translate(db, att["parent_task_id"], att["unit_id"])
+                + llm_review.after_translate(db, att["parent_task_id"], att["unit_id"])
+                + progress(db, att["parent_task_id"], att["unit_id"]))
 
     def after_failure(self, db, att, code, retryable):
         if code == TRANSLATE_PARTIAL:
+            from app import llm_review
+
             ids = text_check.after_translate(db, att["parent_task_id"], att["unit_id"])  # 저장된 성공분만 검사 대상
+            ids += llm_review.after_translate(db, att["parent_task_id"], att["unit_id"])
             return ids + progress(db, att["parent_task_id"], att["unit_id"])  # 성공분 보존·실패 칸 비움으로 N5 진행(D9-3)
         return _after_failure(db, att, code, retryable)
 
@@ -1103,6 +1110,10 @@ def progress(db: Session, run_id: int, section_id: int | None = None) -> list[in
             continue
         if text_check.waiting(db, run, sid, by.get(("text_check", sid))):  # 활성 검사가 끝나야 N5(be-handoff 8.2)
             all_ready = False
+        from app import llm_review
+
+        if llm_review.waiting(db, run, sid, by.get((llm_review.STAGE, sid))):  # 활성 LLM 판정도 같다(최종 실패 · 미등록은 기다리지 않음)
+            all_ready = False
         if pv is None:
             m, err = _preview_inputs(db, run_id, sid)
             if err is not None:
@@ -1258,6 +1269,7 @@ _POLICY: dict[str, Any] = {
     "label": RETRY,
     "logo": RETRY,  # 라벨과 같음(로고 누적 한도는 기본값 0 — 그래서 소진 = 막힘)
     "text_check": FALLBACK,  # 규칙 검사: 검사 실패 · 결과 없음 유지로 N5(지금 동작 유지 — 이번 결정 범위 밖)
+    "translation_review": FALLBACK,  # LLM 판정: 재시도 없음(E7 · BE 결정 12-03) — 검사 실패 유지로 N5
     # 번역(PM 11-27 2차 회신): 실패로 끝난 섹션은 오류 종류와 관계없이 성공분 보존 · 실패 칸 빈 칸으로 N5 진행(섹션 단위로 막지 않음).
     # 막힘은 작업 단위 — 번역 대상이 있는 섹션의 번역이 모두 끝났는데 성공 블록이 0 일 때만(_translation_outcome = "zero").
     # progress() 와 job_retry_plan 이 같은 판정을 쓴다. 이전 D9-3 「빈 N5 로 보내지 않음」의 섹션 단위 차단을 대신한다
@@ -1391,7 +1403,7 @@ def _classify(db: Session, run: dict[str, Any], att: dict[str, Any], policy: dic
         # 지금: 최종 실패 = N4 막힘. 시간 초과가 아닌 실패는 사용자 재시도 종류(JOB-06 translate · render)가 아니라 다시 하지 않는다 —
         # 사유만 소진(retry_limit, 자동 재시도로 다 쓴 흔한 경우) / 소진 아님(not_retryable)으로 나눈다
         return BLOCK, "timeout_policy_block" if timeout else _no_retry_reason(att)
-    if stage in ("inpaint", "style", "text_check"):
+    if stage in ("inpaint", "style", "text_check", "translation_review"):
         if timeout and policy[stage] == RETRY and left:
             return RETRY, "timeout_retry"
         return FALLBACK, "fallback"  # 지금: 대체 결과(원본 배경 + 경고 / 역할 기본값 / 검사 실패 유지)로 진행

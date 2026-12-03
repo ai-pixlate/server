@@ -29,8 +29,9 @@ class ObjectStore(Protocol):
     def get(self, key: str) -> bytes: ...
     def exists(self, key: str) -> bool: ...
     def delete(self, key: str) -> None: ...
-    def delete_prefix(self, prefix: str) -> int:
-        """지운 개수. 하나라도 못 지우면 DeleteIncomplete(성공으로 세지 않는다)."""
+    def delete_prefix(self, prefix: str, keep: frozenset[str] = frozenset()) -> int:
+        """지운 개수. 하나라도 못 지우면 DeleteIncomplete(성공으로 세지 않는다).
+        keep = 지우지 않고 남길 키(공유 파일 보호 — LIB-02 카드 삭제). 남긴 키는 지운 개수에 넣지 않는다."""
         ...
     def presign_put(self, key: str, ttl: int, content_type: str | None = None) -> str: ...
     def presign_get(self, key: str, ttl: int) -> str: ...
@@ -88,13 +89,13 @@ class S3Store:
         if key:
             self._client.delete_object(Bucket=self._s3.S3_BUCKET, Key=key)
 
-    def delete_prefix(self, prefix: str) -> int:
+    def delete_prefix(self, prefix: str, keep: frozenset[str] = frozenset()) -> int:
         if not prefix or not prefix.endswith("/"):
             raise ValueError(f"접두사 삭제는 '/'로 끝나는 접두사만: {prefix!r}")
         n, failed, codes = 0, 0, []
         paginator = self._client.get_paginator("list_objects_v2")
         for page in paginator.paginate(Bucket=self._s3.S3_BUCKET, Prefix=prefix):
-            keys = [{"Key": o["Key"]} for o in page.get("Contents", [])]
+            keys = [{"Key": o["Key"]} for o in page.get("Contents", []) if o["Key"] not in keep]
             for i in range(0, len(keys), 1000):
                 batch = keys[i:i + 1000]
                 resp = self._client.delete_objects(Bucket=self._s3.S3_BUCKET, Delete={"Objects": batch, "Quiet": True})
@@ -153,11 +154,11 @@ class MemoryStore:
             self.objects.pop(key, None)
             self.content_types.pop(key, None)
 
-    def delete_prefix(self, prefix: str) -> int:
+    def delete_prefix(self, prefix: str, keep: frozenset[str] = frozenset()) -> int:
         if not prefix or not prefix.endswith("/"):
             raise ValueError(f"접두사 삭제는 '/'로 끝나는 접두사만: {prefix!r}")
         with self._lock:
-            keys = [k for k in self.objects if k.startswith(prefix)]
+            keys = [k for k in self.objects if k.startswith(prefix) and k not in keep]
             for k in keys:
                 del self.objects[k]
                 self.content_types.pop(k, None)

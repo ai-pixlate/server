@@ -23,10 +23,9 @@ router = APIRouter(tags=["Review"])
 
 
 def _require_job_owned(db: Session, job_id: int, seller_id: int) -> None:
-    if not db.execute(
-        text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s"),
-        {"j": job_id, "s": seller_id},
-    ).first():
+    from app.job_access import job_visible  # 소유 · 카드 삭제 아님(LIB-02 — 삭제한 작업은 없는 작업)
+
+    if not job_visible(db, job_id, seller_id):
         raise HTTPException(status_code=404, detail="job not found")
 
 
@@ -273,6 +272,8 @@ def update_block(
         )
     if trans_changed or layout_changed:  # 둘 다 바뀌어도 revision 은 한 번, 재렌더 시도도 하나
         db.execute(text("UPDATE text_block SET revision = revision + 1 WHERE id = :b"), {"b": block_id})
+        # H0 「마지막으로 바뀐 때」(0022) — 번역문 · 배치가 실제로 바뀐 저장만. no-op · 멱등 재전송 · 4xx 는 세지 않는다
+        db.execute(text("UPDATE job SET last_changed_at = now() WHERE id = :j"), {"j": job_id})
         rerender = rerender_section(db, job_id, cur["section_id"])
     if trans_changed:  # 번역문이 실제로 바뀐 저장만 검사 등록(등록 보장 ③). 배치만 · no-op · 멱등 재전송은 등록하지 않는다
         check = text_check.ensure_for_job(db, job_id, cur["section_id"], origin="user")

@@ -171,7 +171,7 @@ def _require_checks_settled(db: Session, job_id: int) -> None:
 # 확정
 # ---------------------------------------------------------------------------------------------------------
 def confirm(db: Session, job_id: int, seller_id: int, acknowledged: list[dict[str, Any]]) -> dict[str, Any]:
-    if not db.execute(text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s"), {"j": job_id, "s": seller_id}).first():
+    if not db.execute(text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s AND content_removed_reason IS NULL"), {"j": job_id, "s": seller_id}).first():
         raise ConfirmRejected(404, "JOB_NOT_FOUND", "job not found")
     job = execution.lock_job(db, job_id)
     if job["current_step"] != "N5" or job["status"] != "review":

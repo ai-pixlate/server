@@ -12,12 +12,21 @@ from sqlalchemy.orm import Session
 
 from app import s3
 from app.db import get_db
+from app.job_access import ACTIVE_JOB_SQL
+from app.routers.jobs import JOB_CHANGED_AT_SQL
 from app.schemas import LogoFormat
 from app.security import get_current_seller
 
 router = APIRouter(tags=["Brands"])
 
-_BRAND_COLS = "id, name_ko, name_en, brand_overview, core_audience, created_at, updated_at"
+# last_job_changed_at: 그 브랜드 작업(취소 · 카드 삭제 제외 — ACTIVE_JOB_SQL) 중 가장 늦은 「마지막으로 바뀐 때」 유효 시각
+# (JOB_CHANGED_AT_SQL — 기록 없는 옛 작업은 생성 시각, PM 12-02). 남은 작업이 없으면(취소 · 삭제 작업만 있어도) NULL =
+# 「작업 없는 브랜드」. 저장값이 없고 조회 때 계산하므로 삭제 뒤에는 남은 작업으로 다시 계산된다(삭제는 시각을 올리지 않는다).
+# H0 브랜드 블록 · M2 · M0 브랜드 목록 순서(PM 11-30 · 12-02)의 기준 — 브랜드 행의 updated_at(브랜드 정보 수정)과 다른 값이다.
+_BRAND_COLS = (
+    "id, name_ko, name_en, brand_overview, core_audience, created_at, updated_at, "
+    f"(SELECT MAX({JOB_CHANGED_AT_SQL}) FROM job j WHERE j.brand_id = brand.id AND {ACTIVE_JOB_SQL}) AS last_job_changed_at"
+)
 
 
 def _require_brand_owned(db: Session, brand_id: int, seller_id: int) -> None:
@@ -38,6 +47,7 @@ def _to_brand(r) -> dict:
         "targetCustomer": r["core_audience"],
         "createdAt": r["created_at"].isoformat() if r["created_at"] else None,
         "updatedAt": r["updated_at"].isoformat() if r["updated_at"] else None,
+        "lastJobChangedAt": r["last_job_changed_at"].isoformat() if r["last_job_changed_at"] else None,
     }
 
 
@@ -58,8 +68,10 @@ class BrandUpdate(BaseModel):
 # ── BRD-01~04: 실제 DB ────────────────────────────────────────────
 @router.get("/brands", summary="API-BRD-01 브랜드 목록 조회 (DB)")
 def list_brands(db: Session = Depends(get_db), seller_id: int = Depends(get_current_seller)):
+    # 순서(PM 11-30 · 12-02): 그 브랜드 작업의 마지막으로 바뀐 때 최신순 → 작업 없는 브랜드(취소 작업만 있는 브랜드 포함)는
+    # 뒤에 먼저 등록한 순. 같은 시각이면 먼저 등록한 순.
     rows = db.execute(
-        text(f"SELECT {_BRAND_COLS} FROM brand WHERE seller_id = :s ORDER BY id"),
+        text(f"SELECT {_BRAND_COLS} FROM brand WHERE seller_id = :s ORDER BY last_job_changed_at DESC NULLS LAST, id"),
         {"s": seller_id},
     ).mappings().all()
     return [_to_brand(r) for r in rows]

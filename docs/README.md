@@ -517,13 +517,23 @@ FE 타입 재생성이 필요한 것은 `isExcluded`·`retryAction`·`TextBlock.
 - **구버전 탭:** GET 제한 뒤 이미 열린 옛 화면은 저장 대기 다운로드에서 실패 문구를 보인다 — 팀 사용자에게 새로고침 뒤 다시 내려받도록 안내한다(PM 11-25).
 - 작업 이벤트(완료 · 계기 첫 다운로드)는 이벤트 목록(⑦) 확정 뒤 — 이 절과 분리.
 
-### 7.x 판매 사이트 저장 (PRD v3.6.4 F-CH-12 · F-LOC-03 · PL-18 · 3차) — **계약 확정(FE 동의 12-01) · 서버 구현(로컬) · 미배포**
+### 7.x 판매 사이트 저장 · 채널 검사 상태 (PRD v3.6.4 F-CH-12 · F-LOC-03 · F-SEC-06 · PL-18 · 3차) — **저장 계약 확정(FE 12-01) · 검사 상태 계약 확정(FE 12-03) · 서버 구현(로컬 · 공개 필드 미구현) · 미배포**
 
 > 절 번호는 병합 순서에서 정한다(`feature/aplus-channel-contract` 가 7.9 를 쓴다). BE 안(11-30)에 FE 가 5문항 모두 동의했다(12-01). FE 는 기존 서버의 `salesSite` 속성 **부재**(미지원)와 지원 서버의 `null`(미선택)을 구분하고, 미지원 서버에는 이 필드를 보내지 않는다 — 실제 사용 시점은 BE 배포와 맞춘다. 목록은 조회 실패 · 빈 목록 · 정상 목록을 FE 가 다른 상태로 처리한다.
 
 - **PM 결정(FE 전달 · 11-30):** 판매 사이트는 `channelSpecId`(규격)와 따로 저장한다 · 원본 규격에서도 고를 수 있다 · **12월 판매 사이트는 아마존만** · 미선택 확인 모달과 「다음부터 보지 않기」는 FE 처리(서버 필드 없음) · 규격 사이트와 판매 사이트 불일치 모달은 PM 결정으로 보류(서버 거절 · 경고 필드 없음).
 - **목록:** `GET /master/sales-sites`(`masterSalesSites`) → `[{ code, name }]`. 로그인 필요(없으면 401 — 다른 마스터 경로의 현행 무인증과 다르다). 활성이고 채널 규칙 행이 있는 사이트만. 아마존 = `amazon`(표현 사전 `site_key` 와 같은 값 — 변환 없음). 규격 code(`amazon_us_aplus` 등)는 재사용하지 않는다.
 - **작업 필드:** `salesSite: string | null` — `JobCreate`(생략 · null = 미선택) · `JobPatch`(생략 = 유지 · null = 해제 · 값 = 확인 뒤 설정) · `Job`(항상 내보냄 · `AbortResponse.job` 포함). 없는 · 비활성 code 는 400 `VALIDATION_ERROR` · `loc: [body, salesSite]`(categoryId 와 같은 경로). `specType` · `channelSpecId` 와의 불일치는 서버가 거절하지 않는다.
-- **이 절에 넣지 않은 것(다음 단계):** 채널 규칙 검사 실행 · 판정 저장 · 제외 사유 `auto_channel` / `auto_channel_failed` · 「사이트 규칙 검사를 하지 못했습니다」 공개 필드 — AI–BE 기술 합의(`docs/ai/open-questions.md` #102)와 운영 대응표 · 정책 규칙의 채널 값 추가(모든 실행의 지문이 바뀜) 뒤. 이 절만 배포하면 아마존을 골라도 채널 판정은 없다.
+- **채널 규칙 검사 상태 · 표시(계약 확정 — FE 12-03 동의 · 서버 공개 필드 미구현 · 미배포):** 아래 계약은 확정이다. 서버는 채널 결과 수신 · 내부 저장까지 로컬 구현했고(공급 스위치 `PIXLATE_CHANNEL_SUPPLY` 기본 꺼짐 — `deploy/pixlate.env.example`), 공개 필드(`salesSiteCheck` · `channelCheck`)는 아직 내보내지 않는다.
+  - 의미(AI 확인 — `docs/ai/contract.md` 4.7): 채널 호출 · 응답 실패 = 제외 권고 · 사전 조회 실패 = 검사 불가(그것만으로 제외하지 않음) · 검사 실패 ≠ 정책 위반(실패 섹션에 `channel_policy` 판정 행 없음).
+  - 상태 네 가지: 미선택 / 미검사(사전 조회 실패) / 검사함(위반이면 `channel_policy` 판정 행) / 검사 실패.
+  - 작업 단위 `Job.salesSiteCheck`(`SalesSiteCheck { status: not_selected | unavailable | checked, salesSite, failedSectionCount }` 또는 `null`) · 섹션 단위 `Section.channelCheck`(`completed | failed | not_checked | null` — 대표 제외 사유와 독립 · 섹션 수정으로 바뀌지 않음).
+  - 제외 사유 `auto_channel_failed` 추가 · 대표 사유 우선순위 규제 > 채널 위반 > 채널 검사 실패 > 현지 검사 실패 > 현지. 되살리면 `restored_by_user`.
+  - 표시(FE 12-03): 작업 `unavailable` = N3 검사 기준 영역에 「사이트 규칙 검사를 하지 못했습니다」 · 섹션 `failed` = N3 카드와 선택 섹션 상세에 「채널 판정 실패(자동)」 · 대표 사유가 규제여도 채널 검사 실패는 따로 표시 · 진행 중은 기존 작업 진행 상태(JOB-05).
+  - 출처 구분: 위 필드 구조 · 표시 · 우선순위는 **FE 동의(12-03)**. 「검사 연결 전에는 판매 사이트 선택만으로 `checked` · `completed` 를 표시하지 않는다」는 FE 요청(12-03). 아래 `null` 표현과 속성 생략 처리는 **BE 가 구체화한 호환 규칙**이며, FE 가 이 세부까지 따로 확인한 것은 아니다.
+  - **채우지 않는 규칙(BE 구체화 — FE 요청 반영):** 판매 사이트를 골랐다는 이유만으로 `checked` · `completed` 를 만들지 않는다. 검사 미연결 · 공급 꺼짐 · 분석 전 · 이 계약 이전 실행은 `salesSiteCheck = null` · `channelCheck = null`(성공으로 채우지 않음). 판정 행이 없다는 사실만으로 상태를 추정하지 않는다.
+  - **호환(BE 구체화):** 두 필드를 모르는 이전 서버 응답에는 속성이 없다 — 속성 없음 = 서버 미지원으로 보고 채널 검사 상태를 표시하지 않는 것을 권고한다(`salesSite` 의 부재/null 구분과 같은 방식). 지원 서버는 두 속성을 항상 싣고 미적용이면 `null` 이다.
+  - **구현 제약(BE):** `not_selected` 를 내기 위한 「검사 연결 + 미선택」 실행 표시는 판매 사이트 미선택 실행의 묶음 · 직렬화 · 지문을 바꾸지 않는 곳에 둔다 — 상태 제공을 위해 해시 대상 manifest 에 새 값을 무조건 넣지 않는다.
+  - 남은 것(이번 확정과 별개): AI 확인 3개(채널 `content_type` 이름 · identity 키 · 규칙 판 표기 — `docs/ai/open-questions.md` #102) · 공개 필드 서버 구현 · 실제 사슬 통합 검증. 공급 스위치는 공개 필드 구현 · 배포 뒤에 켠다.
 - **서버(로컬 · 미배포):** 마이그레이션 0023(`sales_site(code PK, name, is_active)` 표 · `amazon` / `Amazon` 1행 — FE 동의는 code 와 응답 모양까지이고 표시 이름 `Amazon` 은 **미확정**(PM) · `job.sales_site` → `sales_site(code)`, 기존 작업 NULL). 목록과 작업 값 검증은 같은 기준(`app/sales_site.py`)이다 — 목록에 안 보이는 code 는 저장하지 않는다. 아마존은 표현 사전에 `site_key = amazon` 채널 행이 있을 때만 보인다.
 - 오퍼레이션 수: 현재 스펙 64 → 65(`masterSalesSites`, 인벤토리 밖 추가 — 4절 표는 3.4.x 집계 그대로).

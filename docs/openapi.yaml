@@ -620,7 +620,12 @@ components:
       enum: [include, exclude]
     ExclusionReason:
       type: string
-      enum: [auto_regulatory, auto_channel, auto_local, auto_local_failed, user_manual, restored_by_user]
+      enum: [auto_regulatory, auto_channel, auto_channel_failed, auto_local, auto_local_failed, user_manual, restored_by_user]
+      description: >
+        [3차 · auto_channel_failed 계약 확정(FE 12-03) · 서버 미배포] 자동 제외 사유는 섹션마다 하나(대표 사유)이고 우선순위는
+        auto_regulatory > auto_channel(판매 사이트 채널 정책 위반) > auto_channel_failed(판매 사이트 규칙 검사를 끝내지 못해 자동 제외 — 정책 위반 아님,
+        그 섹션에 channel_policy 판정 행 없음) > auto_local_failed > auto_local. 대표 사유에 가려진 채널 검사 실패는 Section.channelCheck 로 따로 보인다.
+        auto_channel_failed 로 제외된 섹션을 되살리면 restored_by_user.
     ExcludedStage:
       type: string
       enum: [N3, N5]
@@ -845,6 +850,23 @@ components:
         description: { type: [string, 'null'] }
         isActive: { type: boolean }
         release: { type: [string, 'null'] }
+    SalesSiteCheck:
+      type: object
+      required: [status, salesSite, failedSectionCount]
+      description: >
+        [3차 · 계약 확정(FE 12-03) · 서버 미구현 · 미배포] 판매 사이트(채널) 규칙 검사 요약. 현재 분석 실행에 고정된 값 기준이다 — Job.salesSite(저장 값)를
+        N1 에서 바꾼 뒤 다시 분석하지 않았으면 두 값이 다를 수 있다. 사전 조회 실패만으로 섹션을 제외하지 않고, 검사 실패를 정책 위반으로 보이지 않는다.
+      properties:
+        status:
+          type: string
+          enum: [not_selected, unavailable, checked]
+          description: >
+            not_selected = 채널 검사가 연결된 실행에서 판매 사이트를 고르지 않음(검사 대상 아님 — 이 표시는 미선택 실행의 묶음 · 지문을 바꾸지 않는 곳에 둔다) ·
+            unavailable = 고른 사이트의 채널 규칙 사전 조회 실패로 검사하지 못함(작업 단위 안내 「사이트 규칙 검사를 하지 못했습니다」 — 섹션 제외 없음,
+            섹션 channelCheck = not_checked) · checked = 사전 조회 성공 · 섹션별 검사를 수행함(섹션마다 completed 또는 failed — 일부 섹션 실패 가능).
+            진행 중 상태 값은 두지 않는다(기존 작업 진행 상태 — JOB-05).
+        salesSite: { type: [string, 'null'], description: '그 분석 실행에 고정된 판매 사이트 code. not_selected 이면 null' }
+        failedSectionCount: { type: integer, minimum: 0, description: 'checked 일 때 channelCheck = failed 인 섹션 수, 그 밖에는 0' }
     SalesSite:
       type: object
       required: [code, name]
@@ -968,6 +990,13 @@ components:
         specType: { $ref: '#/components/schemas/SpecType' }
         channelSpecId: { type: [integer, 'null'], format: int64 }
         salesSite: { type: [string, 'null'], description: '[3차 · 계약 확정(FE 12-01) · 미배포] 판매 사이트 code · 미선택 null. 항상 내보낸다(AbortResponse.job 포함 — N2 중단 뒤 그대로 돌아온다)' }
+        salesSiteCheck:
+          oneOf: [ { $ref: '#/components/schemas/SalesSiteCheck' }, { type: 'null' } ]
+          description: >
+            [3차 · 계약 확정(FE 12-03) · 서버 미구현 · 미배포] 현재 분석 실행의 판매 사이트(채널) 규칙 검사 요약(작업 단위).
+            null = 현재 분석 실행에 채널 검사가 적용되지 않음(분석 전 · 진행 중 — 진행은 JOB-05 · 검사 미연결 · 공급 꺼짐 · 이 계약 이전 실행).
+            판매 사이트를 골랐다는 이유만으로 checked 로 채우지 않는다(FE 12-03 요청). 이 필드를 모르는 이전 서버 응답에는 속성이 없다(속성 없음 = 서버 미지원).
+            출처: 필드 구조 · 표시 = FE 동의(12-03) / null 표현 · 속성 생략 처리 = BE 가 구체화한 호환 규칙(FE 가 이 세부를 따로 확인한 것은 아님 — README 7.x).
         categoryId: { type: [integer, 'null'], format: int64 }
         internalCategory: { type: [string, 'null'] }
         keywords: { type: array, items: { type: string } }
@@ -1192,6 +1221,18 @@ components:
         category: { type: [string, 'null'] }
         bucket: { $ref: '#/components/schemas/SectionBucket' }
         exclusionReason: { oneOf: [ { $ref: '#/components/schemas/ExclusionReason' }, { type: 'null' } ] }
+        channelCheck:
+          type: [string, 'null']
+          enum: [completed, failed, not_checked, null]
+          description: >
+            [3차 · 계약 확정(FE 12-03) · 서버 미구현 · 미배포] 이 섹션의 판매 사이트(채널) 규칙 검사 결과. 대표 제외 사유(exclusionReason)와 독립이며
+            섹션 수정(SEC-03 되살리기 · 제외)으로 바뀌지 않는다. completed = 검사 끝(위반이면 verdicts 에 channel_policy 행, 없으면 행 없음) ·
+            failed = 검사 실패(채널 판정 호출 · 응답 실패 — 정책 위반 아님 · channel_policy 행 없음 · 대표 사유가 규제여도 이 값으로 따로 보인다) ·
+            not_checked = 미검사(고른 사이트의 채널 규칙 사전 조회 실패 — 그것만으로 제외하지 않음) ·
+            null = 이 섹션 판정에 채널 검사가 적용되지 않음(판매 사이트 미선택 · 검사 미연결 · 공급 꺼짐 · 판정 전). 판매 사이트를 골랐다는 이유만으로
+            completed 를 채우지 않는다. 판정 행이 없다는 사실만으로 성공 · 미실행 · 실패를 추정하지 않는다. 이 필드를 모르는 이전 서버 응답에는 속성이 없다
+            (속성 없음 = 서버 미지원 — 화면에 채널 검사 상태를 보이지 않는 것을 권고).
+            출처: 값 · 표시 · 대표 사유와 독립 = FE 동의(12-03) / null 표현 · 속성 생략 처리 = BE 가 구체화한 호환 규칙(README 7.x).
         excludedStage: { oneOf: [ { $ref: '#/components/schemas/ExcludedStage' }, { type: 'null' } ] }
         inpaintStatus: { oneOf: [ { $ref: '#/components/schemas/InpaintStatus' }, { type: 'null' } ] }
         warningBadge: { oneOf: [ { $ref: '#/components/schemas/WarningBadge' }, { type: 'null' } ] }

@@ -287,7 +287,7 @@ is_product_label OR is_brand_logo
 - **BE 연결 형식(확인)**: 묶음의 `channel`(`site_key` · `version` · `entries`) · `channel_unavailable`, 섹션 결과의 `channel_status`(`completed` · `failed` · `not_checked`) · `channel_failure`, 요약의 `channel_failed` · `channel_not_checked`. BE는 이 형식으로 공급 · 수신한다. [사용자 결정 2026-12-02 — AI 회신 AI-20] [`open-questions.md` #102]
 - **실패 의미(확인)**: 채널 호출 · 응답 실패는 제외 권고, 채널 사전 조회 실패는 검사 불가이며 그것만으로는 제외 권고하지 않는다. 검사 실패와 정책 위반은 구분한다 — 실패 섹션에는 채널 판정 행이 없다. [사용자 결정 2026-12-02 — AI 회신 AI-22]
 - **대응표 · 규칙 위치**: 운영 채널 대응표와 채널 정책 규칙 행은 본 대응표 · 정책 규칙과 별도 파일에 두고, 채널 부분이 실린 묶음에만 쓴다. 채널 부분이 없는 묶음의 대응표 · 규칙 지문은 그대로다. 채널 항목의 `content_type` 이름 · identity 키 이름 · 채널 묶음의 규칙 판 표기는 AI 확인 대기다. [사용자 결정 2026-12-02 — AI 회신 AI-21] [`open-questions.md` #102]
-- **이 문서가 정하지 않는 것**: 공개 제외 사유 이름(`auto_channel_failed`는 후보) · 대표 제외 사유와 겹칠 때의 우선순위 · 다른 사유에 가려진 검사 실패의 표시 위치 · 검사 상태 공개 필드 · 판정 저장 · 판매 사이트 선택값은 PRD(F-SEC-06 · F-CH-12)가 정한 제품 동작이며 BE–FE 계약(미합의)이다. [`open-questions.md` #102]
+- **이 문서가 정하지 않는 것**: 공개 제외 사유 이름 · 대표 제외 사유와 겹칠 때의 우선순위 · 다른 사유에 가려진 검사 실패의 표시 위치 · 검사 상태 공개 필드 · 판정 저장 · 판매 사이트 선택값은 PRD(F-SEC-06 · F-CH-12)가 정한 제품 동작이며 BE–FE 계약이 소유한다 — `docs/openapi.yaml`(`ExclusionReason` · `Section.channelCheck` · `Job.salesSiteCheck`) · `docs/README.md` 7.x. [`open-questions.md` #102]
 
 ## 5. 번역과 인페인팅 [계약 5장]
 

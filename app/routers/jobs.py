@@ -16,6 +16,7 @@ from app import idempotency
 from app.category_mapping import CategoryMappingConflict, resolve_internal_category
 from app.db import get_db
 from app.sales_site import is_selectable as is_selectable_sales_site
+from app.sales_site import sales_site_check
 from app.security import get_current_seller
 
 router = APIRouter(tags=["Jobs"])
@@ -83,7 +84,7 @@ def job_payload(db: Session, job_id: int, seller_id: int) -> Optional[dict[str, 
             "SELECT id, status, current_step, user_facing_status, product_name, product_code, "
             "brand_id, target_country, regulatory_class, target_lang, spec_type, "
             "channel_spec_id, sales_site, display_category_id, internal_category, image_type, is_saved, "
-            "created_at, updated_at "
+            "created_at, updated_at, current_analysis_task_id "
             "FROM job WHERE id = :id AND seller_id = :s"
         ),
         {"id": job_id, "s": seller_id},
@@ -111,6 +112,8 @@ def job_payload(db: Session, job_id: int, seller_id: int) -> Optional[dict[str, 
         "specType": r["spec_type"],
         "channelSpecId": r["channel_spec_id"],
         "salesSite": r["sales_site"],
+        # 현재 분석 실행의 채널 검사 요약(미적용이면 null — 항상 싣는다). 근거는 그 실행의 명시 기록뿐(app.sales_site)
+        "salesSiteCheck": sales_site_check(db, r["current_analysis_task_id"]),
         "categoryId": r["display_category_id"],
         "internalCategory": r["internal_category"],
         "keywords": keywords,

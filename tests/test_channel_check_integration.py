@@ -318,3 +318,142 @@ def test_channel_result_mismatching_bundle_is_rejected(env):
     env["q"].drain()
     sec = _q("SELECT original_verdict FROM section WHERE job_id = :j ORDER BY id", j=ids["job"])
     assert all(s["original_verdict"] is None for s in sec)  # 저장 안 됨(채택 거절)
+
+
+# ── 공개 응답(Job.salesSiteCheck · Section.channelCheck — FE 12-03 확정 · README 7.x) ───────────────────
+# 근거는 현재 분석 실행의 명시 기록뿐(실행 scope · 분석 채택 기록 · original_verdict). 사전 · 판정 행 유무로 추정하지 않는다.
+def _public(c, ids):
+    job = c.get(f"/v1/jobs/{ids['job']}").json()
+    secs = c.get(f"/v1/jobs/{ids['job']}/sections").json()
+    return job, {s["id"]: s for s in secs["include"] + secs["exclude"]}
+
+
+def test_public_fields_always_present_and_null_before_analysis(env):
+    ids = _job(env)
+    c = _client(ids)
+    job = c.get(f"/v1/jobs/{ids['job']}").json()
+    assert "salesSiteCheck" in job and job["salesSiteCheck"] is None and job["salesSite"] == "amazon"
+
+
+def test_public_switch_off_selected_is_null_not_checked(env):
+    """공급 꺼짐 — 판매 사이트를 골랐어도 checked · completed 를 만들지 않는다(null)."""
+    ids = _job(env)
+    c, _ = _run_to_n3(env, ids)
+    job, secs = _public(c, ids)
+    assert job["salesSiteCheck"] is None
+    assert secs and all("channelCheck" in s and s["channelCheck"] is None for s in secs.values())
+
+
+def test_public_supply_on_unselected_is_not_selected_without_manifest_change(env):
+    env["monkeypatch"].setenv("PIXLATE_CHANNEL_SUPPLY", "1")
+    ids = _job(env, sales_site=None)
+    c, _ = _run_to_n3(env, ids)
+    job, secs = _public(c, ids)
+    assert job["salesSiteCheck"] == {"status": "not_selected", "salesSite": None, "failedSectionCount": 0}
+    assert all(s["channelCheck"] is None for s in secs.values())
+    run = _q("SELECT run_scope FROM job_async_task WHERE job_id = :j AND parent_task_id IS NULL AND run_kind = 'analysis'", j=ids["job"])[0]
+    man = _q("SELECT input_manifest FROM job_async_task WHERE job_id = :j AND stage = 'analyze'", j=ids["job"])[0]["input_manifest"]
+    assert run["run_scope"]["channel_check"] is True  # 명시 기록은 실행 scope 에만
+    assert "channel_check" not in man and "sales_site" not in man  # 해시 대상 manifest 는 미선택 실행에서 그대로
+
+
+def test_public_supply_on_checked_counts_failed_and_patch_keeps_channel_check(env):
+    env["monkeypatch"].setenv("PIXLATE_CHANNEL_SUPPLY", "1")
+    ids = _job(env)
+    c, secs_ids = _run_to_n3(env, ids, mode={0: "violation", 1: "fail"})
+    job, secs = _public(c, ids)
+    assert job["salesSiteCheck"] == {"status": "checked", "salesSite": "amazon", "failedSectionCount": 1}
+    assert secs[secs_ids[0]]["channelCheck"] == "completed" and secs[secs_ids[0]]["exclusionReason"] == "auto_channel"
+    # 규제가 대표 사유여도 채널 검사 실패는 channelCheck 로 따로 보인다(가려진 실패)
+    assert secs[secs_ids[1]]["exclusionReason"] == "auto_regulatory" and secs[secs_ids[1]]["channelCheck"] == "failed"
+    rev = secs[secs_ids[1]]["revision"]
+    r = c.patch(f"/v1/jobs/{ids['job']}/sections/{secs_ids[1]}", json={"action": "restore", "revision": rev})
+    assert r.status_code == 200, r.text
+    assert r.json()["channelCheck"] == "failed"  # 섹션 수정으로 바뀌지 않는다
+    assert c.get(f"/v1/jobs/{ids['job']}").json()["salesSiteCheck"]["failedSectionCount"] == 1
+    det = c.get(f"/v1/jobs/{ids['job']}/sections/{secs_ids[1]}").json()
+    assert det["channelCheck"] == "failed"
+
+
+def test_public_supply_on_dictionary_unavailable(env):
+    env["monkeypatch"].setenv("PIXLATE_CHANNEL_SUPPLY", "1")
+    ai_adapters.set_adapters(analyzer=FakeAnalyzer())
+    ids = _job(env, channel_rows=False)
+    c, _ = _run_to_n3(env, ids)
+    job, secs = _public(c, ids)
+    assert job["salesSiteCheck"] == {"status": "unavailable", "salesSite": "amazon", "failedSectionCount": 0}
+    assert all(s["channelCheck"] == "not_checked" and s["exclusionReason"] is None for s in secs.values())
+
+
+def test_public_does_not_infer_from_dictionary_or_verdict_rows(env):
+    """현재 DB 에 채널 사전 행 · 판정 행이 있어도, 실행 기록이 없으면(공급 꺼짐 실행) null 이다."""
+    ids = _job(env)
+    c, secs_ids = _run_to_n3(env, ids)
+    _q("UPDATE section SET original_verdict = original_verdict - 'channel_status' WHERE job_id = :j", j=ids["job"])
+    job, secs = _public(c, ids)
+    assert job["salesSiteCheck"] is None and all(s["channelCheck"] is None for s in secs.values())
+
+
+def test_sales_site_check_missing_adoption_record_is_null(env):
+    """실행 scope 는 검사 연결 · 사이트 고정인데 채택 기록에 채널 사전 상태가 없으면 추정하지 않고 null."""
+    from app import db as app_db
+    from app.sales_site import sales_site_check
+
+    env["monkeypatch"].setenv("PIXLATE_CHANNEL_SUPPLY", "1")
+    ids = _job(env)
+    _run_to_n3(env, ids)
+    run = _q("SELECT current_analysis_task_id AS r FROM job WHERE id = :j", j=ids["job"])[0]["r"]
+    _q("UPDATE task_handoff SET verify_result = verify_result - 'channel_dictionary' "
+       "WHERE task_id IN (SELECT id FROM job_async_task WHERE parent_task_id = :r AND stage = 'analyze')", r=run)
+    with app_db.SessionLocal() as s:
+        assert sales_site_check(s, run) is None
+
+
+def test_public_fields_follow_published_result_across_reanalysis(env):
+    """결과 기준(README 7.x · BE 구체화): 두 필드는 현재 공개된 분석 결과에 속한다.
+    ① 최초 분석 중 null ② 이전 checked 결과가 있는 재분석 중에는 이전 결과 유지 ③ 공급을 끈 새 실행이 완료되면 이전 checked 가 남지 않고
+    null 로 교체 ④ 작업 요약과 공개 섹션 상태가 같은 결과 기준으로 함께 바뀐다.
+    재분석 진입: 지금 공개 경로에 N3 → N1 재분석이 없어(N1 복귀는 N2 중단뿐) 시험에서 작업 상태를 N1 로 되돌려 같은 상황을 만든다."""
+    from app import db as app_db
+    from app.flows.common import set_job_state
+
+    env["monkeypatch"].setenv("PIXLATE_CHANNEL_SUPPLY", "1")
+    ids = _job(env)
+    c = _client(ids)
+    assert c.post(f"/v1/jobs/{ids['job']}/analyze").status_code == 202
+    env["q"].drain(limit=1)  # 분석 결과는 숨은 섹션으로만 있고 공개 결과는 아직 없다
+    job, secs = _public(c, ids)
+    assert job["currentStep"] == "N2" and job["salesSiteCheck"] is None and secs == {}  # ①
+    secs1 = sorted((r["id"] for r in _q("SELECT id FROM section WHERE job_id = :j", j=ids["job"])),
+                   key=lambda s: (bool(_q("SELECT 1 FROM text_block WHERE section_id = :s AND source_ko LIKE '%치료%'", s=s)), s))
+    env["judge"].mode[f"sec_{secs1[1]}"] = "fail"
+    env["q"].drain()
+    job, secs = _public(c, ids)
+    checked = {"status": "checked", "salesSite": "amazon", "failedSectionCount": 1}
+    assert job["currentStep"] == "N3" and job["salesSiteCheck"] == checked
+    before = {sid: s["channelCheck"] for sid, s in secs.items()}
+    assert before == {secs1[0]: "completed", secs1[1]: "failed"}
+
+    # 재분석(공급 꺼짐으로 시작)
+    with app_db.SessionLocal() as s:
+        set_job_state(s, ids["job"], status="draft", step="N1", ufs="draft")
+        s.commit()
+    env["monkeypatch"].delenv("PIXLATE_CHANNEL_SUPPLY")
+    env["judge"].mode.clear()
+    assert c.post(f"/v1/jobs/{ids['job']}/analyze").status_code == 202
+    env["q"].drain(limit=1)
+    hidden = _q("SELECT count(*) AS n FROM section WHERE job_id = :j AND analysis_task_id IS DISTINCT FROM "
+                "(SELECT current_analysis_task_id FROM job WHERE id = :j)", j=ids["job"])[0]["n"]
+    assert hidden > 0  # 새 실행의 섹션이 만들어졌지만 아직 공개되지 않음
+    job, secs = _public(c, ids)
+    assert job["currentStep"] == "N2" and job["salesSiteCheck"] == checked  # ② 직전 완료 결과 유지
+    assert {sid: s["channelCheck"] for sid, s in secs.items()} == before  # 섹션도 같은 결과 기준
+
+    env["q"].drain()
+    job, secs = _public(c, ids)
+    assert job["currentStep"] == "N3"
+    assert job["salesSiteCheck"] is None  # ③ 이전 checked 가 남지 않음 — 새 실행 기록(검사 미연결) 기준
+    assert secs and not set(secs) & set(before)  # ④ 공개 섹션도 새 결과로 교체
+    assert all(s["channelCheck"] is None for s in secs.values())
+    run = _q("SELECT current_analysis_task_id AS r FROM job WHERE id = :j", j=ids["job"])[0]["r"]
+    assert "channel_check" not in _q("SELECT run_scope FROM job_async_task WHERE id = :r", r=run)[0]["run_scope"]

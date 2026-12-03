@@ -86,6 +86,7 @@ def _content_allowlist() -> set[str] | None:
 
 
 CHANNEL_SUPPLY_ENV = "PIXLATE_CHANNEL_SUPPLY"
+CHANNEL_CHECK_SCOPE_KEY = "channel_check"  # 분석 실행 scope: 이 실행에 채널 검사가 연결됐다(공급 켜짐) — app.sales_site.sales_site_check 가 읽는다
 
 
 def channel_supply_enabled() -> bool:
@@ -153,8 +154,12 @@ def start_analysis(db: Session, job_id: int, seller_id: int) -> dict[str, Any]:
     }
     # 판매 사이트(채널 판정 대상)는 공급 스위치가 켜졌고 고른 작업일 때만 실행 scope · manifest 에 고정한다(15-10 ⑤ · PL-18 규격과 무관).
     # 그 밖에는 키를 싣지 않아 scope · manifest · 묶음이 이전과 같다
-    if job.get("sales_site") and channel_supply_enabled():
-        manifest["sales_site"] = scope["sales_site"] = job["sales_site"]
+    if channel_supply_enabled():
+        # 채널 검사가 연결된 실행이라는 명시 기록(공개 salesSiteCheck 의 근거 — 사전 · 판정 행 유무로 추정하지 않는다). 실행 scope 에만 두고
+        # 해시 대상 manifest 에는 넣지 않는다 — 판매 사이트를 고르지 않은 실행의 manifest · 묶음 · 지문은 스위치와 무관하게 같다
+        scope[CHANNEL_CHECK_SCOPE_KEY] = True
+        if job.get("sales_site"):
+            manifest["sales_site"] = scope["sales_site"] = job["sales_site"]
     run_id = execution.create_run(db, job_id, "analysis", scope)
     run = execution.lock_task(db, run_id)
     att = execution.create_attempt(db, run=run, stage="analyze", unit_id=job_id, manifest=manifest, target_count=len(sources),
@@ -410,6 +415,9 @@ class AnalyzeHandler:
         verify = {"key_map": key_map, "warnings": [w.model_dump(mode="json") for w in res.warnings],
                   "bundle_sha256": bundle["sha256"], "local_dictionary": bundle["local"]["status"],
                   "split_fallbacks": fallbacks, "merge_fallbacks": merge_fallbacks}
+        if bundle.get("channel") is not None:  # 채널 부분이 실린 실행만 — 고정 묶음의 채널 사전 상태를 실행 기록으로 남긴다(공개 salesSiteCheck 근거)
+            verify["channel_dictionary"] = bundle["channel"]["status"]
+            verify["channel_site_key"] = bundle["channel"]["site_key"]
         return AdoptOutcome(status="done", verify_result=verify, dispatch=ids)
 
     def after_failure(self, db: Session, attempt: dict[str, Any], error_code: str, retryable: bool) -> list[int]:

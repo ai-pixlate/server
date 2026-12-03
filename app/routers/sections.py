@@ -14,6 +14,7 @@ from app import edit_idempotency as idem
 from app import s3
 from app.db import get_db
 from app.flows.common import VISIBLE
+from app.sales_site import channel_check
 from app.schemas import SectionBucket
 from app.security import get_current_seller
 
@@ -32,7 +33,7 @@ def _require_job_owned(db: Session, job_id: int, seller_id: int) -> None:
 _VERDICT_ORDER = {"regulated": 0, "policy": 1, "irrelevant": 2, "needs_fix": 3, "conditional": 4}
 _SECTION_COLUMNS = (
     "s.id, s.section_order, s.source_image_id, s.top_offset, s.height, s.bbox, s.category, s.bucket, "
-    "s.exclusion_reason, s.excluded_stage, s.inpaint_status, s.warning_badge, s.content_findings, s.revision"
+    "s.exclusion_reason, s.excluded_stage, s.inpaint_status, s.warning_badge, s.content_findings, s.revision, s.original_verdict"
 )
 
 
@@ -82,6 +83,8 @@ def _sections(db: Session, job_id: int) -> list[dict]:
             "category": r["category"],
             "bucket": r["bucket"],
             "exclusionReason": r["exclusion_reason"],
+            # 채널 검사 결과(대표 제외 사유와 독립 · 섹션 수정으로 바뀌지 않음) — 채택 때 기록한 original_verdict.channel_status 로만(없으면 null)
+            "channelCheck": channel_check(r["original_verdict"]),
             "excludedStage": r["excluded_stage"],
             "inpaintStatus": r["inpaint_status"],
             "warningBadge": r["warning_badge"],
@@ -140,7 +143,7 @@ def get_section(job_id: int, section_id: int, db: Session = Depends(get_db), sel
 
 
 _OP_SECTION_PATCH = "section_patch"
-_AUTO_REASONS = ("auto_regulatory", "auto_channel", "auto_local", "auto_local_failed")
+_AUTO_REASONS = ("auto_regulatory", "auto_channel", "auto_channel_failed", "auto_local", "auto_local_failed")  # auto_channel_failed: 채널 공급 켜기 전에는 생기지 않음
 
 
 def _section(db: Session, job_id: int, section_id: int) -> dict:

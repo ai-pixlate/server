@@ -1,0 +1,10 @@
+{
+  "version": "content-types-channel@2026-12-02.1",
+  "basis": "판매 사이트 채널 정책 항목 대응(contract.md 4.7 · #102 · AI-20/21 대기 해제 12-02). 현지부적합 v9 채널 탭 중 적재 대상(A 구역 · site_key amazon) 4행. 채널 부분이 실린 묶음에만 쓰이며 본 대응표(content_types.json) 지문과 분리한다. content_type 은 검사 대상이며 사전 ID · 정책 결론이 아니다(D7). 운영 enum · API 노출 아님",
+  "channel": [
+    {"content_type": "channel_contact_url", "external_id": "CH-01"},
+    {"content_type": "channel_price_stock_status", "external_id": "CH-02"},
+    {"content_type": "channel_review_testimonial", "external_id": "CH-04"},
+    {"content_type": "channel_time_sensitive", "external_id": "CH-06"}
+  ]
+}

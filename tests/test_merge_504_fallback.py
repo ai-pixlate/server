@@ -358,7 +358,7 @@ def test_analyze_worker_puts_merge_fallbacks_in_payload(be_dependencies, monkeyp
     lease = SimpleNamespace(manifest={"sources": [], "target_country": "US", "regulatory_class": "cosmetic"},
                             epoch=1, fingerprint="test", attempt_id=7)
     monkeypatch.setattr(execution, "acquire", lambda *args: lease)
-    monkeypatch.setattr(analysis, "build_bundle", lambda *args: {})
+    monkeypatch.setattr(analysis, "build_bundle", lambda *args, **kwargs: {})
     monkeypatch.setattr(analysis, "get_store", lambda: None)
     monkeypatch.setattr(ai_adapters, "analyzer", lambda: Analyzer())
     monkeypatch.setattr(analysis.common, "Heartbeat", lambda *args: nullcontext(SimpleNamespace(lost=False)))

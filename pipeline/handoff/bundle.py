@@ -24,12 +24,15 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from pipeline.dictionary import JudgeDictView, JudgeItem, PolicyRules
+from pipeline.dictionary import JudgeDictView, JudgeItem, PolicyRules, VerdictRule
 from pipeline.handoff.canonical import sha256_canonical, sha256_file
 from pipeline.matching import PatternError, normalize_pattern
 
 CONTENT_TYPES_PATH = Path(__file__).resolve().parents[1] / "data" / "content_types.json"
 POLICY_RULES_PATH = Path(__file__).resolve().parents[1] / "data" / "policy_rules.json"  # 운영 정책 규칙(BE가 묶음 rules에 싣는다)
+# 채널 대응표 · 채널 정책 규칙 행 — 별도 파일(A 결정 12-02). 채널 부분이 실린 묶음에만 쓰여 채널 없는 묶음 · 대응표 지문이 그대로다
+CHANNEL_TYPES_PATH = Path(__file__).resolve().parents[1] / "data" / "content_types_channel.json"
+CHANNEL_POLICY_RULES_PATH = Path(__file__).resolve().parents[1] / "data" / "policy_rules_channel.json"
 SHA256 = r"^[0-9a-f]{64}$"
 
 
@@ -202,23 +205,34 @@ class TypeMap:
     sha256: str
     local: tuple[LocalType, ...]
     regulatory_content_type: str
-    channel: tuple[LocalType, ...] = ()  # 채널 항목 대응(같은 모양). 대응표 파일에 `channel`이 없으면 빈 목록 — 채널 행을 받지 않는다
+    channel: tuple[LocalType, ...] = ()  # 채널 항목 대응(같은 모양). 채널 대응표가 없으면 빈 목록 — 채널 행을 받지 않는다
+    # 채널 대응표 별도 파일의 판 · 지문(BE 연결 · A 결정 12-02). 본 대응표 지문(sha256)과 섞지 않아 채널 없는 실행의 지문이 그대로다
+    channel_version: str | None = None
+    channel_sha256: str | None = None
 
     def local_by_id(self) -> dict[str, LocalType]:
         return {t.external_id: t for t in self.local}
 
 
-def load_type_map(path: Path = CONTENT_TYPES_PATH) -> TypeMap:
+def _type_rows(raw: dict[str, Any], key: str) -> tuple[LocalType, ...]:
+    return tuple(LocalType(x["content_type"], x["external_id"], bool(x.get("price_suffix_exception", False))) for x in raw.get(key, []))
+
+
+def load_type_map(path: Path = CONTENT_TYPES_PATH, channel_path: Path | None = CHANNEL_TYPES_PATH) -> TypeMap:
+    """본 대응표(현지 · 규제) + 채널 대응표(별도 파일 · 있으면). 본 파일의 판 · 지문은 채널 대응표와 무관하게 본 파일 바이트로만 정한다."""
     raw = json.loads(path.read_text(encoding="utf-8"))
-
-    def rows(key: str) -> tuple[LocalType, ...]:
-        return tuple(LocalType(x["content_type"], x["external_id"], bool(x.get("price_suffix_exception", False))) for x in raw.get(key, []))
-
-    local, channel = rows("local"), rows("channel")
+    local, channel = _type_rows(raw, "local"), _type_rows(raw, "channel")
+    ch_version: str | None = None
+    ch_sha: str | None = None
+    if channel_path is not None and channel_path.exists():
+        if channel:
+            raise BundleError(f"채널 대응표가 {path.name} 와 {channel_path.name} 에 함께 있다 — 한 곳에만 둔다")
+        craw = json.loads(channel_path.read_text(encoding="utf-8"))
+        channel, ch_version, ch_sha = _type_rows(craw, "channel"), craw["version"], sha256_file(channel_path)
     types = [t.content_type for t in local + channel] + [raw["regulatory"]["content_type"]]
     if len(set(types)) != len(types) or len({t.external_id for t in local + channel}) != len(local + channel):
         raise BundleError(f"{path.name}: content_type 또는 external_id가 중복이다")
-    return TypeMap(raw["version"], sha256_file(path), local, raw["regulatory"]["content_type"], channel)
+    return TypeMap(raw["version"], sha256_file(path), local, raw["regulatory"]["content_type"], channel, ch_version, ch_sha)
 
 
 @dataclass(frozen=True)
@@ -240,6 +254,9 @@ class CheckedBundle:
         if self.raw.channel is not None:  # 채널이 없는 묶음의 식별 정보(입력 지문)는 그대로 둔다
             out["channel_site_key"] = self.raw.channel.site_key
             out["channel_version"] = self.raw.channel.version
+            if self.types.channel_sha256 is not None:  # 채널 대응표 별도 파일을 쓴 경우만(합성 대응표 시험은 키를 더하지 않는다)
+                out["channel_type_map_version"] = self.types.channel_version
+                out["channel_type_map_sha256"] = self.types.channel_sha256
         if self.raw.regulation_scope is not None:  # 종류 없는 묶음의 식별 정보는 그대로 둔다(채널과 같은 방식)
             out["regulation_monograph_key"] = self.raw.regulation_scope.monograph_key
         return out
@@ -294,6 +311,20 @@ def load_policy_rules(path: Path = POLICY_RULES_PATH) -> dict[str, Any]:
     raw = json.loads(path.read_text(encoding="utf-8"))
     PolicyRules.model_validate(raw)
     return raw
+
+
+def load_channel_policy_rules(path: Path = CHANNEL_POLICY_RULES_PATH) -> list[dict[str, Any]]:
+    """채널 정책 규칙 행(별도 파일). BE 는 채널 행이 실린 묶음에만 `rules.verdict_map` 끝에 그대로 덧붙인다.
+    모든 행이 dict_type=channel 이어야 한다 — 규제 · 현지 규칙을 이 파일로 바꾸지 않는다."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    rows = raw["verdict_map"]
+    for r in rows:
+        VerdictRule.model_validate(r)
+        if r["dict_type"] != "channel":
+            raise BundleError(f"{path.name}: 채널 규칙 파일에 {r['dict_type']} 행이 있다")
+    if not rows:
+        raise BundleError(f"{path.name}: 채널 규칙 행이 없다")
+    return rows
 
 
 def bundle_content_sha256(raw: dict[str, Any]) -> str:

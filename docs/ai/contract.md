@@ -280,13 +280,16 @@ is_product_label OR is_brand_logo
 
 ### 4.7 채널 정책 맥락 판정 — AI 단계
 
-판매 사이트 채널 정책(PRD v3.6.5 F-LOC-03)의 판정 방식을 AI 단계에 옮긴 범위다. BE 공급 · 저장 · 공개 API · 화면은 이 절이 정하지 않으며 BE–AI 기술 합의 전이다(`open-questions.md` #102). 구현 상태는 `status.md`가 소유한다.
+판매 사이트 채널 정책(PRD v3.6.5 F-LOC-03)의 판정 방식을 AI 단계에 옮긴 범위다. BE–AI 사이의 묶음 · 결과 필드 형식은 아래 「BE 연결 형식」대로 확인됐다. BE 저장 · 공개 API · 화면은 이 절이 정하지 않는다(BE–FE 계약 · `open-questions.md` #102). 구현 상태는 `status.md`가 소유한다.
 
 - **대상**: 사전 실행 묶음에 채널 부분이 있는 실행만 채널 판정을 한다. 채널 부분이 없는 실행(판매 사이트를 고르지 않은 작업)은 채널 판정을 하지 않으며 결과와 입력 지문이 채널 부분이 생기기 전과 같다. 어느 행을 싣는지(고른 판매 사이트의 행)는 BE 공급 사안이다(PRD F-LOC-03 · F-CH-12). [사용자 결정 2026-11-27]
 - **방식**: 현지 판정과 같다. 판정 대상 섹션마다 받은 채널 항목 전부를 섹션 · 항목당 1건으로 판정하고 패턴은 참고 신호로만 쓴다. 모델에는 섹션 내용 · 항목명 · 맥락 두 열 · 패턴 신호만 보내고 판정값 · 셀러 문장 · 규정 원문 · 근거는 보내지 않는다(PRD F-LOC-03). [사용자 결정 2026-11-27]
 - **정책**: 해당(present) · 불확실(uncertain)은 정책 규칙의 채널 행에 따라 판정 행 1건과 제외 권고를 만들고, uncertain의 원본 상태는 유지한다. 호출 · 응답 검증 실패는 그 섹션의 채널 판정 실패이며 제외 권고다 — absent · uncertain으로 바꾸지 않는다. 채널 사전 조회 실패는 채널 판정만 생략하고 제외하지 않으며 현지 · 규제 판정은 그대로 한다. 한 축(현지 · 채널)의 실패는 다른 축의 결과를 바꾸지 않는다(PRD F-LOC-03). [사용자 결정 2026-11-27]
 - **지원 범위**: 채널 항목의 유형 코드가 대응표에 없거나 정책 규칙에 채널 행이 없으면 채널 행이 실린 묶음을 거절한다(`bundle_invalid`). 유형 코드 없이 판정하지 않는다. [통합 D7]
-- **AI 제안 형식 — BE 확인 필요**: 묶음의 `channel`(`site_key` · `version` · `entries`) · `channel_unavailable`, 섹션 결과의 `channel_status`(`completed` · `failed` · `not_checked`) · `channel_failure`, 요약의 `channel_failed` · `channel_not_checked`. 제외 사유 코드(`auto_channel` · `auto_channel_failed`)와 겹칠 때의 우선순위 · 판정 저장 · 공개 API · 판매 사이트 선택값은 PRD(F-SEC-06 · F-CH-12)가 정한 제품 동작이며 이 문서는 규칙으로 정하지 않는다. [`open-questions.md` #102]
+- **BE 연결 형식(확인)**: 묶음의 `channel`(`site_key` · `version` · `entries`) · `channel_unavailable`, 섹션 결과의 `channel_status`(`completed` · `failed` · `not_checked`) · `channel_failure`, 요약의 `channel_failed` · `channel_not_checked`. BE는 이 형식으로 공급 · 수신한다. [사용자 결정 2026-12-02 — AI 회신 AI-20] [`open-questions.md` #102]
+- **실패 의미(확인)**: 채널 호출 · 응답 실패는 제외 권고, 채널 사전 조회 실패는 검사 불가이며 그것만으로는 제외 권고하지 않는다. 검사 실패와 정책 위반은 구분한다 — 실패 섹션에는 채널 판정 행이 없다. [사용자 결정 2026-12-02 — AI 회신 AI-22]
+- **대응표 · 규칙 위치**: 운영 채널 대응표와 채널 정책 규칙 행은 본 대응표 · 정책 규칙과 별도 파일에 두고, 채널 부분이 실린 묶음에만 쓴다. 채널 부분이 없는 묶음의 대응표 · 규칙 지문은 그대로다. 채널 항목의 `content_type` 이름 · identity 키 이름 · 채널 묶음의 규칙 판 표기는 AI 확인 대기다. [사용자 결정 2026-12-02 — AI 회신 AI-21] [`open-questions.md` #102]
+- **이 문서가 정하지 않는 것**: 공개 제외 사유 이름 · 대표 제외 사유와 겹칠 때의 우선순위 · 다른 사유에 가려진 검사 실패의 표시 위치 · 검사 상태 공개 필드 · 판정 저장 · 판매 사이트 선택값은 PRD(F-SEC-06 · F-CH-12)가 정한 제품 동작이며 BE–FE 계약이 소유한다 — `docs/openapi.yaml`(`ExclusionReason` · `Section.channelCheck` · `Job.salesSiteCheck`) · `docs/README.md` 7.x. [`open-questions.md` #102]
 
 ## 5. 번역과 인페인팅 [계약 5장]
 

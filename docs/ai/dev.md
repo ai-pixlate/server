@@ -52,6 +52,8 @@ pipeline/                    AI 파이프라인 코드 (BE 코드 app/ 와 분�
   matching.py                통합 매칭 · 겹침 억제 규칙(5.23, `match@2026-10-08.1`) — 운영 인계가 쓴다. 개발용 ③-1a 검출은 그대로
   glossary.py                ⑧ 용어집 선별 · 강제 용어 적용 대상(통합 D10, `glossary-select@2026-10-11.1`) — BE 공급과 번역문 검사가 같이 쓴다
   data/content_types.json    content_type 대응표(현지 8 + 규제 검출 1, D9-2) — 버전 · 해시가 입력 지문에 들어간다
+  data/content_types_channel.json  채널 정책 항목 대응표(#102 · 별도 파일) — 채널 부분이 실린 묶음의 identity 에만 판 · 해시가 들어간다(본 대응표 지문 불변)
+  data/policy_rules_channel.json   채널 정책 규칙 행(#102 · 별도 파일) — BE 가 채널 행이 실린 묶음에만 정책 규칙 verdict_map 끝에 덧붙인다
   data/style_defaults.json   역할별 스타일 기본값 설정 자료 정본(D11) — 디자인 토큰 · 사용자 승인 매핑 · 폰트 출처/해시
   data/fonts/                Pretendard OTF · LICENSE(OFL 1.1). 배치 · 검증 도구 fonts/tools/fetch_fonts.py(`be-handoff.md` 6절)
   aplus/                     A+ 규격 변경 템플릿 모듈(개발용 v1, 운영 계약 아님 — `aplus.md`, 남은 결정은 `open-questions.md` 2.9절). `pipeline.md` 단계표에 없는 묶음이라 stages/ 밖에 둔다

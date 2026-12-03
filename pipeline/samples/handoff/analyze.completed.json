@@ -103,6 +103,9 @@
           "llm_split": false,
           "prompt_path": "pipeline/prompts/merge_assist.md",
           "llm_timeout_s": 60
+        },
+        "inpaint": {
+          "score_min": 0.5
         }
       },
       "prompts": {
@@ -110,7 +113,7 @@
         "merge": null
       }
     },
-    "input_manifest_sha256": "e7b7888c29c9e7093405a9a4c970760857719b52fdbd9b5dffef8d5296add8c6",
+    "input_manifest_sha256": "49b5b469dbddba58ecd80a6c9ece2a1b9facfcec849cccb63b61aa6118ac645c",
     "outcome": "completed",
     "target_count": 1,
     "skip_reason": null,

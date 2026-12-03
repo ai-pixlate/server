@@ -14,7 +14,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import re
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, StrictStr, field_validator, model_validator
@@ -87,9 +87,8 @@ def result_view(db: Session, job_id: int) -> dict:
     res = db.execute(text("SELECT id, omitted_positions FROM aplus_result WHERE job_id = :j"), {"j": job_id}).mappings().first()
     if res is None:
         return {"resultId": None, "omittedPositions": [], "modules": []}
-    mods = db.execute(text(
-        "SELECT id, position, state, template, layout, mode, mirror FROM aplus_module WHERE result_id = :r ORDER BY position, id"),
-        {"r": res["id"]}).mappings().all()
+    mods = db.execute(text(f"SELECT {_MODULE_COLS} FROM aplus_module WHERE result_id = :r ORDER BY position, id"),
+                      {"r": res["id"]}).mappings().all()
     slots: dict[int, list] = {}
     for r in db.execute(text(
             f"SELECT {_SLOT_COLS} FROM aplus_text_slot ts JOIN aplus_module m ON m.id = ts.module_id WHERE m.result_id = :r"),
@@ -101,20 +100,38 @@ def result_view(db: Session, job_id: int) -> dict:
     return {
         "resultId": res["id"],
         "omittedPositions": sorted(omitted, key=lambda o: o["position"]),
-        "modules": [{
-            "moduleId": m["id"],
-            "position": m["position"],
-            "displayOrder": n,  # D1: 만든 모듈만 position 차례로 1부터(제외 모듈도 번호 유지 — 제외는 상태일 뿐 행이 남는다)
-            "state": m["state"],
-            "template": m["template"],
-            "layout": m["layout"],
-            "mode": m["mode"],
-            "mirror": m["mirror"],
-            "texts": _ordered_slots(slots.get(m["id"], [])),
-            "images": [],  # 이미지 슬롯 생성 미연결(③ A11)
-            "render": None,  # 모듈 판정 렌더 미연결(③ A11 · M)
-        } for n, m in enumerate(mods, start=1)],
+        "modules": [_module_dict(m, n, slots.get(m["id"], [])) for n, m in enumerate(mods, start=1)],
     }
+
+
+_MODULE_COLS = "id, result_id, position, state, template, layout, mode, mirror, bucket, revision"
+
+
+def _module_dict(m, display_order: int, slot_rows) -> dict:
+    return {
+        "moduleId": m["id"],
+        "position": m["position"],
+        "displayOrder": display_order,  # D1: 만든 모듈만 position 차례로 1부터(제외 모듈도 번호 유지 — 제외는 bucket 일 뿐 행이 남는다)
+        "state": m["state"],
+        "bucket": m["bucket"],  # 셀러 모듈 제외(FE 12-03) — state · 렌더 상태와 분리
+        "revision": m["revision"],  # 모듈 제외 · 복원 전용(슬롯 revision 과 독립)
+        "template": m["template"],
+        "layout": m["layout"],
+        "mode": m["mode"],
+        "mirror": m["mirror"],
+        "texts": _ordered_slots(slot_rows),
+        "images": [],  # 이미지 슬롯 생성 미연결(③ A11)
+        "render": None,  # 모듈 판정 렌더 미연결(③ A11 · M)
+    }
+
+
+def _module_view(db: Session, module_id: int) -> dict:
+    """모듈 하나를 조회 응답(aplusGet modules[])과 같은 모양 · 같은 displayOrder 로."""
+    m = db.execute(text(f"SELECT {_MODULE_COLS} FROM aplus_module WHERE id = :m"), {"m": module_id}).mappings().one()
+    n = db.execute(text("SELECT count(*) FROM aplus_module WHERE result_id = :r AND (position, id) <= (:p, :m)"),
+                   {"r": m["result_id"], "p": m["position"], "m": module_id}).scalar()
+    rows = db.execute(text(f"SELECT {_SLOT_COLS} FROM aplus_text_slot ts WHERE ts.module_id = :m"), {"m": module_id}).mappings().all()
+    return _module_dict(m, n, rows)
 
 
 @router.get("/jobs/{job_id}/aplus", summary="A+ 결과 판 조회(모듈 · 텍스트 슬롯)")
@@ -229,6 +246,70 @@ def update_text_slot(
     resp: dict[str, Any] = {"textSlot": _slot_view(db, text_slot_id), "rerenderTaskId": None}  # 모듈 재판정 렌더 미연결(③ O4)
     if idempotency_key is not None:
         idem.record(db, seller_id=seller_id, job_id=job_id, operation=_OP_SLOT_PATCH, key=idempotency_key, sha=sha,
+                    status_code=200, response=resp)
+    db.commit()
+    return resp
+
+
+# ── 모듈 제외 · 복원(aplusModulePatch — FE 12-03 동의 구조 · README 7.9 ① 「모듈 제외」) ─────────────────────────────
+_OP_MODULE_PATCH = "aplusModulePatch"
+
+
+class ModuleAction(BaseModel):
+    """요청 형식(계약 AplusModulePatch): action · revision 필수(revision 은 정수 값 — 블록 · 슬롯과 같은 판단), 정의되지 않은 키 422."""
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["exclude", "restore"]
+    revision: int
+
+    @field_validator("revision", mode="before")
+    @classmethod
+    def _integer_value(cls, v):
+        return idem.integer_value(v)
+
+
+@router.patch("/jobs/{job_id}/aplus/modules/{module_id}", summary="A+ 모듈 제외 · 복원(멱등)")
+def update_module(
+    job_id: int,
+    module_id: int,
+    body: ModuleAction,
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key", min_length=1, max_length=128,
+                                            pattern=idem.KEY_PATTERN),
+    db: Session = Depends(get_db),
+    seller_id: int = Depends(get_current_seller),
+):
+    """처리 순서는 sectionPatch 1~7 그대로: 형식 422 → 소유 404 → 작업 잠금 503 → N5 아니면 409 → 멱등 → 대상 모듈 404 →
+    revision 409(같은 상태 요청이어도 먼저) → 같은 상태 200 변경 없음 → 적용(bucket · revision+1, 멱등 기록과 한 트랜잭션).
+    제외 · 복원은 bucket 과 모듈 revision 만 바꾼다 — 모듈 id · 순서 · state · 문구 · 편집값 · 배치 · 슬롯 revision · 생략 자리 · 원본 섹션 · 블록은
+    그대로이고 검사 · 렌더를 등록하지 않는다. 마지막 포함 모듈의 제외도 허용한다(포함 0개는 확정에서 막는다)."""
+    from app import execution
+
+    _require_job_owned(db, job_id, seller_id)
+    sha = idem.request_sha256(_OP_MODULE_PATCH, {"jobId": job_id, "moduleId": module_id}, body.model_dump())
+    with idem.lock_window(db):  # 잠금 대기 한도 초과 → 503
+        job = execution.lock_job(db, job_id)
+        if job["current_step"] != "N5" or job["status"] != "review":
+            raise HTTPException(status_code=409, detail={"code": "INVALID_STATE", "message": "A+ 모듈은 N5 검수 중에만 제외 · 복원한다",
+                                                         "reason": "job_not_editable"})
+        cur = db.execute(text(
+            "SELECT m.id, m.bucket, m.revision FROM aplus_module m JOIN aplus_result r ON r.id = m.result_id "
+            "WHERE m.id = :m AND r.job_id = :j FOR UPDATE OF m"), {"m": module_id, "j": job_id}).mappings().first()
+    replayed = idem.replay_or_reject(db, seller_id=seller_id, job_id=job_id, operation=_OP_MODULE_PATCH, key=idempotency_key, sha=sha)
+    if replayed is not None:
+        return replayed
+    if not cur:
+        db.rollback()
+        raise HTTPException(status_code=404, detail="module not found")
+    if cur["revision"] != body.revision:
+        latest = _module_view(db, module_id)
+        db.rollback()
+        raise HTTPException(status_code=409, detail={"code": "REVISION_CONFLICT", "message": "module was changed", "current": latest})
+    want = "exclude" if body.action == "exclude" else "include"
+    if cur["bucket"] != want:  # 실제 bucket 변경에만 revision +1 — 같은 상태는 200 변경 없음(멱등 기록 대상)
+        db.execute(text("UPDATE aplus_module SET bucket = :b, revision = revision + 1 WHERE id = :m"), {"b": want, "m": module_id})
+    resp = _module_view(db, module_id)
+    if idempotency_key is not None:
+        idem.record(db, seller_id=seller_id, job_id=job_id, operation=_OP_MODULE_PATCH, key=idempotency_key, sha=sha,
                     status_code=200, response=resp)
     db.commit()
     return resp

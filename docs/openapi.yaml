@@ -162,6 +162,12 @@ components:
       required: true
       description: '[A+ · 합의(FE 12-01 D5)] A+ 텍스트 슬롯 id(서버 발급 — aplusGet `texts[].textSlotId`). 저장 대상은 이 id로만 지목한다'
       schema: { type: integer, format: int64 }
+    ModuleId:
+      name: moduleId
+      in: path
+      required: true
+      description: '[A+ · FE 12-03] A+ 모듈 id(서버 발급 — aplusGet `modules[].moduleId`). `position`은 식별자가 아니다'
+      schema: { type: integer, format: int64 }
     EditIdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -1453,19 +1459,29 @@ components:
           description: '생략 사유. **값 목록 미결**(`docs/README.md` 7.9 ③ A9) — 11-30 예시 값 `no_material`은 확정 값이 아니다. FE는 이 값으로 분기하지 않는다'
     AplusModule:
       type: object
-      required: [moduleId, position, displayOrder, state, template, layout, mode, mirror, texts, images, render]
+      required: [moduleId, position, displayOrder, state, bucket, revision, template, layout, mode, mirror, texts, images, render]
       properties:
-        moduleId: { type: integer, format: int64, description: '서버 발급. 같은 결과 판 안에서 유지(반전이 바뀌어도)' }
+        moduleId: { type: integer, format: int64, description: '서버 발급. 같은 결과 판 안에서 유지(반전이 바뀌어도 · 제외 · 복원해도)' }
+        bucket:
+          type: string
+          enum: [include, exclude]
+          description: >
+            [A+ · FE 12-03 구조 동의 · 구현 완료·서버 배포 대기] 셀러 모듈 제외 여부(aplusModulePatch). `state` · 렌더 상태와 분리된 값이다.
+            제외 모듈도 이 목록에 남고 문구 · 편집값 · 이미지 · 배치값을 그대로 보존한다. 만들지 않은 자리(`omittedPositions`)와 다르다.
+        revision:
+          type: integer
+          minimum: 0
+          description: '[A+ · 12-03] 모듈 제외 · 복원 전용 revision(0부터 · 실제 bucket 변경에만 +1). 텍스트 슬롯 revision과 독립이다'
         position: { type: integer, minimum: 1, maximum: 7, description: '구성 자리(표시 · 매핑용, 식별자 아님). Module 번호와 분리한다' }
         displayOrder:
           type: integer
           minimum: 1
           description: >
-            Module 번호(D1) = 만든 모듈만 `position` 오름차순으로 1부터. 셀러가 제외한 모듈도 응답에 남고 번호는 그대로다
-            (모듈 제외 API는 ③ A6 — 미구현). 생략된 자리는 `omittedPositions`에 따로 있다.
+            Module 번호(D1) = 만든 모듈만 `position` 오름차순으로 1부터. 셀러가 제외한 모듈(`bucket: exclude`)도 응답에 남고 번호는 그대로다
+            (aplusModulePatch). 생략된 자리는 `omittedPositions`에 따로 있다.
         state:
           type: string
-          description: '모듈 상태. **값 목록 미결**(③ A9 — 모듈 제외 A6 · 칸 규칙 위반 오류 모듈 PM 11-27 4-1 과 함께 정한다). 11-30 예시 값 `ok`는 확정 값이 아니다'
+          description: '모듈 상태. **값 목록 미결**(③ A9 — 칸 규칙 위반 오류 모듈 PM 11-27 4-1 과 함께 정한다). 셀러 제외는 `state`가 아니라 `bucket`이다. 11-30 예시 값 `ok`는 확정 값이 아니다'
         template: { type: string, description: 'AI 규격 템플릿 식별자 그대로(`1A`~`7B`)' }
         layout: { type: string, description: 'AI 규격 배치 이름 그대로' }
         mode: { type: [string, 'null'], description: 'AI 규격 변형(예 4B `before_after`) 그대로. 없으면 null' }
@@ -1583,6 +1599,16 @@ components:
           description: >
             뜻은 `BlockPatchResponse.rerenderTaskId`와 같다(이 요청으로 만든 재판정 task id, 아니면 null).
             모듈 재판정 렌더 시도(③ O4)가 연결되지 않아 지금 서버는 늘 null이다.
+    AplusModulePatch:
+      type: object
+      additionalProperties: false
+      required: [action, revision]
+      description: >
+        [A+ · FE 12-03 구조 동의 · 세부 BE 확정 12-03] 모듈 제외 · 복원. 둘 다 필수이고 정의되지 않은 키는 422.
+        `revision`은 정수 값(블록 · 슬롯과 같은 판단 — 0 · 0.0 같음, false · "0" · 0.5 · null 은 422).
+      properties:
+        action: { type: string, enum: [exclude, restore] }
+        revision: { type: integer, description: '지금 모듈 `revision`(aplusGet `modules[].revision`)' }
     ReviewPreview:
       type: object
       description: >
@@ -3790,6 +3816,85 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /jobs/{jobId}/aplus/modules/{moduleId}:
+    parameters:
+      - $ref: '#/components/parameters/JobId'
+      - $ref: '#/components/parameters/ModuleId'
+    patch:
+      tags: [N5 Review]
+      summary: A+ 모듈 제외 · 복원
+      operationId: aplusModulePatch
+      x-screen: 'N5'
+      parameters:
+        - $ref: '#/components/parameters/EditIdempotencyKey'
+      description: >
+        **[A+ · FE 12-03 구조 동의 · 세부 BE 확정 12-03 · 구현 완료·서버 배포 대기]** 셀러의 모듈 제외 · 복원(`docs/README.md` 7.9 ① 「모듈 제외」).
+        A+ 화면에는 섹션 제외 · 단계 되돌리기가 없고 모듈 제외만 있다(PM 12-02 — ③ P2). 대상은 경로의 `moduleId`로만 지목한다.
+
+
+        **처리 순서 — sectionPatch 1~7 그대로**(오퍼레이션 = 이 PATCH, 같은 요청 = 작업 · `moduleId` · `action` · `revision`)
+
+        1. 형식(422) — `action` · `revision` 누락 · 잘못된 값 · 정의되지 않은 키.
+
+        2. 작업 소유(404) → 작업 행 잠금(대기 한도 초과 503) → 작업 상태 — N5 검수 중이 아니면 409 INVALID_STATE `details.reason: job_not_editable`.
+
+        3. 멱등 기록 — 같은 키 · 같은 요청이면 최초 응답(`Idempotent-Replayed: true`), 다른 요청이면 409 DUPLICATE `idempotency_key_reused`. 키 범위 · 24시간은 blockPatch 「저장 공통」과 같다.
+
+        4. 모듈(404 — 작업의 현재 결과 판 모듈이 아니면) → revision — 보낸 `revision`이 지금과 다르면 409 REVISION_CONFLICT(`details.current` = 최신 모듈 전체 · aplusGet `modules[]` 한 항목과 같은 모양).
+           **같은 상태 요청이어도 revision 검사가 먼저다.**
+
+        5. 이미 같은 상태(제외인데 exclude · 포함인데 restore) → 200 변경 없음 — revision 그대로. 이 응답도 멱등 기록 대상이다.
+
+        6. 적용 — `bucket`을 바꾸고 모듈 `revision` +1(실제 변경에만 · 한 번), 멱등 기록과 같은 트랜잭션. 응답은 갱신된 모듈 전체.
+
+
+        - **바꾸지 않는 것**: 제외 · 복원은 `bucket`과 모듈 `revision`만 바꾼다. `moduleId` · `position` · `displayOrder` · `state` · 슬롯 문구 · `edited` · `layoutAdjust` · 슬롯 `revision` · 이미지 · 배치값 ·
+          `omittedPositions` · 원본 섹션 · 블록 상태는 그대로다. 슬롯 저장도 모듈 `revision`을 바꾸지 않는다(두 revision은 독립). 검사 · 렌더를 등록하지 않는다.
+
+        - 제외 모듈도 aplusGet 목록에 남는다. 제외 모듈의 슬롯 저장(aplusTextSlotPatch)은 막지 않는다.
+
+        - **마지막 포함 모듈의 제외도 허용한다**(200). 포함 모듈이 0개인 결과 판의 확정은 confirmReview가 409 `ALL_SECTIONS_EXCLUDED`로 막는다(기존 코드 재사용 · 새 코드 없음).
+
+        - **지문**: 모듈 렌더 지문(모듈 `render` 입력 — 미연결)에는 `bucket`을 넣지 않는다 — 제외 · 복원만으로 바뀌지 않는다. 최종 포함 구성 지문(포함 모듈의 `displayOrder` 차례 `moduleId`와
+          각 모듈 렌더 지문 — 최종 렌더 · 산출물 최신성용)은 별개 값이다(미연결). 복원한 모듈의 렌더 재사용은 입력 · 고정 판 · 글꼴 등 기존 최신성 조건을 통과할 때만이다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AplusModulePatch' }
+            examples:
+              exclude:
+                summary: '(가상 값) 제외'
+                value: { action: exclude, revision: 0 }
+              restore:
+                summary: '(가상 값) 복원(Undo 공통)'
+                value: { action: restore, revision: 1 }
+      responses:
+        '200':
+          description: '갱신된 모듈 전체. 이미 같은 상태면 변경 없음 — revision 그대로'
+          headers:
+            Idempotent-Replayed:
+              description: 'blockPatch 와 같다 — 같은 키 · 같은 요청 재전송에 최초 응답을 돌려줄 때만 `true`'
+              schema: { type: string, enum: ['true'] }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AplusModule' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '상태 충돌 — REVISION_CONFLICT(details.current = AplusModule) · INVALID_STATE(job_not_editable) · DUPLICATE(idempotency_key_reused)'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: '요청 형식 오류 — 아무것도 적용 · 기록하지 않는다'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: '작업 행 잠금 대기 한도 초과 — 아무것도 적용하지 않았다. 같은 키 · 같은 본문으로 다시 보내도 안전하다'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /jobs/{jobId}/preview:
     parameters:
       - $ref: '#/components/parameters/JobId'
@@ -3994,7 +4099,7 @@ paths:
         - 남은 계약 항목: N6 출력 정책 P14·P15(「섹션 실행 실패의 출력」)
 
 
-        전 섹션 제외 차단. acknowledgedWarnings 정합 아니면 409 INVALID_STATE(+현재 경고 목록).
+        전 섹션 제외 차단(A+ 작업은 결과 판의 포함 모듈 0개도 같은 409 `ALL_SECTIONS_EXCLUDED` — aplusModulePatch · 12-03). acknowledgedWarnings 정합 아니면 409 INVALID_STATE(+현재 경고 목록).
         job→processing/N6(userFacingStatus `rendering` — 최종 렌더 중) [PRD v3.6.4 · 계약안 11/26 · 로컬 구현(feature/job-auto-cancel) · 미배포 —
         배포 전 서버는 job→review/N6(`reviewing`)]. 렌더가 성공하면 review/N6(`awaiting_save`), 자동 재시도가 없거나 끝난 실패면 바로
         failed/N6(PM 확정 11-25 — 사용자 [다시 시도]는 JOB-05 `retryable` 에 따름, README 7.8 ③). confirm 트랜잭션에서 렌더 task(job_async_task)를 서버가 자동 등록 —

@@ -20,6 +20,8 @@
 - `aplus_result`: 작업마다 현재 결과 판 하나(`job_id` 유일 · 작업 삭제 때 함께 지움). `omitted_positions` = 생략 자리 배열(jsonb).
   재구성 · 이전 판 보존 규칙은 7.9 ③ A4 · P1 미결 — 이 표는 현재 판만 담는다.
 - `aplus_module`: 구성 자리 `position` 1~7(판 안에서 하나). `displayOrder` 는 저장하지 않고 조회 때 position 차례로 센다(D1).
+  셀러 모듈 제외(aplusModulePatch — FE 12-03 · README 7.9 ① 「모듈 제외」): `bucket` include | exclude(섹션 `bucket` 과 같은 값 · 렌더 상태 ·
+  `state` 와 분리) · `revision`(실제 bucket 변경에만 +1 · 슬롯 revision 과 독립 · 0 부터).
 - `aplus_text_slot`: (모듈, `field_path`) 하나. `order` 는 저장하지 않고 조회 때 기본 순서로 센다(D2 — 템플릿별 예외 미합의).
   `source_block_ids` 는 순서를 지키는 배열(외래 키 없음). `layout_adjust` 는 `text_block.layout_adjust` 와 같은 저장 모양(app/layout_adjust.py).
 - 값 목록이 미결인 열(모듈 `state` · 슬롯 `text_origin` · 생략 사유 — 7.9 ③ A9)에는 CHECK 를 두지 않는다.
@@ -139,9 +141,11 @@ CREATE TABLE aplus_module (
   layout     TEXT      NOT NULL,
   mode       TEXT      NULL,
   mirror     BOOLEAN   NOT NULL,
-  revision   INTEGER   NOT NULL DEFAULT 0,  -- 모듈 제외 · 되돌리기 낙관적 잠금(③ A6 — FE 계약 확인 뒤 사용)
+  bucket     VARCHAR(10) NOT NULL DEFAULT 'include',  -- 셀러 모듈 제외(aplusModulePatch — FE 12-03) · 렌더 상태 · state 와 분리
+  revision   INTEGER   NOT NULL DEFAULT 0,  -- 모듈 제외 · 복원 낙관적 잠금 — 실제 bucket 변경에만 +1(슬롯 revision 과 독립)
   CONSTRAINT uq_aplus_module_position UNIQUE (result_id, position),
-  CONSTRAINT ck_aplus_module_position CHECK (position BETWEEN 1 AND 7)
+  CONSTRAINT ck_aplus_module_position CHECK (position BETWEEN 1 AND 7),
+  CONSTRAINT ck_aplus_module_bucket CHECK (bucket IN ('include', 'exclude'))
 )""")
     op.execute("""
 CREATE TABLE aplus_text_slot (

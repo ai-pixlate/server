@@ -28,7 +28,7 @@ from tests.test_n1_job_contract import _q, _seller, dburl, env  # noqa: F401 —
 
 pytestmark = requires_db
 
-D3_MODULE_KEYS = {"moduleId", "position", "displayOrder", "state", "template", "layout", "mode", "mirror", "texts", "images", "render"}
+D3_MODULE_KEYS = {"moduleId", "position", "displayOrder", "state", "bucket", "revision", "template", "layout", "mode", "mirror", "texts", "images", "render"}
 D3_SLOT_KEYS = {"textSlotId", "field", "itemIndex", "fieldPath", "order", "text", "textOrigin", "sourceBlockIds", "revision",
                 "edited", "layoutAdjust", "check", "signals"}
 
@@ -102,6 +102,7 @@ def test_display_order_slot_order_and_fields(env):
     for m in mods:
         assert set(m) == D3_MODULE_KEYS
         assert m["images"] == [] and m["render"] is None and m["state"] == "t-state"
+        assert (m["bucket"], m["revision"]) == ("include", 0)  # 모듈 제외 기본값(12-03)
     texts = mods[0]["texts"]
     assert [t["fieldPath"] for t in texts] == ["label", "headline", "subheadline", "body", "items[0].title", "items[0].body",
                                                 "items[1].title", "items[1].body"]  # D2

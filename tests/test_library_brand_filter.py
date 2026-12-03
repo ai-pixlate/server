@@ -33,10 +33,12 @@ def _login(email):
 
 
 def _job(c, seller, brand, *, saved, saved_at=None, name="상품"):
+    """저장한 작업은 완료(done · N6) — 보관함 카드 조건(셀러 · 저장 · 완료 · 삭제 아님, LIB-02 app.job_access.CARD_SQL)."""
     return c.execute(
-        text("INSERT INTO job (seller_id, brand_id, product_name, target_country, target_lang, is_saved, saved_at) "
-             "VALUES (:s, :b, :n, 'US', 'en', :sv, CAST(:at AS timestamptz)) RETURNING id"),
-        {"s": seller, "b": brand, "n": name, "sv": saved, "at": saved_at},
+        text("INSERT INTO job (seller_id, brand_id, product_name, target_country, target_lang, is_saved, saved_at, status, current_step) "
+             "VALUES (:s, :b, :n, 'US', 'en', :sv, CAST(:at AS timestamptz), :st, :cs) RETURNING id"),
+        {"s": seller, "b": brand, "n": name, "sv": saved, "at": saved_at,
+         "st": "done" if saved else "draft", "cs": "N6" if saved else "N1"},
     ).scalar()
 
 

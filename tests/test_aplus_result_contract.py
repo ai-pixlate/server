@@ -316,7 +316,8 @@ def test_cancel_deletes_aplus_result_modules_and_slots(slot_env):
 
 # ── 저장 표 downgrade 가드 ───────────────────────────────────────────
 def test_store_downgrade_guard():
-    with fresh_database() as url:
+    # 0021 판에서 시작한다 — head(0022 이후)에서 내리면 앞 판 downgrade 까지 한 트랜잭션으로 되돌아가 버전이 0021 이 아니다
+    with fresh_database("0021") as url:
         eng = create_engine(url)
         try:
             with eng.begin() as c:

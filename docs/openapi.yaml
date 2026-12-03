@@ -880,6 +880,14 @@ components:
         targetCustomer: { type: [string, 'null'] }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+        lastJobChangedAt:
+          type: [string, 'null']
+          format: date-time
+          description: >
+            [PM 11-30 · 12-02 · FE 12-02 서버 정렬 확인] 이 브랜드 작업(취소 · 보관함 카드 삭제(LIB-02) 작업 제외) 중 가장 늦은
+            마지막으로 바뀐 때(`RecentJob.lastChangedAt` 과 같은 유효 시각 — 기록 없는 옛 작업은 생성 시각). 남은 작업이 없으면
+            (작업이 없거나 취소 · 삭제 작업만 있으면) null = 「작업 없는 브랜드」. 저장값이 아니라 조회 때 계산하므로 카드를 지우면 남은 작업으로
+            다시 계산되고, 삭제 자체는 이 시각을 올리지 않는다. `updatedAt`(브랜드 정보 수정 시각)과 다른 값이다. BRD-01 목록 순서의 기준.
     BrandCreate:
       type: object
       required: [nameKo, nameEn]
@@ -1092,6 +1100,32 @@ components:
         designVersion: { type: string }
         designSha256: { type: string, pattern: '^[0-9a-f]{64}$' }
         rendererVersion: { type: string }
+    RecentJob:
+      type: object
+      description: >
+        [PRD F-ACC-09 · PM 11-30 · 12-02 · FE 12-02 응답 형태 확인] H0 최근 작업 한 줄(JOB-01 jobList). 표시 = 상품명 · 브랜드명 · 국가 · 언어 · 상태 · 날짜.
+        12월에는 보기만(줄 이동 · 「이어서 할 작업」은 이후).
+      required: [jobId, brandId, brandNameKo, brandNameEn, userFacingStatus, lastChangedAt]
+      properties:
+        jobId: { type: integer, format: int64 }
+        brandId: { type: integer, format: int64, description: '작업이 속한 브랜드(`job.brand_id`) — `LibraryCard.brandId` 와 같은 값' }
+        brandNameKo: { type: string, description: '브랜드 한글명(현재 브랜드 이름 — 작업 생성 시점 값 아님)' }
+        brandNameEn: { type: string, description: '브랜드 영문명(현재 브랜드 이름). 어느 쪽을 보일지는 FE 화면 규칙' }
+        productName: { type: [string, 'null'], description: 'N1 입력 전 draft 는 null' }
+        targetCountry: { type: [string, 'null'] }
+        targetLanguage: { type: [string, 'null'] }
+        userFacingStatus: { $ref: '#/components/schemas/UserFacingStatus' }
+        lastChangedAt:
+          type: string
+          format: date-time
+          description: >
+            마지막으로 바뀐 때 = 그 작업의 마지막 **단계 이동 · 블록 수정**(PRD F-ACC-09). 작업 생성 시각이 첫 값(PM H-2).
+            블록 수정 = 번역문 또는 배치가 실제로 바뀐 블록 저장(CFM-02)만. 같은 단계 안 상태 변경(오류 · 렌더 성공 → 저장 대기 · 재시도) ·
+            N1 수정 · 원본 이미지 · 섹션 제외/되살림 · 내보내기 · 다운로드 · 저장(완료) · 같은 값 저장은 세지 않는다.
+            **유효 시각(PM 12-02)**: 이 값을 기록하기 시작하기 전(도입 전)의 작업은 기록이 없으므로 **작업 생성 시각**을 마지막으로 바뀐 때로
+            쓴다 — 서버가 조회 때 `COALESCE(job.last_changed_at, job.created_at)` 로 계산하며 저장값을 일괄 갱신하지 않는다. 그래서 항상 값이 있다
+            (이전 안내 「도입 전 작업 = null」은 12-02 로 바뀌었다). 목록 순서 · 줄 날짜 · `Brand.lastJobChangedAt` 집계가 모두 이 유효 시각을 쓴다.
+            24시간 자동 취소의 「마지막 움직임」(README 7.8 ④ `last_activity_at`)과 다른 값이며 응답에 `lastActivityAt` 은 내지 않는다.
     JobTaskStatus:
       type: object
       description: >
@@ -2473,8 +2507,14 @@ paths:
       tags: [M2 Brand]
       summary: 브랜드 목록 조회 🟢9월
       operationId: brandList
-      x-screen: 'M2'
+      x-screen: 'M0 브랜드 관리 · M2 · H0 브랜드 블록'
       x-source: API-BRD-01
+      description: >
+        [PM 11-30 · 12-02 · 1.2.0 PM 순서 ④ 브랜드 정렬 · FE 12-02 서버 정렬 확인 — M0 · M2 · H0 모두 이 순서를 그대로 쓴다(FE 의 `updatedAt` 재정렬 없음)]
+        순서 = 그 브랜드 작업(취소 · 보관함 카드 삭제(LIB-02) 제외)의 마지막으로 바뀐 때(`lastJobChangedAt` — 기록 없는 옛 작업은 생성 시각)
+        최신순, 같으면 `id` 오름차순. 작업 없는 브랜드(`lastJobChangedAt` null — 작업이 없거나 취소 · 삭제 작업만 있는 브랜드)는 그 뒤에
+        먼저 등록한 순(`id` 오름차순). 카드를 지워도 그 브랜드가 앞으로 올라오지 않는다(남은 작업으로 다시 계산).
+        이전 순서는 등록순이었다.
       responses:
         '200':
           description: '브랜드 목록'
@@ -2733,19 +2773,31 @@ paths:
   /jobs:
     get:
       tags: [S0 Job]
-      summary: 작업 목록 조회 🔵12월
+      summary: 작업 목록 조회 — H0 최근 작업 🔵12월
       operationId: jobList
-      x-screen: 'M3(12월)'
+      x-screen: 'H0(12월) · M3(이후 — 확장 예정)'
       x-source: API-JOB-01
-      description: '🔵12월 · 상세는 M3 화면과 함께 확정. TODO: 필터·정렬·페이징 미확정.'
+      description: >
+        [PRD F-ACC-09 · PM 11-27 H-2 · PM 11-30 · 12-02 · 1.2.0 PM 순서 ④ · FE 12-02 `{items}` · 최대 4건 확인] H0 최근 작업. 로그인한 셀러의 **모든 브랜드**
+        작업 중 취소(`cancelled`) 작업과 보관함에서 카드를 삭제한 작업(LIB-02 · PM 12-02)을 빼고, 마지막으로 바뀐 때(`lastChangedAt` —
+        기록 없는 옛 작업은 생성 시각, `RecentJob` 참고) 최신순으로 **최대 4건**을 준다(매개변수 없음). 같은 시각이면 `jobId` 큰 것 먼저.
+        상태 9가지(완료 · 오류 포함)를 모두 포함한다. 저장하지 않은 작업(`isSaved=false`)은 삭제가 아니므로 그대로 보인다.
+        보일 작업이 없으면 200 `{ items: [] }`. M3 용 필터 · 페이지는 이후 선택 매개변수로 덧붙인다.
       responses:
-        '400':
-          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '200':
-          description: '🔵12월 미확정'
+          description: '최근 작업(최대 4건)'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/StubResponse' }
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 4
+                    items: { $ref: '#/components/schemas/RecentJob' }
     post:
       tags: [S0 Job]
       summary: 작업 생성 = N1 완료 🟢9월
@@ -4618,11 +4670,13 @@ paths:
       x-screen: 'M1'
       x-source: API-LIB-01
       description: >
-        job(is_saved=true) 투영 + deliverable 썸네일(presigned). 🟢9월.
-        [FE 동의 11-26 · 1.2.0 PM 순서 ① 브랜드별 보관함] `brandId` 를 주면 그 브랜드의 저장 작업만 준다(셀러 조건은 그대로 —
-        남의 · 없는 브랜드는 404 `NOT_FOUND` · `details.reason: brand_not_found`, 존재 은닉). 내 브랜드인데 저장 작업이 없으면 200 `[]`.
-        생략하면 기존 동작(셀러의 저장 작업 전체). 정렬(`savedAt` 최신순 · 같으면 `jobId` 큰 것 먼저) · 상태 조건 없음은 그대로.
-        페이지 번호(F-LST-01) · 검색 · 카드 삭제 제외(F-LST-04)는 이 계약에 없다.
+        job 투영 + deliverable 썸네일(presigned). 🟢9월.
+        **카드 = 셀러 소유 · 저장함(`is_saved`) · 완료(`done`) · 카드 삭제(LIB-02) 아님** — 카드 삭제(libraryDelete)의 대상 판정과 같은 조건이다
+        (PM 12-02 「보관함에 표시되는 완료 카드」). 저장한 뒤 취소된 작업 · 삭제한 카드는 나오지 않는다.
+        [FE 동의 11-26 · 1.2.0 PM 순서 ① 브랜드별 보관함] `brandId` 를 주면 그 브랜드의 카드만 준다(셀러 조건은 그대로 —
+        남의 · 없는 브랜드는 404 `NOT_FOUND` · `details.reason: brand_not_found`, 존재 은닉). 내 브랜드인데 카드가 없으면 200 `[]`.
+        생략하면 셀러의 카드 전체. 정렬(`savedAt` 최신순 · 같으면 `jobId` 큰 것 먼저)은 그대로.
+        페이지 번호(F-LST-01) · 검색은 이 계약에 없다.
       parameters:
         - name: brandId
           in: query
@@ -4652,11 +4706,44 @@ paths:
       operationId: libraryDelete
       x-screen: 'M1(12월)'
       x-source: API-LIB-02
-      description: '🔵12월 · 상세 계약 미확정. TODO: 12월 확정.'
+      description: >
+        [PRD F-LST-04 · PM 12-02 LIB-02 회신 · A 결정 12-02 · FE 동의 12-03 · 로컬 구현 · 미배포] 보관함 카드 1장을 지운다. 요청 본문 없음.
+        여러 장은 선택한 카드마다 이 요청을 보낸다(일괄 API 없음). 대상 = 보관함에 표시되는 완료 카드(libraryList 의 카드 조건과 같다).
+
+
+        **지우는 것**: 업로드 원본 · 섹션 이미지 · 인페인팅 배경 · 결과물 · 내보내기(zip · 이미지 · content.csv) 파일과 그 파일을 가리키는 참조,
+        그리고 A+ 결과 판(모듈 · 텍스트 슬롯 — 셀러 문구 · 번역문 포함, A 결정 12-02).
+        **남는 것**: 작업 행(`status=done` 그대로) · 상품명 · 코드 · 번역문 등 텍스트 기록(A+ 결과 판 제외). 결과물이 사라진 사유는 「삭제」로 기록한다
+        (`job.content_removed_reason='deleted'` · 시각 — 응답에 내지 않음). **되살릴 수 없다**(복원 API 없음). 버전 원본 경고는 없다.
+
+
+        **성공 204(본문 없음)** = 그 카드의 삭제 상태와 저장소 정리 재시도 근거가 기록된 상태. 이 응답부터 그 카드는 보관함 · H0 최근 작업
+        (jobList) · 브랜드 최근 시각과 순서(brandList)에서 빠지고, 그 작업의 `/jobs/{jobId}` 아래 모든 경로(조회 · 다운로드 · 내보내기 · 저장 ·
+        렌더 · 원본 · 취소 포함)는 **404 `NOT_FOUND`**(없는 작업)다. 저장소 파일 정리는 **응답 뒤에도 이어질 수 있다**
+        (지울 키 목록 · 미완료가 DB 에 남아, 실패분은 서버 복구 점검이 다시 지운다 — README 「LIB-02」). 다른 작업 · 공유 대상(브랜드 로고)이
+        참조하는 파일만 남긴다. 응답 전에 받아 둔 서명 다운로드 링크(최대 5분)는 남은 유효시간 동안 파일이 지워질 때까지 열릴 수 있다(FE 수용 12-03).
+        새 다운로드 요청은 위 404 로 막힌다. 진행 중인 처리(완료 카드의 재렌더 등)가 있으면 중단하고 지운다(409 없음).
+
+
+        **같은 본인 카드를 다시 지우는 요청**(중복 클릭 · 동시 요청 · 응답 유실 뒤 재요청)은 이미 삭제된 상태이므로 **204** 다.
+        남의 작업 · 없는 작업 · 처음부터 보관함 카드가 아닌 작업(저장 안 함 · 완료 아님 · 취소됨)은 **404 `NOT_FOUND`**(사유 값 없음 ·
+        존재 은닉)이며 204 로 처리하지 않는다.
+
+
+        **FE 처리(FE 동의 12-03)**: 여러 장은 카드별로 **순차** 요청한다(동시에 보내는 요청 1개). **204 만 삭제 성공으로 센다.** 404 는 성공으로
+        세지 않고 목록 재조회로 카드 존재 여부를 맞춘다. 네트워크 실패 · 5xx 는 아직 완료되지 않은 카드만 다시 요청한다(완료된 카드를 다시
+        보내도 204 다). 모든 요청이 끝나면 보관함(libraryList) · 최근 작업(jobList) · 브랜드 목록(brandList)을 다시 조회한다.
+        확인창 문구(PM): 「선택한 카드 n개를 삭제할까요? / 결과물(이미지 · content.csv)이 함께 지워지며 되살릴 수 없습니다.」
       responses:
+        '204': { description: '삭제됨(또는 이미 삭제된 본인 카드) — 본문 없음' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '404':
           $ref: '#/components/responses/NotFound'
-        '204': { description: '🔵12월 미확정' }
+        '422':
+          description: '`VALIDATION_ERROR` — 경로 `jobId` 형식 오류'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /jobs/{jobId}/versions:
     parameters:
       - $ref: '#/components/parameters/JobId'

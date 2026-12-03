@@ -21,10 +21,9 @@ router = APIRouter(tags=["Sections"])
 
 
 def _require_job_owned(db: Session, job_id: int, seller_id: int) -> None:
-    if not db.execute(
-        text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s"),
-        {"j": job_id, "s": seller_id},
-    ).first():
+    from app.job_access import job_visible  # 소유 · 카드 삭제 아님(LIB-02 — 삭제한 작업은 없는 작업)
+
+    if not job_visible(db, job_id, seller_id):
         raise HTTPException(status_code=404, detail="job not found")
 
 

@@ -45,7 +45,8 @@ STAGE_TASK = {
     "inpaint": ("inpaint", "section"),
     "translate": ("translate", "section"),
     "preview": ("render", "section"),
-    "text_check": ("verify", "section"),  # 번역문 규칙 검사(be-handoff 8.7). translation_review 는 DB 허용만 — 2차에 만들지 않는다
+    "text_check": ("verify", "section"),  # 번역문 규칙 검사(be-handoff 8.7)
+    "translation_review": ("verify", "section"),  # 번역문 LLM 규제 판정(app.llm_review — 활성 검사 llm 일 때만 등록, 기본 꺼짐)
     "final_render": ("render", "job"),
 }
 # A+ 단계(A 결정 2026-12-02 · README 7.9 「A+ BE 실행 배치」): 하류 실행(N4) 안의 job 단위 · 내부 task_type 'aplus'(공개 TaskType 아님 —
@@ -57,7 +58,7 @@ STAGE_TASK.update({s: (APLUS_TASK_TYPE, "job") for s in APLUS_STAGES})
 STAGE_RUN_KIND = {
     "analyze": "analysis", "judge": "analysis",
     "label": "downstream", "logo": "downstream", "inpaint": "downstream", "style": "downstream",
-    "translate": "downstream", "preview": "downstream", "text_check": "downstream",
+    "translate": "downstream", "preview": "downstream", "text_check": "downstream", "translation_review": "downstream",
     "final_render": "final_render",
     **{s: "downstream" for s in APLUS_STAGES},
 }
@@ -82,6 +83,7 @@ TASK_BY_STAGE = {
     "translate": "app.tasks.run_translate",
     "preview": "app.tasks.run_preview",
     "text_check": "app.tasks.run_text_check",
+    "translation_review": "app.tasks.run_translation_review",
     "final_render": "app.tasks.run_render",
 }
 ADOPT_TASK = "app.tasks.run_adopt"
@@ -446,7 +448,7 @@ def automatic_retry_allowed(attempt: dict[str, Any], origin: str = "auto") -> bo
     analyze는 Gemini 시작 전 실패만 워커가 retryable=True로 보낸다. 채택 오류는 재계산하지 않는다.
     만료 작업은 실제 호출 여부를 알 수 없으므로 analyze/translate 모두 복구 재계산하지 않는다.
     translation_review(번역문 LLM 규제 판정)도 translate 와 같다 — 분할 호출마다 API 재요청 1회가 이미 있으므로
-    작업 자동 재실행 · 복구 재계산을 하지 않는다(be-handoff 8.13 E7). 2차에는 이 stage 의 시도를 만들지 않는다.
+    작업 자동 재실행 · 복구 재계산을 하지 않는다(be-handoff 8.13 E7). 사용자 수동 재시도도 없다(누적 한도 0 — app.llm_review.MAX_RETRY).
     """
     stage = attempt["stage"]
     if stage in ("translate", "translation_review"):

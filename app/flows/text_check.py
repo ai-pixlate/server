@@ -39,7 +39,7 @@ log = logging.getLogger(__name__)
 
 STAGE = "text_check"
 OWN_PRODUCERS = ("translation_validation", "glossary_validation")  # 규칙 검사가 소유 · 교체하는 flag(contract 7.1)
-SUPPORTED_CHECKS = ("rule",)  # 2차 범위
+SUPPORTED_CHECKS = ("rule", "llm")  # llm = 번역문 LLM 규제 판정(app.llm_review — 판정 모델이 주입됐을 때만 켤 수 있다)
 ACTIVE_ENV = "PIXLATE_ACTIVE_CHECKS"
 AUTO_RETRY = 1  # 개발 기본값(운영 수치 미정 — be-handoff 8.6 한도는 BE 운영값)
 MAX_RETRY = 2
@@ -134,9 +134,11 @@ def configured_active_checks() -> list[str]:
     vals = sorted({v.strip() for v in raw.split(",") if v.strip()})
     bad = [v for v in vals if v not in SUPPORTED_CHECKS]
     if bad:
-        raise CheckConfigError(f"{ACTIVE_ENV}: 지원하지 않는 검사 {bad}(2차는 rule 만)")
+        raise CheckConfigError(f"{ACTIVE_ENV}: 지원하지 않는 검사 {bad}(지원: {', '.join(SUPPORTED_CHECKS)})")
     if "rule" in vals and not providers_ready():
         raise CheckConfigError(f"{ACTIVE_ENV}=rule: 공급(M3)·inputKey(A1) 연결 전에는 규칙 검사를 켤 수 없다")
+    # llm 은 따로 막지 않는다 — 공급은 분석 실행의 고정 사전 묶음, 모델은 실제 경로(cpu 워커의 GEMINI_API_KEY)다(app.llm_review).
+    # 켜는 것 자체가 운영 활성화다(기본 빈 값 = 꺼짐)
     return vals
 
 
@@ -865,7 +867,7 @@ def check_signals(flags: Any, check: dict[str, Any] | None, trans1: str | None =
       한 신호의 flag 원판정값이 서로 다르면(이전 저장분 itemKey null 묶음에 금지 · 조건부가 섞인 경우) null — FE 는 구분값이 없으면 공통 경고로
       처리한다(FE 11-27 호환). mandatory_term_unapplied 는 null.
     - 조문 · 근거 URL 은 null(계약 허용), taskId · retryable 은 translation_failed 전용이라 null.
-    - [LLM 연결 때] 같은 (블록, itemKey) 의 LLM 결과(사유 · unverifiedConditions · condition_unverifiable 칩)를 합치는 자리. 지금 LLM producer 는 내지 않는다.
+    - 규칙 축만 낸다. 같은 (블록, itemKey) 의 LLM 축 결합은 app.llm_review.block_signals 가 이 결과 위에서 한다(FE 12-03) — 이 함수는 LLM producer 를 읽지 않는다.
     - 확정의 필수 확인 집합(final.REQUIRED_ACK_CODES = translation_failed)에는 들어가지 않는다 — final.block_signals 와 별개다."""
     if not check or check.get("state") != SETTLED:
         return []
@@ -935,7 +937,7 @@ def _adopted_results(db: Session, run_id: int, section_id: int) -> dict[str, dic
         for b in ((json_value(r[1]) or {}).get("text_check") or {}).get("blocks") or []:
             k = b.get("block_key")
             if k in keys and k not in out:
-                out[k] = {"inputKey": keys[k], "textSha256": shas.get(k)}
+                out[k] = {"inputKey": keys[k], "textSha256": shas.get(k), "bundleSha256": m.get("bundle_sha256")}
     return out
 
 
@@ -988,6 +990,7 @@ def section_states(db: Session, run: dict[str, Any], section_id: int) -> dict[in
         if st["state"] == SETTLED:
             # 내부 값(공개 아님 — cfm 이 public_check 로 뺀다): 그 결과의 검사 대상 번역문 SHA. 공개 신호 위치를 현재 번역문과 대조한다(check_signals)
             st["_textSha256"] = res.get("textSha256")
+            st["_bundleSha256"] = res.get("bundleSha256")  # 내부 값 — LLM 축 결합 때 같은 고정 묶음인지 본다(app.llm_review.block_signals)
         out[r["id"]] = st
     return out
 

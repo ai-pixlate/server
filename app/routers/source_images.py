@@ -22,17 +22,21 @@ _COLUMNS = "id, upload_order, image_type, file_url, width, height, created_at"
 
 
 def _job_owned(db: Session, job_id: int, seller_id: int) -> bool:
-    return db.execute(
-        text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s"),
-        {"j": job_id, "s": seller_id},
-    ).first() is not None
+    """소유 · 카드 삭제 아님(LIB-02 — 삭제한 작업은 없는 작업, app.job_access)."""
+    from app.job_access import job_visible
+
+    return job_visible(db, job_id, seller_id)
 
 
 def _require_not_cancelled(db: Session, job_id: int) -> None:
     """취소된 작업에는 원본을 올리거나 · 순서를 바꾸거나 · 지우지 않는다(README 7.8 ④ — 취소 뒤 새 콘텐츠가 생기지 않게).
-    job 행을 잠가 취소(cancel_locked)와 같은 순서로 판정한다. 409 INVALID_STATE(사유 없음)."""
-    st = db.execute(text("SELECT status FROM job WHERE id = :j FOR UPDATE"), {"j": job_id}).scalar()
-    if st == "cancelled":
+    job 행을 잠가 취소(cancel_locked) · 카드 삭제와 같은 순서로 판정한다. 취소 = 409 INVALID_STATE(사유 없음).
+    카드 삭제(LIB-02)한 작업은 잠금 대기 중 삭제가 먼저 커밋됐어도 여기서 404(없는 작업) — 삭제 뒤 새 원본 파일이 생기지 않게."""
+    r = db.execute(text("SELECT status, content_removed_reason FROM job WHERE id = :j FOR UPDATE"), {"j": job_id}).first()
+    if r is not None and r[1] is not None:
+        db.rollback()
+        raise HTTPException(status_code=404, detail="job not found")
+    if r is not None and r[0] == "cancelled":
         db.rollback()
         raise HTTPException(status_code=409, detail={"code": "INVALID_STATE", "message": "취소된 작업"})
 
@@ -119,7 +123,8 @@ def reorder_source_images(job_id: int, raw: Any = Body(default=None), db: Sessio
     - order 누락·타입 오류·중복·현재 이미지 일부 누락: 400 VALIDATION_ERROR
     작업 행을 잠근 한 트랜잭션에서 순서를 1..N 으로 다시 매기고, 바뀐 원본 이미지 배열을 돌려준다."""
     if db.execute(
-        text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s FOR UPDATE"), {"j": job_id, "s": seller_id}
+        text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s AND content_removed_reason IS NULL FOR UPDATE"),
+        {"j": job_id, "s": seller_id}
     ).first() is None:
         db.rollback()
         raise _reorder_error(404, "NOT_FOUND", "job not found")

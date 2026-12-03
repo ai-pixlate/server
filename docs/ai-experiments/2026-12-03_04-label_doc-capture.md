@@ -76,4 +76,4 @@
 
 ## 6. 반영
 
-2026-12-03 — `pipeline/prompts/label.md`를 v2로 교체, `pipeline/prompts/README.md` · `docs/ai/pipeline.md` 7.4절 · `docs/ai/contract.md` 2 · 2.2절 갱신, `open-questions.md` 5절 부분 합의 #39 · 3절 I 추가, #39(③ 역할 통계만 남김) · #67(1회 관찰) · #74(문서 글자 검수군 삭제) 갱신.
+2026-12-03 — `pipeline/prompts/label.md`를 v2로 교체, `pipeline/prompts/README.md` · `docs/ai/pipeline.md` 7.4절 · `docs/ai/contract.md` 2 · 2.2절 갱신, `open-questions.md` #39를 5절로 닫음(③ 역할 통계 문제도 함께 닫음) · 3절 I 추가, #67(1회 관찰) · #74(문서 글자 검수군 삭제) 갱신.

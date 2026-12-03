@@ -19,6 +19,11 @@
   쓰인다). 규칙에 맞지 않는 값(새 묶음은 생성 때 막히므로 그 전에 고정된 묶음에만 있을 수 있다)은 예외 없이
   나누지 않은 원문 문자열로 보낸다 — AI는 "대체 표현 있음"·스냅샷에만 쓰고 ⑧ 표현 지시로 쓰지 않는다(PR #55 3217142 형식).
   근거는 저장 묶음의 근거 배열 전체(PK 제외)를 보낸다. DB PK 는 AI에 보내지 않는다.
+- OTC 종류 기준 공급(PM 11-30 결정 · AI 합의 2026-12-02 · 사용자 전달): build_bundle 에 OTC 종류 열쇠를 주면 규제 행을
+  공통 전체 + 고른 종류와 다른 cosmetic + 고른 종류의 otc 로 고른다(분류 규칙의 applied_classes 대신). 저장 묶음에
+  selection_basis='monograph' · otc_monograph_key · 행별 monograph_key 를 더하고, AI 형식에는 regulation_scope 와 행별
+  monograph_key 를 싣는다. 열쇠를 주지 않으면(종류 없는 작업) 저장 묶음 · AI 형식 · 지문이 지금과 바이트까지 같다.
+  작업의 열쇠를 읽어 넘기는 연결(분석 시작 manifest)은 job 열(0024) · API 와 함께 한다 — 이 모듈은 인자로만 받는다.
 """
 from __future__ import annotations
 
@@ -148,8 +153,23 @@ def load_policy_rules(path: str | None = None) -> dict[str, Any]:
     return raw
 
 
-def build_bundle(target_country: str, regulatory_class: str, sales_site: str | None = None) -> dict[str, Any]:
+def _select_monograph(rows: list[dict[str, Any]], key: str) -> list[dict[str, Any]]:
+    """종류 기준 선택: common 전부 + cosmetic 중 열쇠 ≠ K + otc 중 열쇠 = K(순서 유지). 열쇠 없는 cosmetic · otc 행이 있으면
+    (v12 열쇠 재적재 전) 고를 수 없으므로 공급하지 않는다 — 조용히 빼면 검사 범위가 줄어든다."""
+    missing = [r["external_id"] for r in rows if r["regulatory_class"] != COMMON_CLASS and r.get("monograph_key") is None]
+    if missing:
+        raise BundleError(f"OTC 종류 열쇠가 없는 규제 행 {missing} — 열쇠 적재 전에는 종류 기준으로 공급할 수 없다",
+                          retryable=False, code="REGULATORY_DICT_INVALID")
+    return [r for r in rows
+            if r["regulatory_class"] == COMMON_CLASS
+            or (r["regulatory_class"] == "cosmetic" and r["monograph_key"] != key)
+            or (r["regulatory_class"] == "otc" and r["monograph_key"] == key)]
+
+
+def build_bundle(target_country: str, regulatory_class: str, otc_monograph_key: str | None = None,
+                 sales_site: str | None = None) -> dict[str, Any]:
     """DB 적재본으로 고정 묶음을 만든다. 반환 dict 에 'sha256'(정규 직렬화 지문)을 넣는다.
+    otc_monograph_key 를 주면 종류 기준으로 규제 행을 고른다(OTC 기준 분류만 — 모듈 설명). None 이면 지금과 같다.
 
     sales_site(분석 실행에 고정된 판매 사이트 code)가 있을 때만 그 사이트의 채널 정책 행을 `channel` 부분으로 싣는다
     (contract.md 4.7). 없으면 `channel` 키가 없어 묶음 · 지문이 이전과 같다. 채널 조회 실패 · 행 없음 · 필수값 누락 ·
@@ -160,18 +180,30 @@ def build_bundle(target_country: str, regulatory_class: str, sales_site: str | N
                           retryable=False, code="REGULATORY_CLASS_INVALID")
     rules = load_policy_rules()
     applied = list(rules["regulatory_class_map"][regulatory_class]["applied_classes"])
+    if otc_monograph_key is not None and "otc" not in applied:
+        raise BundleError(f"OTC 종류 {otc_monograph_key!r} 는 OTC 기준 분류에서만 쓴다(분류 {regulatory_class} · 적용 {applied})",
+                          retryable=False, code="REGULATORY_CLASS_INVALID")
+    query_classes = applied if otc_monograph_key is None else [COMMON_CLASS, "cosmetic", "otc"]
     eng = app_db.engine
     try:
         with eng.connect() as conn:
             conn = conn.execution_options(isolation_level="REPEATABLE READ")
             with conn.begin():
+                if otc_monograph_key is not None and conn.execute(
+                    text("SELECT 1 FROM master_otc_monograph WHERE country_code = :c AND monograph_key = :k"),
+                    {"c": target_country, "k": otc_monograph_key},
+                ).first() is None:
+                    raise BundleError(f"OTC 종류 {otc_monograph_key!r} 가 국가 {target_country} 선택지에 없다",
+                                      retryable=False, code="REGULATORY_CLASS_INVALID")
                 reg_rows = [dict(r) for r in conn.execute(
                     text(
                         "SELECT * FROM expression_dictionary WHERE dict_type = 'regulatory' AND target_country = :c "
                         "AND regulatory_class = ANY(:cls) ORDER BY external_id"
                     ),
-                    {"c": target_country, "cls": applied},
+                    {"c": target_country, "cls": query_classes},
                 ).mappings().all()]
+                if otc_monograph_key is not None:
+                    reg_rows = _select_monograph(reg_rows, otc_monograph_key)
                 local_rows: list[dict[str, Any]] | None
                 local_error: str | None = None
                 try:
@@ -219,6 +251,9 @@ def build_bundle(target_country: str, regulatory_class: str, sales_site: str | N
         ev_by.setdefault(e["dictionary_id"], []).append(e)
 
     reg_entries = [_entry(r, ev_by.get(r["id"], [])) for r in reg_rows]
+    if otc_monograph_key is not None:  # 종류 기준 묶음만 행 열쇠를 싣는다 — 종류 없는 묶음의 행 · 지문은 그대로
+        for e, r in zip(reg_entries, reg_rows):
+            e["monograph_key"] = r["monograph_key"]
     if not reg_entries:
         raise BundleError(f"규제 사전 행 없음(국가 {target_country} · 분류 {applied})", retryable=True)
     bad = {e["external_id"]: _problems_regulatory(e) for e in reg_entries}
@@ -244,6 +279,9 @@ def build_bundle(target_country: str, regulatory_class: str, sales_site: str | N
         "policy_rules": rules,
         "policy_rules_sha256": fingerprint(rules),  # AI 보고의 bundle identity rules_sha256 과 같은 JCS 지문
     }
+    if otc_monograph_key is not None:  # 종류 기준 묶음 표시(종류 없는 묶음에는 키를 더하지 않는다)
+        bundle["selection_basis"] = "monograph"
+        bundle["otc_monograph_key"] = otc_monograph_key
     if channel is not None:  # 판매 사이트를 고른(공급 스위치가 켜진) 실행만 — 없으면 키 없음(이전 묶음과 바이트 같음)
         bundle["channel"] = channel
     bundle["sha256"] = fingerprint(bundle)
@@ -384,6 +422,10 @@ def to_ai_bundle(bundle: dict[str, Any]) -> dict[str, Any]:
          "confirmed_date": e["confirmed_date"]}
         for e in bundle["regulatory"]["entries"]
     ]
+    monograph = bundle.get("selection_basis") == "monograph"
+    if monograph:  # 종류 기준 묶음만 행 열쇠를 싣는다(common = null). 종류 없는 묶음은 키를 생략 — 바이트 · 지문 그대로
+        for row, e in zip(reg, bundle["regulatory"]["entries"]):
+            row["monograph_key"] = e["monograph_key"]
     local: dict[str, Any] | None = None
     local_unavailable: dict[str, Any] | None = None
     lb = bundle["local"]
@@ -403,6 +445,8 @@ def to_ai_bundle(bundle: dict[str, Any]) -> dict[str, Any]:
         "local_unavailable": local_unavailable,
         "rules": rules,
     }
+    if monograph:
+        out["regulation_scope"] = {"basis": "monograph", "monograph_key": bundle["otc_monograph_key"]}
     cb = bundle.get("channel")
     if cb is not None:  # 채널 부분이 있는 저장 묶음만 — 없으면 키 없음(AI 묶음 · bundle_sha256 이 이전과 같다)
         if cb["status"] == "ok":

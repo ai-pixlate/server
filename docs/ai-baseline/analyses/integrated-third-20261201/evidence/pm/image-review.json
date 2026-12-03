@@ -1,0 +1,2224 @@
+[
+  {
+    "source_key": "GS-01-IMG-001",
+    "H01_generated": false,
+    "expected_output": false,
+    "checkpoints": {
+      "H02": {
+        "status": "not_applicable",
+        "ai_grade": null,
+        "official_grade": null,
+        "defects": [],
+        "pm_status": "reviewed",
+        "ai_status": "not_applicable",
+        "pm_grade": null,
+        "pm_decision": "approved",
+        "pm_defects": [],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "not_applicable",
+        "ai_grade": null,
+        "official_grade": null,
+        "defects": [],
+        "pm_status": "reviewed",
+        "ai_status": "not_applicable",
+        "pm_grade": null,
+        "pm_decision": "approved",
+        "pm_defects": [],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      0
+    ],
+    "final_image": null,
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\0a411962375a3d78ff41de4abb596c6cea2ed4a494a9c1f769bfa66c6eeb1065.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-01-IMG-002",
+    "H01_generated": false,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "no_output",
+        "ai_grade": null,
+        "official_grade": null,
+        "defects": [
+          "D064",
+          "D065",
+          "D066",
+          "D067",
+          "D068",
+          "D069"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "no_output",
+        "pm_grade": null,
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D064",
+          "D065",
+          "D066",
+          "D067",
+          "D068",
+          "D069",
+          "D082",
+          "D083"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "no_output",
+        "ai_grade": null,
+        "official_grade": null,
+        "defects": [],
+        "pm_status": "reviewed",
+        "ai_status": "no_output",
+        "pm_grade": null,
+        "pm_decision": "approved",
+        "pm_defects": [],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35
+    ],
+    "final_image": null,
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\babb327b014557c3ea8413375756cbdcb86e9b9dce64ba0251df179f70692549.jpg",
+    "notes": "부분 N5 자료는 진단 가능하지만 포함 섹션 누락으로 전체 원본 등급 no_output",
+    "pm_note": "no_output 승인. 부분 N5 진단 결함8건은 H02/H03 등급에 미집계. 별도 복구 실험 미포함."
+  },
+  {
+    "source_key": "GS-02-IMG-001",
+    "H01_generated": false,
+    "expected_output": false,
+    "checkpoints": {
+      "H02": {
+        "status": "not_applicable",
+        "ai_grade": null,
+        "official_grade": null,
+        "defects": [],
+        "pm_status": "reviewed",
+        "ai_status": "not_applicable",
+        "pm_grade": null,
+        "pm_decision": "approved",
+        "pm_defects": [],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "not_applicable",
+        "ai_grade": null,
+        "official_grade": null,
+        "defects": [],
+        "pm_status": "reviewed",
+        "ai_status": "not_applicable",
+        "pm_grade": null,
+        "pm_decision": "approved",
+        "pm_defects": [],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      36,
+      37,
+      38,
+      39,
+      40,
+      41
+    ],
+    "final_image": null,
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\574dff04e7fdea3dcdc8cbc3507e7e2ca015e05ac9e6962ffcf5dfbf935bb5a4.jpg",
+    "notes": "",
+    "pm_note": "섹션 27·28은 판정 실패로 제외. 동결 정답(원본 전체 제외)과 결과가 같아 비적용 유지."
+  },
+  {
+    "source_key": "GS-02-IMG-002",
+    "H01_generated": false,
+    "expected_output": false,
+    "checkpoints": {
+      "H02": {
+        "status": "not_applicable",
+        "ai_grade": null,
+        "official_grade": null,
+        "defects": [],
+        "pm_status": "reviewed",
+        "ai_status": "not_applicable",
+        "pm_grade": null,
+        "pm_decision": "approved",
+        "pm_defects": [],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "not_applicable",
+        "ai_grade": null,
+        "official_grade": null,
+        "defects": [],
+        "pm_status": "reviewed",
+        "ai_status": "not_applicable",
+        "pm_grade": null,
+        "pm_decision": "approved",
+        "pm_defects": [],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      42,
+      43
+    ],
+    "final_image": null,
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\91dee0b2018a89e3c4e595bfd4e05eaaef141198284f5add4d1c65a3feee272a.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-02-IMG-003",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D001"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D001"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D001"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D001"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      44
+    ],
+    "final_image": {
+      "case": "GS-02",
+      "source_key": "GS-02-IMG-003",
+      "deliverable_id": 1,
+      "object_key": "verified/2/479/472/402/5914615e0d09d7086402fe08179d8c6ccd57eb9081a4e79214c4890cff9c1c12.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\evaluation\\session\\objects\\5914615e0d09d7086402fe08179d8c6ccd57eb9081a4e79214c4890cff9c1c12",
+      "sha256": "5914615e0d09d7086402fe08179d8c6ccd57eb9081a4e79214c4890cff9c1c12",
+      "bytes": 88636,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        830,
+        641
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-02-IMG-003.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\ca750554556880bd7437669d4bc0c3b5dc7fc8d742d5ba95a9da0efbd4cbb137.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-02-IMG-004",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D002",
+          "D003",
+          "D004"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D002",
+          "D003",
+          "D004"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D002",
+          "D003",
+          "D004"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D002",
+          "D003",
+          "D004"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      45,
+      46,
+      47
+    ],
+    "final_image": {
+      "case": "GS-02",
+      "source_key": "GS-02-IMG-004",
+      "deliverable_id": 2,
+      "object_key": "verified/2/479/472/403/e39630f99cae8db340197562e720aadcf712bce6876eac075087c33063d60f4f.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\evaluation\\session\\objects\\e39630f99cae8db340197562e720aadcf712bce6876eac075087c33063d60f4f",
+      "sha256": "e39630f99cae8db340197562e720aadcf712bce6876eac075087c33063d60f4f",
+      "bytes": 777712,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        830,
+        3867
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-02-IMG-004.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\a565751f851e61176a1dfc2b016c814e7a50867b5966454bbad2f2491f8f94a3.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-02-IMG-005",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D005"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D005",
+          "D077"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D005"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D005",
+          "D077"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      48
+    ],
+    "final_image": {
+      "case": "GS-02",
+      "source_key": "GS-02-IMG-005",
+      "deliverable_id": 3,
+      "object_key": "verified/2/479/472/404/7d0cd085611de6f7b3b3f3f5b7508b28ee2179f2b6de336bd9d130bae5647c64.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\evaluation\\session\\objects\\7d0cd085611de6f7b3b3f3f5b7508b28ee2179f2b6de336bd9d130bae5647c64",
+      "sha256": "7d0cd085611de6f7b3b3f3f5b7508b28ee2179f2b6de336bd9d130bae5647c64",
+      "bytes": 466912,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        830,
+        760
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-02-IMG-005.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\bd7eed2473ba95571701d0e2c253b473138c9618896de0378232df9e7d8522b4.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-02-IMG-006",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D006",
+          "D007",
+          "D008"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D006",
+          "D007",
+          "D008"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D006",
+          "D007",
+          "D008"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D006",
+          "D007",
+          "D008"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      49,
+      50,
+      51
+    ],
+    "final_image": {
+      "case": "GS-02",
+      "source_key": "GS-02-IMG-006",
+      "deliverable_id": 4,
+      "object_key": "verified/2/479/472/405/f86281b1fc6cf04541583c5c0bfd75853100db55119d8064051c33aa1bbfd8bd.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\evaluation\\session\\objects\\f86281b1fc6cf04541583c5c0bfd75853100db55119d8064051c33aa1bbfd8bd",
+      "sha256": "f86281b1fc6cf04541583c5c0bfd75853100db55119d8064051c33aa1bbfd8bd",
+      "bytes": 631692,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        830,
+        2383
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-02-IMG-006.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\2a1eceb4bcfcbfa56cacf98b06e45659e81d73b841cd989fbdc380f02a31166b.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-02-IMG-007",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D009",
+          "D010"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D009",
+          "D010",
+          "D078"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D009",
+          "D010"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D009",
+          "D010",
+          "D078"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      52,
+      53,
+      54,
+      55
+    ],
+    "final_image": {
+      "case": "GS-02",
+      "source_key": "GS-02-IMG-007",
+      "deliverable_id": 5,
+      "object_key": "verified/2/479/472/406/8e3c78a40be0c5aa9b514360ca61a2ff194dd614b3bfea8784b36c9b45a90608.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\evaluation\\session\\objects\\8e3c78a40be0c5aa9b514360ca61a2ff194dd614b3bfea8784b36c9b45a90608",
+      "sha256": "8e3c78a40be0c5aa9b514360ca61a2ff194dd614b3bfea8784b36c9b45a90608",
+      "bytes": 1786592,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        830,
+        4322
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-02-IMG-007.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\0d864d1e374d620caf359dbd338293f9e2b462093b5ab69f269ac8720b72ed86.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-02-IMG-008",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D011",
+          "D012",
+          "D013",
+          "D014",
+          "D015"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D011",
+          "D012",
+          "D013",
+          "D014",
+          "D015"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D011",
+          "D012",
+          "D013",
+          "D014",
+          "D015"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D011",
+          "D012",
+          "D013",
+          "D014",
+          "D015"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63
+    ],
+    "final_image": {
+      "case": "GS-02",
+      "source_key": "GS-02-IMG-008",
+      "deliverable_id": 6,
+      "object_key": "verified/2/479/472/407/e26bd577a2ba6f05865eb90260b0f8fb12d701201aa4b548f7876e405516ee1e.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\evaluation\\session\\objects\\e26bd577a2ba6f05865eb90260b0f8fb12d701201aa4b548f7876e405516ee1e",
+      "sha256": "e26bd577a2ba6f05865eb90260b0f8fb12d701201aa4b548f7876e405516ee1e",
+      "bytes": 3606813,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        830,
+        9967
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-02-IMG-008.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\46cf244036432f63ee6d4ce43b6730928ac1a42049957bf0fea906bfc3bde5b1.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-02-IMG-009",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D016",
+          "D017",
+          "D018",
+          "D019",
+          "D070"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D016",
+          "D017",
+          "D018",
+          "D019",
+          "D070"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D016",
+          "D017",
+          "D018",
+          "D019",
+          "D070"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D016",
+          "D017",
+          "D018",
+          "D019",
+          "D070"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71
+    ],
+    "final_image": {
+      "case": "GS-02",
+      "source_key": "GS-02-IMG-009",
+      "deliverable_id": 7,
+      "object_key": "verified/2/479/472/408/68eef326c3be268e7c0f3938a17de153be9e328b258c4dd6fcd35b3770866e77.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\evaluation\\session\\objects\\68eef326c3be268e7c0f3938a17de153be9e328b258c4dd6fcd35b3770866e77",
+      "sha256": "68eef326c3be268e7c0f3938a17de153be9e328b258c4dd6fcd35b3770866e77",
+      "bytes": 3032715,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        830,
+        9868
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-02-IMG-009.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\034bd1b15e99e2668c4eaba5706c55bc4d9a99d89275668a28bc56c480ba0910.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-02-IMG-010",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D020"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D020"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D020"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D020"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      72,
+      73,
+      74,
+      75
+    ],
+    "final_image": {
+      "case": "GS-02",
+      "source_key": "GS-02-IMG-010",
+      "deliverable_id": 8,
+      "object_key": "verified/2/479/472/409/e90034e6d2bf79905351a47af631b31ad908b1d2236cf28caf7a8dfd587b5e8f.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\evaluation\\session\\objects\\e90034e6d2bf79905351a47af631b31ad908b1d2236cf28caf7a8dfd587b5e8f",
+      "sha256": "e90034e6d2bf79905351a47af631b31ad908b1d2236cf28caf7a8dfd587b5e8f",
+      "bytes": 703911,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        830,
+        2599
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-02-IMG-010.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\d90d50f7c5561998d7dadbab37a869805644459b9cc560ce6af2b24e58ead8f5.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-02-IMG-011",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D021",
+          "D022"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D021",
+          "D022"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D021",
+          "D022"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D021",
+          "D022"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      76,
+      77,
+      78,
+      79
+    ],
+    "final_image": {
+      "case": "GS-02",
+      "source_key": "GS-02-IMG-011",
+      "deliverable_id": 9,
+      "object_key": "verified/2/479/472/410/8793d45385dc3f5c4d3c2d6c18c563d6d0920d4af7e48909c2cf2a0a35ce0150.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\evaluation\\session\\objects\\8793d45385dc3f5c4d3c2d6c18c563d6d0920d4af7e48909c2cf2a0a35ce0150",
+      "sha256": "8793d45385dc3f5c4d3c2d6c18c563d6d0920d4af7e48909c2cf2a0a35ce0150",
+      "bytes": 1636376,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        830,
+        2994
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-02-IMG-011.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\6e147ae35388daf40d607bcde6d0120343c24e4e208e1ff3877da2ba83249b39.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-02-IMG-012",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "A",
+        "official_grade": "A",
+        "defects": [],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "A",
+        "pm_decision": "approved",
+        "pm_defects": [],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "A",
+        "official_grade": "A",
+        "defects": [],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "A",
+        "pm_decision": "approved",
+        "pm_defects": [],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      80
+    ],
+    "final_image": {
+      "case": "GS-02",
+      "source_key": "GS-02-IMG-012",
+      "deliverable_id": 10,
+      "object_key": "verified/2/479/472/411/9b835c4b068fa2970cf11b43c7e9840d91e5ab3449f9ab35c865a7e45b7df69c.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\evaluation\\session\\objects\\9b835c4b068fa2970cf11b43c7e9840d91e5ab3449f9ab35c865a7e45b7df69c",
+      "sha256": "9b835c4b068fa2970cf11b43c7e9840d91e5ab3449f9ab35c865a7e45b7df69c",
+      "bytes": 25747,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        800,
+        220
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-02-IMG-012.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\031be239854f57cbabacca94612f9f9cb2ff53ddd50f351f73431e69a96a04fe.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-02-IMG-013",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "B",
+        "defects": [
+          "D023"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "modified",
+        "pm_defects": [
+          "D023"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "B",
+        "defects": [
+          "D023"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "modified",
+        "pm_defects": [
+          "D023"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      81,
+      82
+    ],
+    "final_image": {
+      "case": "GS-02",
+      "source_key": "GS-02-IMG-013",
+      "deliverable_id": 11,
+      "object_key": "verified/2/479/472/412/6fda4fc58bf36e29676fb45e75104568aafac6a9f33de96be2ec420f3507d7c7.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\evaluation\\session\\objects\\6fda4fc58bf36e29676fb45e75104568aafac6a9f33de96be2ec420f3507d7c7",
+      "sha256": "6fda4fc58bf36e29676fb45e75104568aafac6a9f33de96be2ec420f3507d7c7",
+      "bytes": 778387,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        830,
+        3225
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-02-IMG-013.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\8cd5c87dcaa94cf0663194cbe5663563d8603def8ac92002aa0d9c2ca9896def.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-02-IMG-014",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "B",
+        "defects": [
+          "D024",
+          "D025",
+          "D026",
+          "D027",
+          "D028",
+          "D029"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "modified",
+        "pm_defects": [
+          "D024",
+          "D025",
+          "D026",
+          "D027",
+          "D028",
+          "D029",
+          "D072",
+          "D073"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "B",
+        "defects": [
+          "D024",
+          "D025",
+          "D026",
+          "D027",
+          "D028",
+          "D029"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "modified",
+        "pm_defects": [
+          "D024",
+          "D025",
+          "D026",
+          "D027",
+          "D028",
+          "D029",
+          "D072",
+          "D073"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96
+    ],
+    "final_image": {
+      "case": "GS-02",
+      "source_key": "GS-02-IMG-014",
+      "deliverable_id": 12,
+      "object_key": "verified/2/479/472/413/23a9bf4fb6b18202e9261ad283162c87086f6fcd68c8db1509036acadaa03af3.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\evaluation\\session\\objects\\23a9bf4fb6b18202e9261ad283162c87086f6fcd68c8db1509036acadaa03af3",
+      "sha256": "23a9bf4fb6b18202e9261ad283162c87086f6fcd68c8db1509036acadaa03af3",
+      "bytes": 5351615,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        830,
+        16414
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-02-IMG-014.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\07f12a483261b3d331f07f407200b2bd5abd8055e4ec302d3dfeb22325d6ca81.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-03-IMG-001",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D030"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D030"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D030"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D030"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      97
+    ],
+    "final_image": {
+      "case": "GS-03",
+      "source_key": "GS-03-IMG-001",
+      "deliverable_id": 13,
+      "object_key": "verified/3/747/735/638/47eb34c445901ba34c0aa5e04ca22c6065f47bbad2815e8d2c2eb0ccdd21903c.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\objects\\47eb34c445901ba34c0aa5e04ca22c6065f47bbad2815e8d2c2eb0ccdd21903c",
+      "sha256": "47eb34c445901ba34c0aa5e04ca22c6065f47bbad2815e8d2c2eb0ccdd21903c",
+      "bytes": 250138,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        1000,
+        455
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-03-IMG-001.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\d2c0bad4477a37946cc85bfcd5ad9e7ec5f1363802024486090e54ff34ce795c.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-03-IMG-002",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D031",
+          "D032",
+          "D033",
+          "D035",
+          "D036",
+          "D037",
+          "D038",
+          "D039"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D031",
+          "D032",
+          "D033",
+          "D034",
+          "D035",
+          "D036",
+          "D037",
+          "D038",
+          "D039",
+          "D074",
+          "D079"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D031",
+          "D032",
+          "D033",
+          "D035",
+          "D036",
+          "D037",
+          "D038",
+          "D039"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D031",
+          "D032",
+          "D033",
+          "D034",
+          "D035",
+          "D036",
+          "D037",
+          "D038",
+          "D039",
+          "D074",
+          "D079"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107
+    ],
+    "final_image": {
+      "case": "GS-03",
+      "source_key": "GS-03-IMG-002",
+      "deliverable_id": 14,
+      "object_key": "verified/3/747/735/639/b577a919c521f6f6b15afa1f485e714d5b80dc14bfd8041fb28ab06e554a1928.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\objects\\b577a919c521f6f6b15afa1f485e714d5b80dc14bfd8041fb28ab06e554a1928",
+      "sha256": "b577a919c521f6f6b15afa1f485e714d5b80dc14bfd8041fb28ab06e554a1928",
+      "bytes": 7580413,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        1000,
+        12026
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-03-IMG-002.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\dc5cf0ef8e6ffa958d12301513bb170fe9581b46974edefa85b04f53b8735e20.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-03-IMG-003",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "A",
+        "official_grade": "A",
+        "defects": [],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "A",
+        "pm_decision": "approved",
+        "pm_defects": [],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "A",
+        "official_grade": "A",
+        "defects": [],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "A",
+        "pm_decision": "approved",
+        "pm_defects": [],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      108
+    ],
+    "final_image": {
+      "case": "GS-03",
+      "source_key": "GS-03-IMG-003",
+      "deliverable_id": 15,
+      "object_key": "verified/3/747/735/640/61b782edc765b9b9a50c654c8c331de78f2280425cb815806050d24f4e2b8b30.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\objects\\61b782edc765b9b9a50c654c8c331de78f2280425cb815806050d24f4e2b8b30",
+      "sha256": "61b782edc765b9b9a50c654c8c331de78f2280425cb815806050d24f4e2b8b30",
+      "bytes": 360996,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        1000,
+        540
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-03-IMG-003.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\632923c8a59c305536b33e1e4b4a4c6ab44858497537bf262fd9d2a3284c84ec.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-03-IMG-004",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D071"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D071"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D071"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D071"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      109
+    ],
+    "final_image": {
+      "case": "GS-03",
+      "source_key": "GS-03-IMG-004",
+      "deliverable_id": 16,
+      "object_key": "verified/3/747/735/641/728fcc3e68becb4a11888a2e0ef75d3bd026ba4ad1e4379bb16a26144517107d.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\objects\\728fcc3e68becb4a11888a2e0ef75d3bd026ba4ad1e4379bb16a26144517107d",
+      "sha256": "728fcc3e68becb4a11888a2e0ef75d3bd026ba4ad1e4379bb16a26144517107d",
+      "bytes": 476322,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        1000,
+        1760
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-03-IMG-004.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\084e5d6d909291d0316a8d2f25b0209a52641ea142433c7fa3f7330272c7a87b.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-03-IMG-005",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D040",
+          "D041"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D040",
+          "D041",
+          "D075"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D040",
+          "D041"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D040",
+          "D041",
+          "D075"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      110,
+      111
+    ],
+    "final_image": {
+      "case": "GS-03",
+      "source_key": "GS-03-IMG-005",
+      "deliverable_id": 17,
+      "object_key": "verified/3/747/735/642/f4b91e5e29db1b2570bf08c894c44ce32dbea77d2857990133ed3e084b629a8c.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\objects\\f4b91e5e29db1b2570bf08c894c44ce32dbea77d2857990133ed3e084b629a8c",
+      "sha256": "f4b91e5e29db1b2570bf08c894c44ce32dbea77d2857990133ed3e084b629a8c",
+      "bytes": 1333318,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        1000,
+        2040
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-03-IMG-005.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\c3ff29efa99f0d62d454b524fa50783a865efef114feae58cca2b7c5b4d9e410.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-03-IMG-006",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D042"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D042"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D042"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D042"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      112
+    ],
+    "final_image": {
+      "case": "GS-03",
+      "source_key": "GS-03-IMG-006",
+      "deliverable_id": 18,
+      "object_key": "verified/3/747/735/643/f6778311ecd4df7b8f653f02f51ccada3a9158b83823a64f71ec4d262fee6b56.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\objects\\f6778311ecd4df7b8f653f02f51ccada3a9158b83823a64f71ec4d262fee6b56",
+      "sha256": "f6778311ecd4df7b8f653f02f51ccada3a9158b83823a64f71ec4d262fee6b56",
+      "bytes": 92750,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        1000,
+        679
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-03-IMG-006.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\878981d535b0a4d364cba2b18c26b1cc95b47a41cfe48c2600d934a9107ca688.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-03-IMG-007",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D043"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D043"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D043"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D043"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      113
+    ],
+    "final_image": {
+      "case": "GS-03",
+      "source_key": "GS-03-IMG-007",
+      "deliverable_id": 19,
+      "object_key": "verified/3/747/735/644/dc89db75186400a0267f278c81edd3dbe3bc78c3e07136b97ed5db47f5e14e09.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\objects\\dc89db75186400a0267f278c81edd3dbe3bc78c3e07136b97ed5db47f5e14e09",
+      "sha256": "dc89db75186400a0267f278c81edd3dbe3bc78c3e07136b97ed5db47f5e14e09",
+      "bytes": 541464,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        1000,
+        710
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-03-IMG-007.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\853787635a81786d449ed4751b9413c01bcf6080b9d0aadbd75a183000d955e1.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-03-IMG-008",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D044"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D044",
+          "D081"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D044"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D044",
+          "D081"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      114,
+      115
+    ],
+    "final_image": {
+      "case": "GS-03",
+      "source_key": "GS-03-IMG-008",
+      "deliverable_id": 20,
+      "object_key": "verified/3/747/735/645/8bb5b3eb36fbfa68f15a1bcabb43c2bfd793d3f70c6ca87bbdfb49d493277825.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\objects\\8bb5b3eb36fbfa68f15a1bcabb43c2bfd793d3f70c6ca87bbdfb49d493277825",
+      "sha256": "8bb5b3eb36fbfa68f15a1bcabb43c2bfd793d3f70c6ca87bbdfb49d493277825",
+      "bytes": 395241,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        1000,
+        1576
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-03-IMG-008.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\5cf2e07f61f0adfe8689ffdffb8e45fac94100e5d17f2f059a0763bf2b003e2c.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-03-IMG-009",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D045"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D045"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D045"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D045"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      116
+    ],
+    "final_image": {
+      "case": "GS-03",
+      "source_key": "GS-03-IMG-009",
+      "deliverable_id": 21,
+      "object_key": "verified/3/747/735/646/5410bd160a3532d248c1baf35fac0dda0f4284f3a17022bdba05452573b8bb0a.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\objects\\5410bd160a3532d248c1baf35fac0dda0f4284f3a17022bdba05452573b8bb0a",
+      "sha256": "5410bd160a3532d248c1baf35fac0dda0f4284f3a17022bdba05452573b8bb0a",
+      "bytes": 100329,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        1000,
+        710
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-03-IMG-009.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\b43eb392346e81b08d957c5d4731ec54e939d5f40ef6ab4b5fe98d96f22725e9.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-03-IMG-010",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D046",
+          "D047",
+          "D048"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D046",
+          "D047",
+          "D048"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D046",
+          "D047",
+          "D048"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D046",
+          "D047",
+          "D048"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      117,
+      118,
+      119,
+      120
+    ],
+    "final_image": {
+      "case": "GS-03",
+      "source_key": "GS-03-IMG-010",
+      "deliverable_id": 22,
+      "object_key": "verified/3/747/735/647/568988e8492f09c1960bd9c0232061cb8cec49af01d2c70cab32f576f6bd985d.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\objects\\568988e8492f09c1960bd9c0232061cb8cec49af01d2c70cab32f576f6bd985d",
+      "sha256": "568988e8492f09c1960bd9c0232061cb8cec49af01d2c70cab32f576f6bd985d",
+      "bytes": 1985397,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        1000,
+        4700
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-03-IMG-010.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\ed95189b58e38f11e22eae4f03ce9379e371f2b5aa7db3cbfff3f43cf35a11ea.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-03-IMG-011",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D049"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D049",
+          "D080"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D049"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D049",
+          "D080"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      121
+    ],
+    "final_image": {
+      "case": "GS-03",
+      "source_key": "GS-03-IMG-011",
+      "deliverable_id": 23,
+      "object_key": "verified/3/747/735/648/0acab8b29e49997619ae5952c8742ebf8331be825687f1935dbd25c783883955.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\objects\\0acab8b29e49997619ae5952c8742ebf8331be825687f1935dbd25c783883955",
+      "sha256": "0acab8b29e49997619ae5952c8742ebf8331be825687f1935dbd25c783883955",
+      "bytes": 638648,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        1000,
+        1720
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-03-IMG-011.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\38cad424c13d356eae6e482bb4cfc8e7998ddded6df04e073d4859b9f4ec546d.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-03-IMG-012",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D050"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D050"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D050"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D050"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      122
+    ],
+    "final_image": {
+      "case": "GS-03",
+      "source_key": "GS-03-IMG-012",
+      "deliverable_id": 24,
+      "object_key": "verified/3/747/735/649/5a51deda6d1979a6b42336aea3a51c8f4826e94f5739c8780ff02b740eda3935.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\objects\\5a51deda6d1979a6b42336aea3a51c8f4826e94f5739c8780ff02b740eda3935",
+      "sha256": "5a51deda6d1979a6b42336aea3a51c8f4826e94f5739c8780ff02b740eda3935",
+      "bytes": 178526,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        1000,
+        830
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-03-IMG-012.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\20e1aac327245c05cf5c5f0f919f7822e974b700a11c07979545710f7138c39f.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-03-IMG-013",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D051"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D051"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D051"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D051"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      123,
+      124
+    ],
+    "final_image": {
+      "case": "GS-03",
+      "source_key": "GS-03-IMG-013",
+      "deliverable_id": 25,
+      "object_key": "verified/3/747/735/650/c7566748fd014df12af0c1964649dc5cbe26c417961468f28db443290b0aca18.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\objects\\c7566748fd014df12af0c1964649dc5cbe26c417961468f28db443290b0aca18",
+      "sha256": "c7566748fd014df12af0c1964649dc5cbe26c417961468f28db443290b0aca18",
+      "bytes": 1340669,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        1000,
+        2350
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-03-IMG-013.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\4585ffd307e9ec9e5c042644c00d951f02d06679593569f091338c2fb2f33be0.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-03-IMG-014",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "B",
+        "defects": [
+          "D052",
+          "D053"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "modified",
+        "pm_defects": [
+          "D052",
+          "D053",
+          "D076"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "B",
+        "defects": [
+          "D052",
+          "D053"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "modified",
+        "pm_defects": [
+          "D052",
+          "D053",
+          "D076"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      125,
+      126,
+      127,
+      128
+    ],
+    "final_image": {
+      "case": "GS-03",
+      "source_key": "GS-03-IMG-014",
+      "deliverable_id": 26,
+      "object_key": "verified/3/747/735/651/7e18696d5d4ece65eb82109da869dce070b42b2a77e406107bae832707610d9e.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\objects\\7e18696d5d4ece65eb82109da869dce070b42b2a77e406107bae832707610d9e",
+      "sha256": "7e18696d5d4ece65eb82109da869dce070b42b2a77e406107bae832707610d9e",
+      "bytes": 1555206,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        1000,
+        3352
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-03-IMG-014.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\3e658d865927409bbddb98f7ccabf47feeab615a13796d40a0b9545e96ad5a2f.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-03-IMG-015",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D054"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D054"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D054"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D054"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      129
+    ],
+    "final_image": {
+      "case": "GS-03",
+      "source_key": "GS-03-IMG-015",
+      "deliverable_id": 27,
+      "object_key": "verified/3/747/735/652/098a1ad2bfe974291ecaf058c0f13166d731220814dc7b94fc66b56fdf300c04.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\objects\\098a1ad2bfe974291ecaf058c0f13166d731220814dc7b94fc66b56fdf300c04",
+      "sha256": "098a1ad2bfe974291ecaf058c0f13166d731220814dc7b94fc66b56fdf300c04",
+      "bytes": 221557,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        1000,
+        800
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-03-IMG-015.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\4251c02b6e935006f5d5848ebb846e1530b0d6fb31546999dea5a7224fd60e2a.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-03-IMG-016",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D055"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D055"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "B",
+        "official_grade": "B",
+        "defects": [
+          "D055"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "B",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D055"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      130
+    ],
+    "final_image": {
+      "case": "GS-03",
+      "source_key": "GS-03-IMG-016",
+      "deliverable_id": 28,
+      "object_key": "verified/3/747/735/653/05ca615a0b2cd7dde4f77b6ce32f43f0237fac1772cce0c327fd1c1a1a6638db.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\objects\\05ca615a0b2cd7dde4f77b6ce32f43f0237fac1772cce0c327fd1c1a1a6638db",
+      "sha256": "05ca615a0b2cd7dde4f77b6ce32f43f0237fac1772cce0c327fd1c1a1a6638db",
+      "bytes": 122723,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        1000,
+        403
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-03-IMG-016.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\d2493815f7b7cc96cbed23b5b64b10c25b1aa7493abc7ff5c19d028bd4152b58.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-03-IMG-017",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "A",
+        "official_grade": "A",
+        "defects": [],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "A",
+        "pm_decision": "approved",
+        "pm_defects": [],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "A",
+        "official_grade": "A",
+        "defects": [],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "A",
+        "pm_decision": "approved",
+        "pm_defects": [],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      131
+    ],
+    "final_image": {
+      "case": "GS-03",
+      "source_key": "GS-03-IMG-017",
+      "deliverable_id": 29,
+      "object_key": "verified/3/747/735/654/0f67028752010c4ff9e7058aacaedec5834b85607de96d13e8428245cab6cda7.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\objects\\0f67028752010c4ff9e7058aacaedec5834b85607de96d13e8428245cab6cda7",
+      "sha256": "0f67028752010c4ff9e7058aacaedec5834b85607de96d13e8428245cab6cda7",
+      "bytes": 848621,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        1000,
+        960
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-03-IMG-017.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\3cec5ca60131774810cca56040d4775d9376a0ebc53073b218814dd6b5b51231.jpg",
+    "notes": ""
+  },
+  {
+    "source_key": "GS-03-IMG-018",
+    "H01_generated": true,
+    "expected_output": true,
+    "checkpoints": {
+      "H02": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D056",
+          "D057",
+          "D058",
+          "D059",
+          "D060",
+          "D061",
+          "D062",
+          "D063"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D056",
+          "D057",
+          "D058",
+          "D059",
+          "D060",
+          "D061",
+          "D062",
+          "D063"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      },
+      "H03": {
+        "status": "pm_reviewed",
+        "ai_grade": "C",
+        "official_grade": "C",
+        "defects": [
+          "D056",
+          "D057",
+          "D058",
+          "D059",
+          "D060",
+          "D061",
+          "D062",
+          "D063"
+        ],
+        "pm_status": "reviewed",
+        "ai_status": "ai_draft_pm_pending",
+        "pm_grade": "C",
+        "pm_decision": "approved",
+        "pm_defects": [
+          "D056",
+          "D057",
+          "D058",
+          "D059",
+          "D060",
+          "D061",
+          "D062",
+          "D063"
+        ],
+        "pm_comment": "https://github.com/ai-pixlate/server/pull/180#issuecomment-7299148732"
+      }
+    },
+    "all_tiles": [
+      132,
+      133,
+      134,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143
+    ],
+    "final_image": {
+      "case": "GS-03",
+      "source_key": "GS-03-IMG-018",
+      "deliverable_id": 30,
+      "object_key": "verified/3/747/735/655/1aed437cd1a2deb5b22c5470fbec1b6eb973e8b81fa61abf5b0ba479c7d7f7c1.png",
+      "local_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\objects\\1aed437cd1a2deb5b22c5470fbec1b6eb973e8b81fa61abf5b0ba479c7d7f7c1",
+      "sha256": "1aed437cd1a2deb5b22c5470fbec1b6eb973e8b81fa61abf5b0ba479c7d7f7c1",
+      "bytes": 3060705,
+      "render_status": "done",
+      "quality_scored": false,
+      "dimensions": [
+        1000,
+        9155
+      ],
+      "review_path": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\closeout\\final-images\\GS-03-IMG-018.png"
+    },
+    "original": "C:\\Users\\Yeram\\Documents\\pixlate-server\\.cache\\third-eval-20261201\\gs03-rerun-01\\session\\artifacts\\d541ca2aee1d54dbd85b8ef5c434044cd8e05fe93cb58f667a189f72dc00c3be.jpg",
+    "notes": ""
+  }
+]

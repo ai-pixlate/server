@@ -1,8 +1,8 @@
 {
   "schema_version": "2",
-  "defaults_version": "role-style@2026-11-05.2",
+  "defaults_version": "role-style@2026-11-30.1",
   "approval": {
-    "decision": "docs/ai/integration-decisions.md D11 · 역할별 기본 정렬(사용자 결정 2026-11-05, 같은 날 caption center로 재검토, pipeline.md 7.7절)",
+    "decision": "docs/ai/integration-decisions.md D11 · 역할별 기본 정렬(사용자 결정 2026-11-05, 같은 날 caption center로 재검토, pipeline.md 7.7절) · 측정 굵기용 글꼴 Thin · Light · Medium · Bold · Black 추가(사용자 결정 2026-11-26 · 2026-11-30, open-questions #101)",
     "approved_by": "user",
     "approved_on": "2026-11-05",
     "pm_reply_recorded": false
@@ -52,6 +52,24 @@
       "license_sha256": "b04538c9abec39a3db75108cf0af0fd9c77032fe8aa2cf38345b4d250e98e38e"
     },
     "faces": {
+      "Thin": {
+        "weight": 100,
+        "zip_member": "public/static/Pretendard-Thin.otf",
+        "file": "fonts/pretendard/Pretendard-Thin.otf",
+        "bytes": 1487484,
+        "sha256": "635354dcdcc133318be74f9a83cb59d29652c56d463bcd34e20a8cd6e01f3af9",
+        "postscript_name": "Pretendard-Thin",
+        "version": "Version 1.309;Glyphs 3.2 (3225)"
+      },
+      "Light": {
+        "weight": 300,
+        "zip_member": "public/static/Pretendard-Light.otf",
+        "file": "fonts/pretendard/Pretendard-Light.otf",
+        "bytes": 1599968,
+        "sha256": "51418ee96ef96e9059db88d7da82f24fada1f4aca70d5157c878ea6b460dd343",
+        "postscript_name": "Pretendard-Light",
+        "version": "Version 1.309;Glyphs 3.2 (3225)"
+      },
       "Regular": {
         "weight": 400,
         "zip_member": "public/static/Pretendard-Regular.otf",
@@ -61,6 +79,15 @@
         "postscript_name": "Pretendard-Regular",
         "version": "Version 1.309;Glyphs 3.2 (3225)"
       },
+      "Medium": {
+        "weight": 500,
+        "zip_member": "public/static/Pretendard-Medium.otf",
+        "file": "fonts/pretendard/Pretendard-Medium.otf",
+        "bytes": 1584068,
+        "sha256": "d39e50e4bb52b4993b6a4eeb821a171254745bd824446af01e1f616b89fface0",
+        "postscript_name": "Pretendard-Medium",
+        "version": "Version 1.309;Glyphs 3.2 (3225)"
+      },
       "SemiBold": {
         "weight": 600,
         "zip_member": "public/static/Pretendard-SemiBold.otf",
@@ -68,6 +95,24 @@
         "bytes": 1583704,
         "sha256": "c89bc43027dc7cde5726e96223376f8eec09302b2fc1f8147fd5b57cfc376118",
         "postscript_name": "Pretendard-SemiBold",
+        "version": "Version 1.309;Glyphs 3.2 (3225)"
+      },
+      "Bold": {
+        "weight": 700,
+        "zip_member": "public/static/Pretendard-Bold.otf",
+        "file": "fonts/pretendard/Pretendard-Bold.otf",
+        "bytes": 1576660,
+        "sha256": "2e91915fab54df71cc9598ebf608b2bdb54c6fe3c066ac61dff0bc44fca71cc7",
+        "postscript_name": "Pretendard-Bold",
+        "version": "Version 1.309;Glyphs 3.2 (3225)"
+      },
+      "Black": {
+        "weight": 900,
+        "zip_member": "public/static/Pretendard-Black.otf",
+        "file": "fonts/pretendard/Pretendard-Black.otf",
+        "bytes": 1559552,
+        "sha256": "94628b0bcea8936b6e5c30d98d685eb9bbaffb0fe2ed255542ecc656c248e021",
+        "postscript_name": "Pretendard-Black",
         "version": "Version 1.309;Glyphs 3.2 (3225)"
       }
     }

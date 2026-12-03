@@ -10,6 +10,10 @@
 - 채널 정책 행(판매 사이트를 고른 작업, PRD F-LOC-03)은 `channel`(고른 사이트의 행)로 받는다. 채널 사전 조회 실패는
   `channel_unavailable.reason`으로 받는다(제외 없이 검사 불가). 둘 다 없으면 채널 판정을 하지 않는 작업이며 기존 묶음과 같다.
   채널 부분의 필드 이름은 AI 제안이며 BE 확인 전이다(`open-questions.md` #102).
+- OTC 종류 기준 공급(AI 합의 2026-12-02 · 사용자 전달, `contract.md` 9.1 · #47): BE가 공통 전체 + 고른 종류와 다른 cosmetic 행
+  + 고른 종류의 otc 행을 골라 보내고, 묶음에 `regulation_scope`(basis=monograph · monograph_key)와 행별 `monograph_key`를 싣는다.
+  그런 묶음에서는 공급된 행 전부가 검사 범위다 — 분류 필터(`applied_classes`)로 다시 거르지 않는다(`supplied_regulation`).
+  종류 없는 묶음은 두 필드를 생략한다(null도 싣지 않음) — 기존 동작 · 직렬화 · 지문 그대로.
 """
 from __future__ import annotations
 
@@ -66,6 +70,9 @@ class RegulationRow(_Model):
     reason: str = Field(min_length=1)
     evidence: list[EvidenceSnapshot] = Field(default_factory=list)
     confirmed_date: str | None = None
+    # OTC 종류 열쇠(사전 행 monograph_key). 종류 기준 묶음(regulation_scope)에서만 온다 — common 행은 null.
+    # 값이 없으면 직렬화(스냅샷)에서 빼서 종류 없는 묶음의 출력을 바꾸지 않는다
+    monograph_key: str | None = Field(default=None, min_length=1, exclude_if=lambda v: v is None)
 
     @model_validator(mode="after")
     def _alternative_rule(self) -> "RegulationRow":
@@ -139,10 +146,18 @@ class ChannelUnavailable(_Model):
     reason: str = Field(min_length=1)
 
 
+class RegulationScope(_Model):
+    """OTC 종류 기준 공급 표시. 있으면 regulation 의 행 전부가 이 작업의 규제 검사 범위다(선별은 BE)."""
+
+    basis: Literal["monograph"]
+    monograph_key: str = Field(min_length=1)
+
+
 class RuntimeBundle(_Model):
     bundle_id: str = Field(min_length=1)
     bundle_sha256: str = Field(pattern=SHA256)
     target_country: str = Field(min_length=1)
+    regulation_scope: RegulationScope | None = Field(default=None, exclude_if=lambda v: v is None)  # 종류 기준 묶음만
     regulation: RegulationPart
     local: LocalPart | None
     local_unavailable: LocalUnavailable | None = None
@@ -156,6 +171,24 @@ class RuntimeBundle(_Model):
             raise ValueError("local과 local_unavailable 중 정확히 하나만 있어야 한다(현지 조회 실패면 local=null + 사유)")
         if self.channel is not None and self.channel_unavailable is not None:
             raise ValueError("channel과 channel_unavailable을 함께 보낼 수 없다(채널 조회 실패면 channel 없이 사유만)")
+        return self
+
+    @model_validator(mode="after")
+    def _monograph_scope(self) -> "RuntimeBundle":
+        """종류 기준 묶음의 행이 공급 규칙(공통 전체 + 다른 종류 cosmetic + 같은 종류 otc)과 맞는지. 종류 없는 묶음은 행에 열쇠가 없어야 한다."""
+        entries = self.regulation.entries
+        if self.regulation_scope is None:
+            keyed = [e.external_id for e in entries if e.monograph_key is not None]
+            if keyed:
+                raise ValueError(f"regulation_scope 없는 묶음의 행에 monograph_key가 있다 {keyed}")
+            return self
+        k = self.regulation_scope.monograph_key
+        bad = [e.external_id for e in entries
+               if (e.regulatory_class == "common" and e.monograph_key is not None)
+               or (e.regulatory_class == "otc" and e.monograph_key != k)
+               or (e.regulatory_class == "cosmetic" and (e.monograph_key is None or e.monograph_key == k))]
+        if bad:
+            raise ValueError(f"종류 기준({k}) 공급 규칙과 맞지 않는 행 {bad} — common=열쇠 없음 · cosmetic=다른 종류 · otc=같은 종류")
         return self
 
 
@@ -224,7 +257,25 @@ class CheckedBundle:
             if self.types.channel_sha256 is not None:  # 채널 대응표 별도 파일을 쓴 경우만(합성 대응표 시험은 키를 더하지 않는다)
                 out["channel_type_map_version"] = self.types.channel_version
                 out["channel_type_map_sha256"] = self.types.channel_sha256
+        if self.raw.regulation_scope is not None:  # 종류 없는 묶음의 식별 정보는 그대로 둔다(채널과 같은 방식)
+            out["regulation_monograph_key"] = self.raw.regulation_scope.monograph_key
         return out
+
+    @property
+    def regulation_scope(self) -> dict[str, Any] | None:
+        """종류 기준 공급 표시(JSON). 종류 없는 묶음은 None — 보고 · 지문에 키를 더하지 않는다."""
+        s = self.raw.regulation_scope
+        return None if s is None else {"basis": s.basis, "monograph_key": s.monograph_key}
+
+    def supplied_regulation(self, regulatory_class: str) -> list[RegulationRow]:
+        """이 작업의 규제 검사 범위(묶음 순서). 종류 기준 묶음은 공급된 행 전부(BE 선별 — 다시 거르지 않는다),
+        종류 없는 묶음은 지금처럼 분류 규칙의 applied_classes 로 거른다. 판정 · 규칙 검사 · 번역 검토 · 검증기가 모두 이것을 쓴다."""
+        applied = self.applied_classes(regulatory_class)
+        if self.raw.regulation_scope is None:
+            return [r for r in self.regulation.values() if r.regulatory_class in applied]
+        if "otc" not in applied:
+            raise BundleError(f"종류 기준 묶음(regulation_scope)은 OTC 기준 분류에서만 쓴다 — 요청 분류 {regulatory_class} · 적용 분류 {applied}")
+        return list(self.regulation.values())
 
     @property
     def channel_requested(self) -> bool:
@@ -280,8 +331,9 @@ def bundle_content_sha256(raw: dict[str, Any]) -> str:
     return sha256_canonical({k: v for k, v in raw.items() if k != "bundle_sha256"})
 
 
-def check_bundle(raw: Any, *, target_country: str, types: TypeMap | None = None) -> CheckedBundle:
-    """구조 · 무결성 · 지원 범위를 검사한다. 어기면 BundleError. 최신 DB와 대조하지 않는다(D5)."""
+def check_bundle(raw: Any, *, target_country: str, types: TypeMap | None = None, regulatory_class: str | None = None) -> CheckedBundle:
+    """구조 · 무결성 · 지원 범위를 검사한다. 어기면 BundleError. 최신 DB와 대조하지 않는다(D5).
+    regulatory_class 를 주면 종류 기준 묶음(regulation_scope)이 그 분류에 쓸 수 있는지도 본다(OTC 기준 분류만)."""
     if not isinstance(raw, dict):
         raise BundleError("사전 묶음은 JSON 객체여야 한다")
     try:
@@ -339,6 +391,9 @@ def check_bundle(raw: Any, *, target_country: str, types: TypeMap | None = None)
                 problems.append(f"{e.external_id}: {pe}")
     if problems:
         raise BundleError("사전 묶음 검증 실패: " + "; ".join(problems))
-    return CheckedBundle(b, rules, {e.external_id: e for e in b.regulation.entries},
-                         {e.external_id: e for e in b.local.entries} if b.local else None, types,
-                         {e.external_id: e for e in b.channel.entries} if b.channel else None)
+    cb = CheckedBundle(b, rules, {e.external_id: e for e in b.regulation.entries},
+                       {e.external_id: e for e in b.local.entries} if b.local else None, types,
+                       {e.external_id: e for e in b.channel.entries} if b.channel else None)
+    if regulatory_class is not None and regulatory_class in rules.regulatory_class_map:
+        cb.supplied_regulation(regulatory_class)  # 종류 기준 묶음 × OTC 기준이 아닌 분류면 BundleError
+    return cb

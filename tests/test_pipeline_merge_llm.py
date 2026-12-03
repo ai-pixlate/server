@@ -109,6 +109,20 @@ def test_payload_sends_only_text_blocks_with_expected_fields():
     assert "reg_0006" not in sent and "reg_0007" not in sent  # 빈 텍스트 · 크기 0 블록은 보내지 않는다
 
 
+def test_low_score_block_is_not_sent_and_stays_empty():
+    # 저신뢰 영역(score < inpaint.score_min)은 빈 텍스트처럼 단독 블록 · LLM에 보내지 않음(사용자 결정 2026-12-03)
+    low = OcrRegion(region_key="reg_0099", text="3", score=0.37, poly=[(600, 900), (640, 900), (640, 930), (600, 930)],
+                    bbox=BBox(x=600, y=900, w=40, h=30))
+    ocr = OcrResult(section_key=OCR.section_key, regions=[*OCR.regions, low])
+    heur = merge.heuristic(SEC(), ocr, CFG())
+    payload, ids = merge.build_payload(SEC(), heur)
+    assert "reg_0099" not in {r for b in ids.values() for r in region_keys(b)}
+    assert [b["text"] for b in payload["blocks"]] == ["피부 진정", "첫째 줄 문장이", "이어지는 문장.", "10종 쿨링성분", "으로"]
+    res = run_llm(FakeLlm(PLAN), ocr=ocr)
+    kept = [b for b in res.blocks if region_keys(b) == ["reg_0099"]]
+    assert len(kept) == 1 and kept[0].source_ko == ""
+
+
 def test_llm_merges_blocks_sets_roles_and_keeps_same_line_fragments_as_separate_lines():
     res = run_llm(FakeLlm(PLAN))
     by_first = {region_keys(b)[0]: b for b in res.blocks}

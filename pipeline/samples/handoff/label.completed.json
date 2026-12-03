@@ -506,9 +506,9 @@
         "long_side_px": 1024,
         "bias": "label"
       },
-      "prompt_sha256": "a31ffec48006fcaa8b99f731e04b83b0d41ba2be7220bc46f46aa55b1ae39227"
+      "prompt_sha256": "4e8c2c6a4ca76e19ed0a6863fa4032fa5263315350e2bf57464987b3add6b731"
     },
-    "input_manifest_sha256": "98cf0a89f9f210ef389312f63ea53d984512904e1517e4297e3b341696e65a8f",
+    "input_manifest_sha256": "b20abe2fab8256b602d38f53489561a55a77894802214e05f24a909264618f19",
     "outcome": "completed",
     "target_count": 4,
     "skip_reason": null,
@@ -595,7 +595,7 @@
     "diagnostics": {
       "status": "ok",
       "payload_sha256": "63b6627ed3cc26fa1908886ef7bb59a7409f1cc9d57d9aa6f456f45b6e285c5c",
-      "prompt_sha256": "a31ffec48006fcaa8b99f731e04b83b0d41ba2be7220bc46f46aa55b1ae39227",
+      "prompt_sha256": "4e8c2c6a4ca76e19ed0a6863fa4032fa5263315350e2bf57464987b3add6b731",
       "image_sha256": "f12cb4bd513022cd",
       "usage": null,
       "validation": {

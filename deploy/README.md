@@ -388,6 +388,8 @@ RP=$(sudo grep '^REDIS_PASSWORD=' /etc/pixlate/pixlate.env | cut -d= -f2-); sudo
 
 규제사전·현지부적합 사전(`expression_dictionary`) 적재는 [dictionary-ingestion.md](dictionary-ingestion.md)를 봅니다(마이그레이션 `0006`).
 
+용어집 문구 임베딩(NPZ) 적재 · 활성 전환 · 되돌리기 규칙은 [glossary-embedding-load.md](glossary-embedding-load.md)를 봅니다(마이그레이션 `0019` — 대상 DB 에 `vector` 확장이 먼저 있어야 하고, 마이그레이션은 확장을 설치하지 않습니다).
+
 ## AMI로 새 인스턴스 띄우기
 
 아래 세 가지는 AMI에 들어가지 않으므로 시작할 때 직접 지정합니다.

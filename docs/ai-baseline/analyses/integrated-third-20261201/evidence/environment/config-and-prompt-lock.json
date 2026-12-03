@@ -1,0 +1,18 @@
+{
+  "product\\pipeline\\config\\default.toml": "fd6d8b8c9d353f10563706cd07bc07d3436e401f81f0ce427ade99af617c2bcd",
+  "product\\pipeline\\data\\style_defaults.json": "e985496fc1286190ebcf4c747db206b3e73023d79538e6b33937959d7d8b7e1c",
+  "product\\pipeline\\data\\policy_rules.json": "30238312540fd50cd94140b1a1bbcf2488a4eac43d522016a2b21703f2fb928b",
+  "client\\package-lock.json": "0b07dd5613c6622245ca792b1127fbfb53e8721122be5e581da2f5e7d656e3b4",
+  "product\\pipeline\\prompts\\aplus_compress.md": "c32457c361e972daf72a23c4ce77b3d4ece1bf297beef87f22271e6b566bc0c0",
+  "product\\pipeline\\prompts\\aplus_label.md": "1ea2f66c4fb7dfd8837a2faa6ace2c12d0de8c8a07f23ba3786ea701dfbe1eb4",
+  "product\\pipeline\\prompts\\aplus_plan.md": "f0e3c1ebdbfc51dae9cfd94319bb79e228fb59ef6e72601d8c52c121e1fad5e3",
+  "product\\pipeline\\prompts\\judge_context.md": "3921d1896945bde55740b09c7fc1efc12aded6fc32f63b82a499be692d377bb6",
+  "product\\pipeline\\prompts\\label.md": "a31ffec48006fcaa8b99f731e04b83b0d41ba2be7220bc46f46aa55b1ae39227",
+  "product\\pipeline\\prompts\\merge_assist.md": "d57e22e32ac942035afeec7f19c596e05471b2ee9147043bb11045af4075ee2e",
+  "product\\pipeline\\prompts\\merge_assist_region.md": "1edc6c76d073b5b220638231b235092d0242ece9651ddb1978fb75d444294a86",
+  "product\\pipeline\\prompts\\README.md": "0e0706647d0d7a5cc9b079813e8aa77a1b18d4e6c5a57a34a22627d97c7a9918",
+  "product\\pipeline\\prompts\\section_boundary.md": "9cfc6f49f07097b46a9fa530b838920d780584362502b6280d35e4b28f1c704c",
+  "product\\pipeline\\prompts\\translate.md": "907dee850908342be12c4c53ca6e2ee341a7403ca087b44fb84b01e0774968a2",
+  "product\\pipeline\\prompts\\translate_brand.md": "08e7185dcfa8168afffcb79b7b1c51e3b9f0769c1427de78c524825f5fdd50e7",
+  "product\\pipeline\\prompts\\translation_review.md": "d0e46ec72c1aa83b49a0868b7a5035e26d6ef40f2abf59b1efe546cfab01d7d3"
+}

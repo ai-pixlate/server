@@ -158,7 +158,7 @@ def run_translate(raw: Any, cfg: dict[str, Any], *, llm: JudgeAssistant | None =
     except ValueError as e:
         return failed_report(ident, "config_invalid", str(e), implementation=impl)
     try:
-        cb = check_bundle(req.bundle, target_country=req.target_country, types=load_type_map())
+        cb = check_bundle(req.bundle, target_country=req.target_country, types=load_type_map(), regulatory_class=req.regulatory_class)
     except BundleError as e:
         return failed_report(ident, "bundle_invalid", str(e), implementation=impl)
     try:
@@ -268,7 +268,7 @@ _TEXT_CHECK_IMPL = {"adapter": TRANSLATE_ADAPTER_VERSION, "match_rules": MATCH_R
 def _text_check_inputs(req: TextCheckRequest) -> tuple[CheckedBundle, dict[str, TextBlock], list[TermIn], list[text_check.RegRow],
                                                         dict[str, Any], str]:
     """검사 입력 검증과 입력 지문. 묶음 오류는 BundleError, 그 밖의 입력 오류는 HandoffInputError(run_text_check와 같은 순서)."""
-    cb = check_bundle(req.bundle, target_country=req.target_country, types=load_type_map())
+    cb = check_bundle(req.bundle, target_country=req.target_country, types=load_type_map(), regulatory_class=req.regulatory_class)
     blocks = _blocks(req.blocks, req.section_key)
     by_key = {b.block_key: b for b in blocks}
     keys = [t.block_key for t in req.targets]
@@ -276,11 +276,11 @@ def _text_check_inputs(req: TextCheckRequest) -> tuple[CheckedBundle, dict[str, 
         raise HandoffInputError("검사 대상 블록 중복 또는 섹션에 없는 블록")
     terms = _glossary(req.glossary)
     applied = cb.applied_classes(req.regulatory_class)
-    rows = [text_check.RegRow(r.external_id, r.verdict_status, tuple(r.variant_en)) for r in cb.regulation.values()
-            if r.regulatory_class in applied]
+    rows = [text_check.RegRow(r.external_id, r.verdict_status, tuple(r.variant_en)) for r in cb.supplied_regulation(req.regulatory_class)]
     manifest, msha = manifest_of({
         "stage": "text_check", "contract_version": CONTRACT_VERSION, "adapter": TRANSLATE_ADAPTER_VERSION,
         "rules": dict(_TEXT_CHECK_IMPL), "bundle": cb.identity, "regulatory_class": req.regulatory_class, "applied_classes": applied,
+        **({"regulation_scope": cb.regulation_scope} if cb.regulation_scope else {}),
         "section_key": req.section_key,
         "targets": [{"block_key": t.block_key, "revision": t.revision, "text_sha256": sha256_text(t.text),
                      "source_sha256": sha256_text(by_key[t.block_key].source_ko)} for t in req.targets],
@@ -312,7 +312,7 @@ TEXT_CHECK_INPUT_KEY_VERSION = "text-check-input-key@2026-11-08.1"
 def _input_key_material(req: TextCheckRequest) -> dict[str, dict[str, Any]]:
     """대상 블록마다 그 블록 검사가 실제로 소비하는 의미 입력. 저장 revision · 배치 · 배율 · 스타일 · 렌더 · 다른 블록 문구는 넣지 않는다.
     용어 공급이 실패했거나 데이터가 잘못돼도 키는 만든다(검사는 실패하지만 그 실패가 현재 입력의 것인지 비교할 수 있어야 한다)."""
-    cb = check_bundle(req.bundle, target_country=req.target_country, types=load_type_map())
+    cb = check_bundle(req.bundle, target_country=req.target_country, types=load_type_map(), regulatory_class=req.regulatory_class)
     blocks = _blocks(req.blocks, req.section_key)
     by_key = {b.block_key: b for b in blocks}
     keys = [t.block_key for t in req.targets]
@@ -320,7 +320,7 @@ def _input_key_material(req: TextCheckRequest) -> dict[str, dict[str, Any]]:
         raise HandoffInputError("검사 대상 블록 중복 또는 섹션에 없는 블록")
     applied = cb.applied_classes(req.regulatory_class)
     regulation = [{"external_id": r.external_id, "verdict_status": r.verdict_status, "variant_en": list(r.variant_en)}
-                  for r in cb.regulation.values() if r.regulatory_class in applied]
+                  for r in cb.supplied_regulation(req.regulatory_class)]
     supply_error: str | None = None
     terms: list[text_check.GlossaryTerm] = []
     if req.glossary.status != "ok":
@@ -332,6 +332,7 @@ def _input_key_material(req: TextCheckRequest) -> dict[str, dict[str, Any]]:
             supply_error = str(e)
     common = {"key_version": TEXT_CHECK_INPUT_KEY_VERSION, "target_country": req.target_country,
               "regulatory_class": req.regulatory_class, "applied_classes": applied, "regulation": regulation,
+              **({"regulation_scope": cb.regulation_scope} if cb.regulation_scope else {}),
               "placeholder_tokens": sorted(template_tokens(cb)),
               "rules": {"match": MATCH_RULES_VERSION, "terms": text_check.TERM_RULES_VERSION,
                         "glossary_select": glossary_rules.SELECT_RULES_VERSION}}

@@ -6,6 +6,7 @@ PM 정책: 대상 = 보관함에 표시되는 완료 카드(app.job_access.CARD_
 A 결정(K1): 파일과 그 파일을 가리키는 참조 행만 정리한다 — source_image · deliverable(+deliverable_section CASCADE) ·
 export_artifact · task_handoff(+task_artifact CASCADE). 섹션 행은 남기되 이미지 키 열은 비운다(파일을 지운 뒤 다시 서명 · 다운로드되지
 않게). 섹션 · 블록 · 판정 · 수정 기록 · 키워드 · 멱등 기록 · 오류 메시지 · 감사 detail 의 텍스트와 상품명 · 코드는 지우지 않는다.
+예외(A 결정 12-02 · 사용자 확정 12-02): A+ 결과 판(aplus_result + 모듈 · 텍스트 슬롯 CASCADE)은 지운다 — 셀러 문구 · 번역문이 들어 있다.
 
 순서(취소 cancel_job 과 같은 잠금 원칙 · cancel_locked 는 부르지 않는다 — 그건 status 를 cancelled 로 바꾸고 상품명을 지운다)
 1) 잠금 없이 1차 판정 — 본인 카드가 이미 삭제됐으면 True(204 · 아무것도 안 함), 카드가 아니면 False(404)
@@ -92,6 +93,9 @@ def delete_card(db: Session, job_id: int, seller_id: int) -> bool:
         "DELETE FROM deliverable WHERE job_id = :j",  # deliverable_section CASCADE
         "DELETE FROM export_artifact WHERE job_id = :j",
         "DELETE FROM source_image WHERE job_id = :j",
+        # A+ 결과 판 — 모듈 · 텍스트 슬롯(셀러 문구 · 번역문) CASCADE(0021). K1 의 예외(A 결정 12-02 · 사용자 확정 12-02).
+        # 파일 키 열이 없다(0021) — A+ 단계 산출 파일은 task_artifact · 작업 접두사로 위에서 이미 모았다.
+        "DELETE FROM aplus_result WHERE job_id = :j",
         "UPDATE section SET image_key = NULL, inpaint_image_url = NULL, mask_image_url = NULL, render_image_key = NULL "
         "WHERE job_id = :j",
     ):

@@ -370,6 +370,65 @@ def test_multi_card_partial_failure(env, up):
     assert c.delete(f"/v1/library/{a1['job']}").status_code == 204  # 다시 시도해도 안전
 
 
+# ── V5 A+ 결과 판 삭제(최종 0021 통합 · A 결정 12-02 · 사용자 확정 12-02) ───────────────────────────────
+def _aplus(job_id, text_value):
+    """A+ 결과 판 1개 · 모듈 2개(하나는 제외 bucket) · 텍스트 슬롯 3개(셀러 문구)."""
+    rid = _q("INSERT INTO aplus_result (job_id) VALUES (:j) RETURNING id", j=job_id)[0]["id"]
+    slots = []
+    for pos, bucket in ((1, "include"), (2, "exclude")):
+        mid = _q("INSERT INTO aplus_module (result_id, position, state, template, layout, mode, mirror, bucket, revision) "
+                 "VALUES (:r, :p, 't-state', '1A', 'default', NULL, false, :b, 1) RETURNING id", r=rid, p=pos, b=bucket)[0]["id"]
+        for i in range(1 if pos == 2 else 2):
+            slots.append(_q("INSERT INTO aplus_text_slot (module_id, field, item_index, field_path, text, text_origin, revision, edited) "
+                            "VALUES (:m, 'headline', :i, :p, :t, 't-origin', 2, true) RETURNING id",
+                            m=mid, i=i, p=f"headline[{i}]", t=text_value)[0]["id"])
+    return rid, slots
+
+
+def _aplus_rows(job_id):
+    return _q("SELECT (SELECT count(*) FROM aplus_result WHERE job_id = :j) AS r, "
+              "(SELECT count(*) FROM aplus_module m JOIN aplus_result r ON r.id = m.result_id WHERE r.job_id = :j) AS m, "
+              "(SELECT count(*) FROM aplus_text_slot t JOIN aplus_module m ON m.id = t.module_id "
+              " JOIN aplus_result r ON r.id = m.result_id WHERE r.job_id = :j) AS s", j=job_id)[0]
+
+
+def test_delete_removes_aplus_result_only_for_that_job(env, up):
+    """(a) 그 작업의 A+ 결과 판 · 모듈 · 텍스트 슬롯 0건 (b) 작업 행 · done 유지 (c) 다른 작업의 A+ 는 그대로
+    (d) A+ 표에 파일 키 열이 없다(0021) — 파일 키 수집 대상이 생기면 이 시험이 먼저 깨져 참조 행 삭제 전 수집을 넣게 한다."""
+    mine, other = _card(env), _card(env)
+    _, my_slots = _aplus(mine["job"], "my seller text")
+    other_rid, other_slots = _aplus(other["job"], "other seller text")
+    assert (_aplus_rows(mine["job"])["r"], _aplus_rows(mine["job"])["m"], _aplus_rows(mine["job"])["s"]) == (1, 2, 3)
+    other_before = _q("SELECT t.id, t.text, t.revision, m.bucket, m.revision AS mrev FROM aplus_text_slot t "
+                      "JOIN aplus_module m ON m.id = t.module_id WHERE m.result_id = :r ORDER BY t.id", r=other_rid)
+    assert mine["c"].get(f"/v1/jobs/{mine['job']}/aplus").status_code != 404  # 삭제 전에는 A+ 경로가 있다
+
+    assert mine["c"].delete(f"/v1/library/{mine['job']}").status_code == 204
+
+    # (a)
+    assert _aplus_rows(mine["job"]) == {"r": 0, "m": 0, "s": 0}
+    assert _q("SELECT count(*) AS n FROM aplus_text_slot WHERE id = ANY(:ids)", ids=my_slots)[0]["n"] == 0
+    # (b)
+    row = _row(mine["job"])
+    assert (row["status"], row["current_step"], row["is_saved"]) == ("done", "N6", True)
+    assert row["content_removed_reason"] == "deleted" and row["content_purged_at"] is not None
+    assert row["content_purge_keys"] is None
+    # (c)
+    assert _aplus_rows(other["job"]) == {"r": 1, "m": 2, "s": 3}
+    assert _q("SELECT t.id, t.text, t.revision, m.bucket, m.revision AS mrev FROM aplus_text_slot t "
+              "JOIN aplus_module m ON m.id = t.module_id WHERE m.result_id = :r ORDER BY t.id", r=other_rid) == other_before
+    assert _row(other["job"])["content_removed_reason"] is None
+    # 삭제한 작업의 A+ 경로는 없는 작업(404) — 다른 접근 경로 404 계약
+    assert mine["c"].get(f"/v1/jobs/{mine['job']}/aplus").status_code == 404
+    assert mine["c"].patch(f"/v1/jobs/{mine['job']}/aplus/text-slots/{my_slots[0]}",
+                           json={"revision": 2, "text": "x"}).status_code == 404
+    # (d)
+    cols = _q("SELECT table_name, column_name FROM information_schema.columns "
+              "WHERE table_name IN ('aplus_result', 'aplus_module', 'aplus_text_slot') "
+              "AND (column_name LIKE '%\\_key' OR column_name LIKE '%\\_url' OR column_name LIKE '%\\_keys')")
+    assert cols == []
+
+
 # ── V4 0022 downgrade 가드 ───────────────────────────────────────────────────────────────────────
 def test_migration_downgrade_guard():
     import importlib.util

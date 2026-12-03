@@ -145,6 +145,31 @@ def _category(db: Session, category_id: Optional[int]) -> Optional[str]:
         raise HTTPException(status_code=500, detail={"code": "INTERNAL_ERROR", "message": "category mapping is inconsistent"}) from e
 
 
+def _channel_spec(db: Session, channel_spec_id: Optional[int], spec_type: Optional[str]) -> None:
+    """보낸 channelSpecId 확인(계약 JobCreate·JobPatch.channelSpecId — README 7.9 ①): 채널이 있고, 지금 활성이고,
+    그 채널의 specType 이 기준 specType(생성 = 요청 값, 수정 = 같은 요청 값 없으면 저장값)과 같아야 한다.
+
+    아니면 400 VALIDATION_ERROR(details.fields loc body.channelSpecId — 새 error.code · details.reason 없음)이고
+    아무것도 바꾸지 않는다(categoryId 거절과 같은 경로). msg 문자열은 계약 값이 아니다(FE 는 loc 로만 처리).
+    None(생략 · null)은 조회하지 않는다.
+    """
+    if channel_spec_id is None:
+        return
+    row = None
+    if 0 < channel_spec_id <= _BIGINT_MAX:
+        row = db.execute(text("SELECT spec_type, is_active FROM channel_spec WHERE id = :c"), {"c": channel_spec_id}).mappings().first()
+    if row is not None and row["is_active"] is True and row["spec_type"] == spec_type:
+        return
+    db.rollback()
+    if row is None:
+        msg = "unknown channel spec"
+    elif row["is_active"] is not True:
+        msg = "channel spec is not active"
+    else:
+        msg = "channel spec does not match specType"
+    raise _validation_error("invalid channelSpecId", [{"loc": ["body", "channelSpecId"], "msg": msg}])
+
+
 def _replace_keywords(db: Session, job_id: int, keywords: list[str]) -> None:
     db.execute(text("DELETE FROM job_keyword WHERE job_id = :j"), {"j": job_id})
     for i, kw in enumerate(keywords, start=1):
@@ -162,6 +187,7 @@ def _insert(db: Session, body: JobCreate, seller_id: int) -> tuple[int, dict[str
     ).first() is None:
         raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": "brand not found"})
     internal_category = _category(db, body.categoryId)
+    _channel_spec(db, body.channelSpecId, body.specType)
     job_id = db.execute(
         text(
             "INSERT INTO job (seller_id, brand_id, product_name, product_code, "
@@ -266,7 +292,7 @@ def patch_job(
     """보낸 필드만 갱신한다(생략은 그대로, null 은 비움). draft/N1 에서만 허용, 아니면 409 INVALID_STATE.
     남의 작업·없는 작업은 404 NOT_FOUND. 검증 실패는 400 VALIDATION_ERROR 이고 아무것도 바꾸지 않는다."""
     job = db.execute(
-        text("SELECT id, status, current_step FROM job WHERE id = :j AND seller_id = :s FOR UPDATE"),
+        text("SELECT id, status, current_step, spec_type FROM job WHERE id = :j AND seller_id = :s FOR UPDATE"),
         {"j": job_id, "s": seller_id},
     ).mappings().first()
     if job is None:
@@ -291,6 +317,8 @@ def patch_job(
         raise HTTPException(status_code=409, detail={
             "code": "INVALID_STATE", "message": f"N1 값은 draft/N1 에서만 바꿀 수 있다({job['current_step']}/{job['status']})"})
 
+    if "channelSpecId" in sent:  # 보냈을 때만 — 기준 specType 은 같은 요청 값, 없으면 저장값(JobPatch.channelSpecId)
+        _channel_spec(db, body.channelSpecId, body.specType if "specType" in sent else job["spec_type"])
     sets, params = [], {"j": job_id}
     for f in sorted(sent & _PATCH_COLUMNS.keys()):
         sets.append(f"{_PATCH_COLUMNS[f]} = :{f}")

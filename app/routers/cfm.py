@@ -49,14 +49,14 @@ def _block_dict(r, signals: dict, fps: dict, checks: dict | None = None) -> dict
         "overflow": r["overflow"],
         "autoAdjust": layout.auto_view(adj),
         "layoutAdjust": layout.layout_view(adj),
-        # 기존 신호(translation_failed · width_overflow — final.block_signals) 뒤에 규칙 검사 신호(settled 일 때만, 블록 · 코드당 1개).
-        # 검사 신호는 확정 확인 집합에 섞이지 않는다(확정은 final.block_signals 만 쓴다)
-        "signals": signals.get(r["id"], []) + text_check.check_signals(r["compliance_flags"], (checks or {}).get(r["id"])),
+        # 기존 신호(translation_failed · width_overflow — final.block_signals) 뒤에 규칙 검사 신호(settled 일 때만, 규제는 블록 × 검사 항목 ·
+        # 위치는 현재 번역문 기준 UTF-16). 검사 신호는 확정 확인 집합에 섞이지 않는다(확정은 final.block_signals 만 쓴다)
+        "signals": signals.get(r["id"], []) + text_check.check_signals(r["compliance_flags"], (checks or {}).get(r["id"]), r["trans_1"]),
         "revision": r["revision"],
         # /preview sections[].inputFingerprint 와 같은 계산 — 같은 섹션의 블록은 같은 값. 제외·입력 구성 실패·입력 준비 중은 null
         "sectionInputFingerprint": fps.get(r["section_id"]),
         # 규칙 검사 상태(OpenAPI BlockCheck) — 활성 검사가 없거나 검사 대상 밖이면 null
-        "check": (checks or {}).get(r["id"]),
+        "check": text_check.public_check((checks or {}).get(r["id"])),
     }
 
 

@@ -687,8 +687,8 @@ components:
       description: >
         확인 필요 신호 코드 (원천 10 · 화면 8). admin 2종(low_ocr_confidence·inpaint_residual_flag)은
         서버가 셀러 응답 signals[]에서 제외.
-        [PRD v3.5.10] 조건부 규제 판정도 공통 코드 `prohibited_expression`으로 표시한다(FE·PM 확정). 금지·조건부를 나누는 판정 구분 필드(이름·값)는
-        아직 정하지 않은 남은 계약 항목이다(`docs/README.md` 7.3) — 2차 공개안에는 그 필드가 없다.
+        [PRD v3.5.10] 조건부 규제 판정도 공통 코드 `prohibited_expression`으로 표시한다(FE·PM 확정). 금지·조건부 구분은 규칙 신호의
+        `ReviewSignal.regulationVerdict`(사전 원판정값 — FE 11-27 동의 · AI-30 확인 12-01 · 구현 완료·서버 배포 대기)로 낸다.
       enum:
         - prohibited_expression
         - mandatory_term_unapplied
@@ -706,7 +706,53 @@ components:
       required: [code]
       properties:
         code: { $ref: '#/components/schemas/SignalCode' }
-        reason: { type: [string, 'null'] }
+        reason:
+          type: [string, 'null']
+          description: >
+            `translation_failed`는 실패 시도의 오류 코드. 규칙 검사 `prohibited_expression`은 [합의(FE 12-01) · AI-10 확인(12-01) · PM 승인(12-02 — 이번 출시에 제공) · 구현 완료·서버 배포 대기(`feature/preview-last-overflow-signals`)]
+            **검사 요청 때 고정한 사전 묶음**의 그 항목 사유를 원문 그대로 싣는다 — 검사 결과를 채택할 때 저장해 두므로 나중에 사전이 바뀌어도 그대로다. 묶음에 사유가 없으면 null이고,
+            허용 조건을 따로 추출하거나 만들어 채우지 않는다. 사유를 저장하기 전에 채택된 이전 저장분과, 한 신호(이전 저장분 `itemKey: null` 묶음)에 서로 다른 사유가 섞인 경우도 null이다.
+            LLM 판단 이유는 [LLM 연결 때] 정본에 올린다.
+        regulationVerdict:
+          type: [string, 'null']
+          enum: [regulated, conditional, null]
+          description: >
+            [PRD v3.5.10 · 합의(FE 11-27 · 가칭 이름 그대로) · AI-30 · AI-31 확인(12-01) · 구현 완료·서버 배포 대기(`feature/preview-last-overflow-signals`)] 금지 · 조건부 구분.
+            규칙 `prohibited_expression` 신호에서 사전 원판정값(검사 결과를 채택할 때 저장한 `dictionary_verdict_status`)을 그대로 낸다 — `regulated` = 금지, `conditional` = 조건부.
+            **칩은 이 사전값 기준이다**(FE가 (blockId, code, regulationVerdict)로 묶는다 — 같은 블록에 금지 · 조건부가 함께 있으면 두 칩). LLM 판정으로 바꾸지 않는다.
+            이전 저장분 `itemKey: null` 신호에 금지 · 조건부가 섞여 하나로 정할 수 없으면 null이다 — FE는 구분값이 없으면 공통 경고로 처리한다(FE 11-27 호환).
+            그 밖의 코드는 null. LLM `condition_unverifiable` 신호의 칩은 [LLM 연결 때] 정본에 올린다(사전값 기준 — AI-31).
+        itemKey:
+          type: [string, 'null']
+          description: >
+            [PRD v3.5.10 · 합의(FE 12-01) · 구현 완료·서버 배포 대기(`feature/preview-last-overflow-signals`)] 검사 항목 대응 키. `prohibited_expression`(규칙 규제) 신호에서
+            그 블록 안 사전 항목의 원본 ID(사전 `external_id` — 사전 전체 재적재에도 유지)다. 신호 단위는 블록 × 검사 항목이다 — 한 블록에 같은 코드의 신호가 항목마다 하나씩 있을 수 있다.
+            같은 블록 · 같은 항목이면 같은 값이고, 재검사해도 같은 항목이면 같은 값이다. FE는 불투명 문자열로 본다. 그 밖의 코드는 null — `mandatory_term_unapplied`는 지금처럼 블록 × 코드 1개다.
+            **목록 키(합의 FE 12-01 후속)**: 한 블록의 `signals` 목록은 (blockId, code, itemKey)로 구분한다 — 서버는 이 조합이 한 응답 안에서 겹치지 않게 낸다.
+            이 키는 **한 응답 안에서만** 쓰는 식별자다. 재검사 전후에 같은 경고인지 판단하는 키나 확정 확인 키가 아니다(확정 필수 확인은 그대로 `translation_failed`). 위치 순번도 식별자가 아니다.
+            **이전 저장분(합의 FE 12-01 후속 · 호환 형식)**: 항목 키를 저장하기 전에 채택된 규제 flag는 항목을 알 수 없어, 그 블록의 그런 flag를 `itemKey: null`인
+            `prohibited_expression` 신호 하나에 담는다 — 신호 하나에 서로 다른 사전 항목의 표현 · 위치가 섞일 수 있고 항목별 구분은 없다.
+            서버는 현재 사전으로 과거 항목 키를 추정하지 않고, 이 신호를 숨기거나 자동으로 재검사하지 않는다. 재검사로 채택되면 항목 키가 생긴다.
+        locations:
+          type: [array, 'null']
+          description: >
+            [PRD v3.5.10 · 합의(FE 11-30 위치 기준 · 12-01 · 12-01 후속) · 구현 완료·서버 배포 대기(`feature/preview-last-overflow-signals`)] 이 항목에서 걸린 문제 표현과 그 위치.
+            **문제 표현(`problemText`)은 위치를 줄 수 없어도 보존한다** — 위치를 줄 수 없으면 `start` · `end`가 **둘 다 null**인 항목으로 낸다(강조만 생략). 한쪽만 null인 항목은 없다.
+            `problemText`는 **검사 당시 번역문의 문자열**이다. 좌표가 있으면 응답의 현재 `trans1` 기준 **UTF-16 코드 단위 반개구간 `[start, end)`** 이고 `trans1.slice(start, end) === problemText`다
+            (검사 내부 좌표 — Unicode 코드 포인트 — 는 서버가 바꿔 준다). 좌표는 서버가 현재 `trans1`의 SHA-256과 채택된 검사 결과의 대상 번역문 SHA-256을 서버 안에서 대조해 같고,
+            좌표가 유효하며, 그 구간의 문자열이 `problemText`와 같을 때만 싣는다. 어느 하나라도 실패하면 좌표는 null이고 표현은 유지한다.
+            좌표 null인 표현은 현재 `trans1`과 다를 수 있다 — 서버도 FE도 현재 번역문에서 다시 찾아 위치를 만들지 않으며, 그 표현은 강조하지 않는다.
+            **좌표는 강조 가능 여부만 나타낸다.** 신호가 최신인지는 블록 `check.state` · `check.inputKey`로만 판단하며(신호는 settled일 때만 나온다), 좌표 유무로 최신성이나 대상 문자열 일치를 판단하지 않는다.
+            검사 대상 번역문 SHA 값은 이번 계약에서 공개하지 않는다(합의 FE 12-01 후속).
+            같은 구간 · 같은 좌표 없는 표현은 하나이고, 좌표 있는 항목에 이미 있는 표현은 좌표 없이 다시 내지 않는다. 문제 표현이 저장되지 않은 매칭은 항목을 만들지 않는다(빈 배열일 수 있다).
+            서버 저장값(flag의 문제 표현 · 구간)은 지우지 않는다. `prohibited_expression` 외 코드는 null.
+          items:
+            type: object
+            required: [problemText, start, end]
+            properties:
+              problemText: { type: string, description: '검사 당시 번역문에서 걸린 문자열(좌표가 없어도 보존)' }
+              start: { type: [integer, 'null'], minimum: 0, description: 'UTF-16 코드 단위 시작(포함). `end`와 함께 값이거나 함께 null(null = 강조 안 함)' }
+              end: { type: [integer, 'null'], minimum: 0, description: 'UTF-16 코드 단위 끝(제외). `start`와 함께 값이거나 함께 null' }
         basisArticle: { type: [string, 'null'], description: '조문 식별자만 (전문 미수록, OI-58)' }
         evidenceUrl: { type: [string, 'null'], format: uri, description: 'presigned, 만료 5분' }
         taskId: { type: [integer, 'null'], format: int64, description: 'translation_failed 신호에 동봉 — 이 블록을 실패시킨 현재 번역 시도(현행). [PRD v3.5.10] 확정 확인 항목의 `taskId`로 그대로 보낸다(ConfirmRequest)' }
@@ -1443,12 +1489,13 @@ components:
             [PRD v3.5.10 · 구현 완료·서버 배포 대기(기본 꺼짐) · API 권고 — FE 확인 대기] 규칙 검사 신호(`signals`의 `mandatory_term_unapplied`·`prohibited_expression`)는
             `state`가 settled일 때만 싣는다. in_progress·outdated의 `inputKey`가 이전 결과의 키여도 그 결과의 검사 신호는 싣지 않는다(「검사 중」·「검사 준비 중」 표시만).
             failed·missing·검사 대상 밖(null)도 검사 신호가 없다. `translation_failed`·`width_overflow`는 이 상태와 무관하다.
+            [합의(FE 12-01)] 검사 신호가 최신인지는 블록 revision이 아니라 이 `state` · `inputKey`로 판단한다.
         state:
           type: string
           enum: [settled, in_progress, failed, missing, outdated]
           description: >
             settled = 현재 입력 검사가 정상 종료(결과는 `signals`) / in_progress = 현재 입력 검사가 대기·실행 중 /
-            failed = 현재 입력 검사가 최종 실패(재시도 소진) — 「⚠ 검사하지 못했습니다」, 2차에는 확인 없이 확정을 통과한다. 셀러가 고칠 수 없는 검사 오류도 여기에 든다(PM 11-10): 검사 요청을 구성할 수 없는 현재 입력(섹션 공통 용어 공급 실패 — 시도 없이도 failed), 그 블록만 검사할 수 없는 입력(강제 용어끼리 충돌 · 금지/허용 같은 구간 충돌), AI 보고의 공급 · 입력 · 데이터 오류(`input_invalid` · `bundle_invalid`), 실행 때 사전 묶음 변환 실패, 검사 보고 · 요청 무결성 오류. 실패 보고의 결과는 채택하지 않는다. 범위 — 실행된 시도의 오류는 서버가 그 시도에 고정한 대상 블록 중 현재 입력이 같은 블록(보고의 블록 ID 로 정하지 않는다), 섹션 공통 용어 공급 실패(후보 형식 · ID 불일치 등)는 섹션 단위, 블록 하나의 충돌(강제 용어끼리 충돌 · 금지/허용 같은 구간 충돌)은 그 블록만 failed 다 — 같은 섹션의 다른 블록은 실제로 검사하고, 그 블록 오류가 다른 블록의 상태 · `inputKey`를 바꾸지 않는다. 충돌 블록의 입력(번역문 · 사전 데이터)이 바뀌면 다시 검사 대상이 된다. `inputKey`가 null인 failed는 다른 null과 같은 입력을 뜻하지 않는다 — FE는 `inputKey` 비교로 결과가 같다고 판단하지 않고 받은 상태를 그대로 표시한다. 대응하는 검사 작업(/tasks)이 없으므로 폴링하지 않는다(failed는 원래 폴링 대상이 아니다). 검사 요청 객체를 등록 때 저장하지 못한 입력도 failed다 — 실행하지 않은 검사 작업(`taskType: verify`, `errorCode: CHECK_REQUEST_STORE_FAILED`, 재시도 대상 아님)이 남는다 /
+            failed = 현재 입력 검사가 최종 실패(재시도 소진) — 「⚠ 검사하지 못했습니다」. 서버는 추가 확인을 요구하지 않고 확정을 받는다(FE 화면 확인 정책은 confirmReview 「검사가 최종 실패한 블록」 — PM 12-02). 셀러가 고칠 수 없는 검사 오류도 여기에 든다(PM 11-10): 검사 요청을 구성할 수 없는 현재 입력(섹션 공통 용어 공급 실패 — 시도 없이도 failed), 그 블록만 검사할 수 없는 입력(강제 용어끼리 충돌 · 금지/허용 같은 구간 충돌), AI 보고의 공급 · 입력 · 데이터 오류(`input_invalid` · `bundle_invalid`), 실행 때 사전 묶음 변환 실패, 검사 보고 · 요청 무결성 오류. 실패 보고의 결과는 채택하지 않는다. 범위 — 실행된 시도의 오류는 서버가 그 시도에 고정한 대상 블록 중 현재 입력이 같은 블록(보고의 블록 ID 로 정하지 않는다), 섹션 공통 용어 공급 실패(후보 형식 · ID 불일치 등)는 섹션 단위, 블록 하나의 충돌(강제 용어끼리 충돌 · 금지/허용 같은 구간 충돌)은 그 블록만 failed 다 — 같은 섹션의 다른 블록은 실제로 검사하고, 그 블록 오류가 다른 블록의 상태 · `inputKey`를 바꾸지 않는다. 충돌 블록의 입력(번역문 · 사전 데이터)이 바뀌면 다시 검사 대상이 된다. `inputKey`가 null인 failed는 다른 null과 같은 입력을 뜻하지 않는다 — FE는 `inputKey` 비교로 결과가 같다고 판단하지 않고 받은 상태를 그대로 표시한다. 대응하는 검사 작업(/tasks)이 없으므로 폴링하지 않는다(failed는 원래 폴링 대상이 아니다). 검사 요청 객체를 등록 때 저장하지 못한 입력도 failed다 — 실행하지 않은 검사 작업(`taskType: verify`, `errorCode: CHECK_REQUEST_STORE_FAILED`, 재시도 대상 아님)이 남는다 /
             missing = 현재 입력 검사 기록이 없음(등록 전·취소됨) / outdated = 이전 입력의 결과만 있고 현재 입력 검사가 없음.
     BlockPatchResponse:
       type: object
@@ -1561,8 +1608,8 @@ components:
           type: boolean
           description: >
             [FE 12-02] A+ 「사용자수정」 표시 — FE는 이 값으로 표시하고 `sourceBlockIds`로 원문 블록을 잇는다(원본 블록 `blockStatus`는 쓰지 않는다).
-            지금 동작: 문구가 실제로 바뀐 저장에서 true가 되고, 배치만 바꾼 저장은 바꾸지 않는다. 원래 문구로 되돌리거나 배치를 해제한 뒤의 의미는
-            미결(`docs/README.md` 7.9 ③ A12 — 지금은 한 번 true면 되돌려도 true).
+            지금 동작: 문구가 실제로 바뀐 저장에서 true가 되고, 배치만 바꾼 저장은 바꾸지 않는다. 실제 문구 수정 이력이라 한 번 true면
+            원래 문구로 되돌리거나 배치를 해제해도 true다([FE 12-03] `docs/README.md` 7.9 ③ A12).
         layoutAdjust:
           oneOf: [ { $ref: '#/components/schemas/AplusLayoutAdjust' }, { type: 'null' } ]
           description: '저장된 셀러 배치 조정. null = 셀러 조정 없음(템플릿 기본 글 영역 — FE 렌더러가 계산)'
@@ -1729,7 +1776,7 @@ components:
       properties:
         rendererId:
           type: string
-          description: '서버 렌더·측정 실행 환경 식별자 `html-typeset/<규칙판>+chromium-<Chromium 전체 버전>`(예 `html-typeset/1+chromium-159.0.8154.6`, 계약 6.7 · FE·AI 합의 11-21). 규칙판은 서버 고정본 글꼴·글꼴 힌팅·내부 경로 입출력 형식·넘침·줄 수 변환·글자 크기 대조 규칙·출력 배율 중 하나가 바뀌면 올린다. FE는 파싱하지 않고 같은지 비교(`render.result.rendererId`)와 진단에만 쓴다(FE 11-05).'
+          description: '서버 렌더·측정 실행 환경 식별자 `html-typeset/<규칙판>+chromium-<Chromium 전체 버전>`(예 `html-typeset/2+chromium-159.0.8154.6`, 계약 6.7 · FE·AI 합의 11-21). 규칙판은 서버 고정본 글꼴·글꼴 힌팅·내부 경로 입출력 형식·넘침·줄 수 변환·글자 크기 대조 규칙·출력 배율 중 하나가 바뀌면 올린다. FE는 파싱하지 않고 같은지 비교(`render.result.rendererId`)와 진단에만 쓴다(FE 11-05).'
         bundleId:
           type: [string, 'null']
           description: '서버가 그릴 때 여는 FE 빌드 식별자 `fe-<FE 전체 SHA 40자>`(계약 6.7 · FE·AI 합의 11-21). 렌더 고정 입력에 들어가므로 바뀌면 `inputFingerprint`가 바뀌고 이전 결과는 `isCurrent = false`다. 서버에 FE revision 설정이 없거나 전체 SHA 40자가 아니면 null(그때 서버 렌더는 실패한다). FE는 파싱하지 않고 같은지만 본다'
@@ -1901,6 +1948,7 @@ components:
         - 블록 하나에 같은 코드의 경고가 여럿이어도 블록·코드 단위로 한 번 확인한다 — 현행.
 
         - 확인한 목록은 감사 로그에 블록 ID·코드·확인 기준(`taskId`)·revision으로 남긴다(PM C3) — 계약 확정·서버 구현 대기.
+          기록 대상은 이 요청의 필수 확인(`translation_failed`)뿐이다. 12월 규칙 · LLM 경고와 검사 실패의 확인은 FE 화면에서만 하며 서버에 기록하지 않는다(PM 12-02 — confirmReview 「검사가 최종 실패한 블록」).
 
         - 집합이 다르면 409 INVALID_STATE(`details.warnings` = 서버 집합) — 현행. 여기에 `details.reason: acknowledgement_mismatch`를 붙이는 것은 구현 완료·서버 배포 대기.
       properties:
@@ -3099,7 +3147,8 @@ paths:
         그 채널이 지금 활성이고 `specType`이 `site`여야 시작한다. 아니면 400 `VALIDATION_ERROR` — `details.fields`에 `loc: [body, channelSpecId]` 항목,
         새 `error.code` · `details.reason` 없음(`msg` 값은 정하지 않았다). 실행 · 시도를 만들지 않고 작업 값은 그대로다.
         A+ 작업(`code: amazon_us_aplus`)의 채널 누락 · 잘못된 조합을 원본 경로나 다른 규격으로 바꿔 진행하지 않는다.
-        미합의(README 7.9 ③ O5 · O6): A+가 아닌 `site` 채널(`coupang` 등)의 분석 시작 처리, N2 오류 [다시 시도]에도 이 조건을 적용할지(지금은 최초 분석만).
+        A+가 아닌 `site` 채널(`coupang` 등)에도 이 조건을 적용한다([FE 12-03] README 7.9 ③ O6).
+        미합의(README 7.9 ③ O5): N2 오류 [다시 시도]에도 이 조건을 적용할지(지금은 최초 분석만).
       responses:
         '202':
           description: '분석 수락'
@@ -3432,7 +3481,8 @@ paths:
                         check: { state: settled, inputKey: 'acb339a1e3e7778195234415eee880f44a6dd39afdb04449de716024e62d896f' } }
                     - { id: 302, sectionId: 12, displayTop: 0, blockOrder: 2, role: body, isExcluded: false, sourceKo: '수분 장벽 강화', trans1: 'Strengthens the moisture barrier',
                         trans2: null, blockStatus: machine, bbox: { x: 40, y: 200, w: 520, h: 48 }, charCount: 32, charLimit: null, overflow: false, autoAdjust: null,
-                        signals: [ { code: prohibited_expression, reason: null, basisArticle: null, evidenceUrl: null } ], alternativeExpression: null, revision: 7,
+                        signals: [ { code: prohibited_expression, reason: null, basisArticle: null, evidenceUrl: null, itemKey: 'RG-901', regulationVerdict: regulated,
+                                     locations: [ { problemText: 'Strengthens', start: 0, end: 11 } ] } ], alternativeExpression: null, revision: 7,
                         layoutAdjust: { box: { x: 27.5, y: 211.05, w: 546, h: 50.4 }, fontScale: 1.05 },
                         sectionInputFingerprint: '1e63cd666daef3dfea54103f162faf5c06e711cc17a00b24a294289ebd3df51d',
                         check: { state: settled, inputKey: 'c3e85b395960bf0d665223f9cf44efe893b460ab06a782ba07808565ed62d559' } }
@@ -4144,7 +4194,7 @@ paths:
 
         - 구현 완료·서버 배포 대기(기본 꺼짐 — 활성화는 별도): 규칙 검사 연결·검사 중 확정 거절(409 `check_not_settled`)·검사 최종 실패 통과(셀러가 고칠 수 없는 검사 오류 포함 — PM 11-10)
 
-        - 계약 확정·서버 구현 대기: 확인 기록 감사 로그
+        - 계약 확정·서버 구현 대기: 확인 기록 감사 로그(`translation_failed` 필수 확인만 — 12월 FE 화면 확인은 대상 아님, PM 12-02)
 
         - 구현 완료·서버 배포 대기: `translation_failed` 확인 기준 `taskId`(선택 필드) 검증 · 409 `acknowledgement_mismatch`·`acknowledgement_outdated`
 
@@ -4166,7 +4216,10 @@ paths:
         - 미리보기 재렌더가 진행 중이어도 확정을 허용한다 — 현행(진행 중 재렌더는 취소하고 N6가 다시 그린다).
         - **검사 중 확정 거절**([PRD v3.5.10 · 합의(PM 10-29 · 409 구분 FE 11-04) · 구현 완료·서버 배포 대기(기본 꺼짐)]) — 확정 대상 번역문에 필요한 규칙 검사가 끝나지 않았으면
           서버가 409 INVALID_STATE `details.reason: check_not_settled`로 확정을 거절하고, 화면은 같은 동안 [저장하러 가기]를 비활성으로 둔다(F-CFM-09 J110⑥). 아래 「규칙 검사 연결」.
-        - 검사가 최종 실패한 블록(「⚠ 검사하지 못했습니다」)은 추가 확인 없이 확정을 통과한다 — 구현 완료·서버 배포 대기(기본 꺼짐). 셀러가 고칠 수 없는 검사 오류(용어 공급 실패 · 강제 용어 충돌 · 금지/허용 같은 구간 충돌 · `input_invalid` · `bundle_invalid` · 사전 묶음 변환 실패 · 검사 보고/요청 무결성 오류)도 failed 로 보이고 확정을 막지 않는다(PM 11-10). 다른 확정 조건(확인 집합 · `taskId`)은 그대로다. 검사 요청 객체 저장에 실패한 입력도 failed 로 보이고 확정을 막지 않는다(실행 없음 · `errorCode: CHECK_REQUEST_STORE_FAILED`). 현재 inputKey 를 계산할 수 없는 입력은 failed · `inputKey: null`(블록 저장은 200 + 그 상태). 검사 부가 처리 오류는 번역 저장을 되돌리지 않고, 등록되지 못한 섹션 때문에 N4 에서 멈추지 않는다(DB 오류는 기존대로 저장 실패). 실패 범위: 섹션 공통 용어 공급 실패는 섹션, 블록 하나의 충돌(강제 용어끼리 · 금지/허용 같은 구간)은 그 블록만 failed 이고 같은 섹션의 다른 블록은 실제로 검사한다.
+        - 검사가 최종 실패한 블록(「⚠ 검사하지 못했습니다」)은 **서버가 추가 확인을 요구하지 않고** 확정을 통과시킨다 — 구현 완료·서버 배포 대기(기본 꺼짐).
+          **확인은 FE 화면에서 한다**([PM 12-02 · 사용자 전달]): 12월에는 규칙 검사 실패와 미해결 규제 경고(`prohibited_expression`)를 확정 전에 FE 화면에서 확인받는다.
+          이것은 화면 처리이며 서버 계약을 늘리지 않는다 — 서버 확인 이력 · 새 확인 API · 이 확인을 이유로 한 확정 409는 없다. 확정 요청 `acknowledgedWarnings`에 이 항목을 넣어도 서버는 무시하고,
+          서버가 요구하는 필수 확인은 그대로 `translation_failed`뿐이다(ConfirmRequest). 셀러가 고칠 수 없는 검사 오류(용어 공급 실패 · 강제 용어 충돌 · 금지/허용 같은 구간 충돌 · `input_invalid` · `bundle_invalid` · 사전 묶음 변환 실패 · 검사 보고/요청 무결성 오류)도 failed 로 보이고 확정을 막지 않는다(PM 11-10). 다른 확정 조건(확인 집합 · `taskId`)은 그대로다. 검사 요청 객체 저장에 실패한 입력도 failed 로 보이고 확정을 막지 않는다(실행 없음 · `errorCode: CHECK_REQUEST_STORE_FAILED`). 현재 inputKey 를 계산할 수 없는 입력은 failed · `inputKey: null`(블록 저장은 200 + 그 상태). 검사 부가 처리 오류는 번역 저장을 되돌리지 않고, 등록되지 못한 섹션 때문에 N4 에서 멈추지 않는다(DB 오류는 기존대로 저장 실패). 실패 범위: 섹션 공통 용어 공급 실패는 섹션, 블록 하나의 충돌(강제 용어끼리 · 금지/허용 같은 구간)은 그 블록만 failed 이고 같은 섹션의 다른 블록은 실제로 검사한다.
         - 저장되지 않은 번역문이 남아 있을 때 개수를 안내하는 확인창 — 화면(FE). 검사 중 거절·비활성을 해제하지 않는다.
         - 블록 넘침 경고는 표시만 하고 확정을 막지 않는다 — 현행.
         - 필수 확인 대상은 `translation_failed`다 — 현행. `mandatory_term_unapplied`는 확인 대상이 아니다 — 현행. 확인 기준 `taskId`·감사 로그는 ConfirmRequest 설명.
@@ -4174,17 +4227,34 @@ paths:
 
         **[PRD v3.5.10 · 구현 완료·서버 배포 대기(기본 꺼짐)] 규칙 검사 연결**(실행계획 BE 6번 · 2차 J 묶음)
 
-        - 정책(PM 확정): 검사 중에는 확정할 수 없고 화면도 비활성이다. 최종 실패는 「⚠ 검사하지 못했습니다」로 안내하고 2차에는 확인 없이 확정을 통과한다.
+        - 정책(PM 확정): 검사 중에는 확정할 수 없고 화면도 비활성이다. 최종 실패는 「⚠ 검사하지 못했습니다」로 안내하고, 서버는 추가 확인을 요구하지 않고 확정을 받는다.
+          12월 FE 화면 확인(규칙 검사 실패 · 미해결 규제 경고 — PM 12-02)은 화면 처리다 — 위 「검사가 최종 실패한 블록」.
           **글자가 바뀌지 않은 박스·배율 변경과 섹션 제외·복원은 규제·강제 용어 검사를 다시 실행하지 않는다**(PM 11-04).
 
         - 활성 검사(2차 — AI 회신): 규칙 검사(`run_text_check`)만. 결과는 블록별 flag이고 화면에는 기존 `signals`(SignalCode)로 낸다.
 
         - **검사 신호 연결**(기존 계약 대응 — API 6-11 확인 · 구현 완료·서버 배포 대기(기본 꺼짐)): 강제 용어 미적용 flag → `mandatory_term_unapplied`,
           규칙 규제 flag 중 사전 원판정이 regulated·conditional인 것 → `prohibited_expression`. allowed·그 밖의 원판정 값은 신호로 내지 않는다.
-          신호는 확인 필요 표시이며 위반 확정이 아니다. `reason`·`basisArticle`·`evidenceUrl`은 null, `taskId`·`retryable`은 `translation_failed` 전용이라 null.
+          신호는 확인 필요 표시이며 위반 확정이 아니다. `basisArticle`·`evidenceUrl`은 null, `taskId`·`retryable`은 `translation_failed` 전용이라 null.
+          규칙 `prohibited_expression`의 `reason`은 검사 요청 때 고정한 사전 묶음의 사유 원문(없으면 null — AI-10), `regulationVerdict`는 사전 원판정값(AI-30)이다 — 둘 다 채택 때 저장한 값이다.
           원판정 값은 검사 결과를 채택할 때 저장하고, 나중에 사전이 바뀌어도 저장값으로 판단한다. 원판정 값이 없는 이전 저장분은 신호로 내지 않는다(현재 사전으로 추정하지 않는다).
-          [API 권고 — FE 확인 대기] 블록의 `check.state`가 settled일 때만 내고, 같은 블록·같은 코드는 1개로 묶는다. `GET /blocks`와 블록 저장 응답이 같은 규칙을 쓴다.
+          블록의 `check.state`가 settled일 때만 낸다. `GET /blocks`와 블록 저장 응답이 같은 규칙을 쓴다.
           N3 원문 판정과 합치거나 지우지 않으며, 확정의 필수 확인 대상(`translation_failed`)에는 들어가지 않는다 — 확인 집합·`taskId` 판정은 그대로다.
+
+        - **신호 단위 · 항목 · 위치**([PRD v3.5.10 · 합의(FE 11-30 · 12-01 · 12-01 후속) · 구현 완료·서버 배포 대기(`feature/preview-last-overflow-signals` · 기본 꺼짐)]):
+          `prohibited_expression`은 **블록 × 검사 항목(`itemKey` = 블록 안 사전 `external_id`)** 으로 하나씩 낸다 — 같은 항목의 매칭 여러 개는 한 신호의 `locations`로 모은다.
+          칩은 사전값 기준이다(AI-31) — FE가 (blockId, code, `regulationVerdict`)로 묶되 항목별 문제 표현 · 사유는 그대로 둔다. `regulationVerdict`가 null이면(이전 저장분에 금지 · 조건부가 섞임) 공통 경고 칩이다.
+          `mandatory_term_unapplied`는 지금처럼 같은 블록 · 같은 코드 1개다.
+          목록 키는 (blockId, code, itemKey) — 한 응답 안에서만 쓰는 식별자다(재검사 전후 동일성 · 확정 확인 키 아님).
+          최신성은 revision이 아니라 `check.state` · `check.inputKey`로 판단한다(배치만 바꾼 저장은 revision이 올라도 결과가 그대로 settled). 문제 표현은 늘 보존하고, 강조 좌표는
+          서버가 검사 대상 번역문 SHA-256을 현재 `trans1`과 서버 안에서 대조하고 구간 문자열을 확인한 뒤에만 UTF-16으로 싣는다. 어느 하나라도 실패하면 `start` · `end`가 둘 다 null이다
+          (`ReviewSignal.locations`). 좌표는 강조 가능 여부일 뿐 최신성 판단에 쓰지 않는다. SHA 값은 공개하지 않는다.
+          이전 저장분(항목 키 없음)은 `itemKey: null` 한 신호에 여러 표현 · 위치를 담는 호환 형식이다(현재 사전 추정 · 숨김 · 자동 재검사 없음 — `ReviewSignal.itemKey`).
+          서버는 출처별 위치와 대응(규칙 매칭 구간 · 항목)을 저장값에 그대로 보존한다 — 화면에 위치 출처를 따로 표시하지 않아도 내부 출처 · 대응 정보를 지우지 않는다.
+          규칙 사유(`reason`)는 고정 사전 묶음의 사유 원문(AI-10), 금지 · 조건부 구분은 `regulationVerdict`(AI-30)로 낸다 — `ReviewSignal` 해당 필드.
+          **[LLM 연결 때] 지금 제공하지 않는 것**: LLM 검사 결과 — 같은 (블록, `itemKey`) 신호 안의 규칙 · LLM 두 축 병합(각 축의 유효성 · 판단 이유 · 문제 표현 · 위치 · 사유 대응 보존)은 합의(FE 12-01),
+          LLM 판단 이유 · `unverifiedConditions` 각각 전달(AI-12-1)과 `condition_unverifiable` 칩(사전값 기준 — AI-31)은 AI 확인 완료지만, 공개 필드 · 최신성 키는 LLM 연결 작업에서 정본에 올린다.
+          지금 LLM 결과는 공개 신호로 나가지 않는다.
 
         - 등록 단위: 섹션(검사 가능한 블록 전체 — 포함 섹션·제외되지 않은 블록·비공백 원문·비공백 번역문).
 
@@ -4203,11 +4273,11 @@ paths:
         - **블록 상태와 FE 처리 — 계약 확정(FE 동의, 11-03)**(블록 `check.state` — 검사 대상이 아니면 null). 확정 버튼은 포함 섹션 검사 대상 블록의 상태로 정한다:
           settled = 결과(`signals`) 표시. 모든 블록이 settled·failed면 버튼 활성 /
           in_progress = 「검사 중」 표시, 버튼 **비활성**(PRD J110⑥). /tasks(taskType=verify, unitType=section)를 기존 2초 폴링으로 추적하고 끝나면 /blocks 재조회 /
-          failed = 「⚠ 검사하지 못했습니다」, 버튼 활성 — 2차에는 확인 없이 확정을 통과한다 /
+          failed = 「⚠ 검사하지 못했습니다」, 버튼 활성 — 서버는 추가 확인 없이 확정을 받는다(확정 전 화면 확인은 FE 정책 — PM 12-02) /
           missing·outdated = 「검사 준비 중」 표시, 버튼 **활성으로 둔다**(정상 흐름에서는 생기지 않는 상태). 화면 진입·재조회 때 그대로면 확정 요청이 보조 복구 경로가 되어
           서버가 검사를 등록하고 409 `check_not_settled`로 답한다 → 그 블록이 in_progress가 되고 버튼이 비활성으로 바뀐다. 버튼을 막아 복구 요청이 나가지 않는 일이 없게 한다.
 
-        - **확정 조건**: 포함 섹션의 검사 대상 블록이 모두 `settled`·`failed`이면 통과한다(2차에는 `failed`도 확인 없이 통과 — 거절은 검사 중·미종료만).
+        - **확정 조건**: 포함 섹션의 검사 대상 블록이 모두 `settled`·`failed`이면 통과한다(`failed`도 서버는 추가 확인을 요구하지 않는다 — 서버 거절은 검사 중·미종료만. 화면 확인은 FE 정책 — PM 12-02).
           그 밖의 블록이 있으면 409 INVALID_STATE `details.reason: check_not_settled`, `details.blocks: [{blockId, state}]`, 이 요청이 검사를 등록한 블록 `details.registeredBlockIds`(FE 확정 — 등록으로 생긴 409를 다른 충돌과 구분).
           `missing`·`outdated`이면 같은 요청에서 서버가 검사를 등록한다. **실행할 검사를 새로 등록했으면** 등록을 커밋하고 확정은 409 `check_not_settled`로 거절한다(`registeredBlockIds` = 실행 등록한 블록). FE는 그 블록이 `in_progress`가 된 것을 보고 끝나기를 기다린다.
           **실행할 검사 없이 그 입력의 검사 실패만 기록했으면**(예: 고정 요청 저장 실패 — `CHECK_REQUEST_STORE_FAILED`) 같은 요청에서 다시 판정한다. 모두 `settled`·`failed`이면 나머지 확정 조건(확인 집합·`taskId`)을 이어서 본다 — `missing`·`outdated` 블록이 있던 화면에서도 200이 될 수 있다. 그 요청이 다른 조건으로 거절되면 이번 기록도 함께 되돌린다(거절 응답에는 쓰기가 없다) — 다음 확정 요청이 다시 판정한다.

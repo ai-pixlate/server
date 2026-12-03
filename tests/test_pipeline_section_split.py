@@ -68,6 +68,57 @@ def test_synthetic_sample_matches_expected_split(cfg, tmp_path):
     assert Image.open(res.sections[1].image_path).size == (600, 440)
 
 
+# ---- 섹션 이미지 모드 — 알파가 전부 불투명한 RGBA만 RGB로 저장 ------------------------------------
+def _rgba_source(transparent_at: tuple[int, int] | None = None, alpha: int = 0) -> Image.Image:
+    """위 100px 회색 · 아래 100px 흰색인 600×200 RGBA. 알파는 전부 255이고, transparent_at을 주면 그 픽셀만 alpha."""
+    rgb = _image(200, [(0, 100, GRAY)])
+    _text_rows(rgb, 40)
+    im = rgb.convert("RGBA")
+    if transparent_at is not None:
+        r, g, b, _ = im.getpixel(transparent_at)
+        im.putpixel(transparent_at, (r, g, b, alpha))
+    return im
+
+
+def _src() -> SourceImage:
+    return SourceImage(source_image_id=7, upload_order=1, path="unused.png")
+
+
+def test_opaque_rgba_sections_are_saved_as_rgb_with_same_pixels(tmp_path):
+    im = _rgba_source()
+    res = ss.crop_sections(_src(), im, [100], tmp_path)
+    for s in res.sections:
+        saved = Image.open(s.image_path)
+        assert saved.mode == "RGB"
+        expected = im.crop((0, s.top_offset, im.width, s.top_offset + s.height)).convert("RGB")
+        assert saved.tobytes() == expected.tobytes()
+
+
+@pytest.mark.parametrize("alpha", [0, 254])
+def test_section_with_non_opaque_pixel_keeps_rgba_and_others_become_rgb(tmp_path, alpha):
+    im = _rgba_source(transparent_at=(10, 150), alpha=alpha)
+    res = ss.crop_sections(_src(), im, [100], tmp_path)
+    top, bottom = (Image.open(s.image_path) for s in res.sections)
+    assert top.mode == "RGB"
+    assert bottom.mode == "RGBA"
+    assert bottom.tobytes() == im.crop((0, 100, im.width, 200)).tobytes()
+
+
+def test_rgb_source_sections_are_byte_identical_to_plain_crop(tmp_path):
+    im = _rgba_source().convert("RGB")
+    res = ss.crop_sections(_src(), im, [100], tmp_path)
+    for i, s in enumerate(res.sections):
+        plain = tmp_path / f"plain_{i}.png"
+        ss.save_png(im.crop((0, s.top_offset, im.width, s.top_offset + s.height)), plain)
+        assert Path(s.image_path).read_bytes() == plain.read_bytes()
+
+
+@pytest.mark.parametrize("mode", ["L", "P", "LA", "CMYK"])
+def test_other_modes_are_left_unchanged(mode):
+    im = Image.new(mode, (4, 4))
+    assert ss.opaque_rgba_to_rgb(im) is im
+
+
 def test_color_transition_is_first_row_of_new_color(cfg):
     im = _image(1200, [(700, 1200, GRAY)])
     _text_lines(im, 0, 700)

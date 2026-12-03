@@ -178,6 +178,10 @@ def confirm(db: Session, job_id: int, seller_id: int, acknowledged: list[dict[st
         raise ConfirmRejected(409, "INVALID_STATE", f"확정은 N5 에서만({job['current_step']}/{job['status']})")
     if not common.visible_sections(db, job_id, include_only=True):
         raise ConfirmRejected(409, "ALL_SECTIONS_EXCLUDED", "all sections are excluded")
+    if db.execute(text(  # A+ 결과 판의 포함 모듈 0개 — 같은 코드 재사용(README 7.9 ① 「모듈 제외」 · A+ 화면엔 섹션 제외가 없다 PM P2)
+            "SELECT EXISTS (SELECT 1 FROM aplus_result WHERE job_id = :j) AND NOT EXISTS (SELECT 1 FROM aplus_module m "
+            "JOIN aplus_result r ON r.id = m.result_id WHERE r.job_id = :j AND m.bucket = 'include')"), {"j": job_id}).scalar():
+        raise ConfirmRejected(409, "ALL_SECTIONS_EXCLUDED", "all A+ modules are excluded")
     run = execution.active_run(db, job_id, "downstream")
     if run is not None:
         busy = db.execute(

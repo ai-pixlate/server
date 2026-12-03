@@ -94,7 +94,8 @@ def _manifest(req: AnalyzeRequest, cfg: dict[str, Any]) -> dict[str, Any]:
         "sources": [{"source_image_id": s.source_image_id, "upload_order": s.upload_order, "sha256": s.sha256}
                     for s in sorted(req.sources, key=lambda s: s.upload_order)],
         "use_llm": req.use_llm,
-        "config": {k: snap[k] for k in ("section", "ocr", "merge")},
+        # ③은 저신뢰 영역 기준으로 ⑥ `inpaint.score_min`을 같이 쓴다(사용자 결정 2026-12-03) — 그 값만 함께 넣는다
+        "config": {**{k: snap[k] for k in ("section", "ocr", "merge")}, "inpaint": {"score_min": snap["inpaint"]["score_min"]}},
         "prompts": {"section": _prompt_sha(cfg["section"]["prompt_path"]),
                     "merge": merge_prompt_sha(cfg) if req.use_llm else None},
     }

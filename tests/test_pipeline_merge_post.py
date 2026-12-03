@@ -273,12 +273,24 @@ def test_superscript_marker_stays_at_the_end_of_its_row():
 
 def test_small_overlapping_fragment_does_not_break_the_row():
     # 큰 글자(높이 87 · 79 · 80) 사이에 낀 작은 중첩 영역(높이 45, #40 조각 후보 — 텍스트 그대로 보존).
-    # 중심 318.5 · 318.5 · 319.5 · 319 → 한 가로줄, gutter 없음 → 한 Line(조각 텍스트는 줄 안에 남는다)
+    # 중심 318.5 · 318.5 · 319.5 · 319 → 한 가로줄, gutter 없음 → 한 Line(조각 텍스트는 줄 안에 남는다).
+    # 가로줄 묶기만 보려고 조각 score를 기준(0.5) 이상으로 둔다 — 실제 사례 값(0.28)은 아래 저신뢰 테스트
     regs = [R("r2", 151, 275, 141, 87, "이런"), R("r3", 297, 279, 279, 79, "분들에게"),
-            R("r5", 545, 297, 55, 45, "I", 0.28), R("r4", 573, 279, 271, 80, "추천해요")]
+            R("r5", 545, 297, 55, 45, "I", 0.9), R("r4", 573, 279, 271, 80, "추천해요")]
     res = run(regs, xycut=True)
     assert texts(res) == ["이런 분들에게 I 추천해요"]
     assert [r.region_key for r in res.blocks[0].source_lines[0].regions] == ["r2", "r3", "r5", "r4"]
+
+
+def test_low_score_fragment_leaves_the_row_as_an_empty_block():
+    # 같은 배치에서 조각 score가 실제 사례 값(0.28 < inpaint.score_min 0.5)이면 저신뢰 영역 — 병합에 끼지 않고
+    # 원문이 빈 단독 블록이 된다. 원시 영역의 text · score는 그대로다(사용자 결정 2026-12-03)
+    regs = [R("r2", 151, 275, 141, 87, "이런"), R("r3", 297, 279, 279, 79, "분들에게"),
+            R("r5", 545, 297, 55, 45, "I", 0.28), R("r4", 573, 279, 271, 80, "추천해요")]
+    res = run(regs, xycut=True)
+    assert texts(res) == ["이런 분들에게 추천해요", ""]
+    low = res.blocks[1].source_lines[0]
+    assert low.text == "" and [(r.region_key, r.text, r.score) for r in low.regions] == [("r5", "I", 0.28)]
 
 
 def two_columns_inside_one_region():

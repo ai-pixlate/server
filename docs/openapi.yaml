@@ -1574,8 +1574,8 @@ components:
           type: boolean
           description: >
             [FE 12-02] A+ 「사용자수정」 표시 — FE는 이 값으로 표시하고 `sourceBlockIds`로 원문 블록을 잇는다(원본 블록 `blockStatus`는 쓰지 않는다).
-            지금 동작: 문구가 실제로 바뀐 저장에서 true가 되고, 배치만 바꾼 저장은 바꾸지 않는다. 원래 문구로 되돌리거나 배치를 해제한 뒤의 의미는
-            미결(`docs/README.md` 7.9 ③ A12 — 지금은 한 번 true면 되돌려도 true).
+            지금 동작: 문구가 실제로 바뀐 저장에서 true가 되고, 배치만 바꾼 저장은 바꾸지 않는다. 실제 문구 수정 이력이라 한 번 true면
+            원래 문구로 되돌리거나 배치를 해제해도 true다([FE 12-03] `docs/README.md` 7.9 ③ A12).
         layoutAdjust:
           oneOf: [ { $ref: '#/components/schemas/AplusLayoutAdjust' }, { type: 'null' } ]
           description: '저장된 셀러 배치 조정. null = 셀러 조정 없음(템플릿 기본 글 영역 — FE 렌더러가 계산)'
@@ -3095,7 +3095,8 @@ paths:
         그 채널이 지금 활성이고 `specType`이 `site`여야 시작한다. 아니면 400 `VALIDATION_ERROR` — `details.fields`에 `loc: [body, channelSpecId]` 항목,
         새 `error.code` · `details.reason` 없음(`msg` 값은 정하지 않았다). 실행 · 시도를 만들지 않고 작업 값은 그대로다.
         A+ 작업(`code: amazon_us_aplus`)의 채널 누락 · 잘못된 조합을 원본 경로나 다른 규격으로 바꿔 진행하지 않는다.
-        미합의(README 7.9 ③ O5 · O6): A+가 아닌 `site` 채널(`coupang` 등)의 분석 시작 처리, N2 오류 [다시 시도]에도 이 조건을 적용할지(지금은 최초 분석만).
+        A+가 아닌 `site` 채널(`coupang` 등)에도 이 조건을 적용한다([FE 12-03] README 7.9 ③ O6).
+        미합의(README 7.9 ③ O5): N2 오류 [다시 시도]에도 이 조건을 적용할지(지금은 최초 분석만).
       responses:
         '202':
           description: '분석 수락'

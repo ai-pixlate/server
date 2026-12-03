@@ -73,6 +73,26 @@ def _require_leaf_category(db: Session, category_id: int | None) -> None:
     raise StartRejected(400, "VALIDATION_ERROR", message, fields=[{"loc": ["body", "categoryId"], "msg": msg}])
 
 
+def _require_site_channel(db: Session, spec_type: str | None, channel_spec_id: int | None) -> None:
+    """최초 분석의 채널 조건(analyzeStart 「최초 분석의 채널 조건」 · README 7.9 ①) — 저장된 specType 이 site 이면 저장된
+    channelSpecId 가 있고, 그 채널이 지금 활성이고 specType 이 site 여야 한다. 아니면 400 VALIDATION_ERROR ·
+    details.fields(loc body.channelSpecId) — 실행 · 시도를 만들지 않고, 원본 경로나 다른 규격으로 바꿔 진행하지 않는다.
+    site 가 아니면 보지 않는다(원본 규격 작업은 지금 그대로). msg 문자열은 계약 값이 아니다.
+    """
+    if spec_type != "site":
+        return
+    if channel_spec_id is None:
+        message, msg = "channelSpecId is required", "channel spec is required"
+    else:
+        row = db.execute(text("SELECT spec_type, is_active FROM channel_spec WHERE id = :c"), {"c": channel_spec_id}).mappings().first()
+        if row is not None and row["is_active"] is True and row["spec_type"] == "site":
+            return
+        message = "invalid channelSpecId"
+        msg = ("unknown channel spec" if row is None else
+               "channel spec is not active" if row["is_active"] is not True else "channel spec is not a site spec")
+    raise StartRejected(400, "VALIDATION_ERROR", message, fields=[{"loc": ["body", "channelSpecId"], "msg": msg}])
+
+
 def _content_allowlist() -> set[str] | None:
     """content_type 허용 목록. 목록 확정 전에는 BE가 허용값을 만들지 않는다(D7) — 설정이 없으면 검사하지 않는다."""
     import os
@@ -126,6 +146,9 @@ def start_analysis(db: Session, job_id: int, seller_id: int) -> dict[str, Any]:
     # 거절이면 호출자가 rollback 한다(위 sha256 보충도 되돌아간다).
     if job["current_step"] == "N1":
         _require_leaf_category(db, job["display_category_id"])
+        # 최초 분석의 채널 조건(analyzeStart · README 7.9 ①) — 카테고리 다음 자리(여러 조건이 함께 틀릴 때의 순서 = FE 합의 · 사용자 전달 12-01).
+        # N2 [다시 시도]에도 적용할지는 미합의(README 7.9 ③ O5) — 지금은 카테고리와 같이 최초 분석에만 둔다.
+        _require_site_channel(db, job["spec_type"], job["channel_spec_id"])
     sources = [{"source_image_id": r["id"], "upload_order": r["upload_order"], "key": r["file_url"], "sha256": r["sha256"],
                 "width": r["width"], "height": r["height"]} for r in rows]
     manifest = {

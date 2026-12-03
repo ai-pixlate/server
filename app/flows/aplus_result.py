@@ -1,0 +1,145 @@
+"""A+ 7칸 구성 결과(AI `AplusPlan`) → 결과 판 저장(0021 표) 변환 — README 7.9 ① 조회 · 저장 계약(D1 ~ D6)의 저장 원천.
+
+- 확정 범위만 옮긴다: 모듈 = 구성 자리(`slot` → `position`) · 템플릿 · 배치 변형 · `mode` · `mirror` / 텍스트 슬롯 = 값이 있는 글 칸
+  (`label` · `headline` · `subheadline` · `body` · 반복 항목 `title` · `body` — AI `typeset.text_fields` 와 같은 칸) · 문구 · 출처 블록(`blk_{id}` → id, 넣은 순서) /
+  빈 자리(`template` 없음) = `omittedPositions`.
+- **값 이름이 정해지지 않은 것은 이 모듈이 정하지 않는다**(README 7.9 ③ A9 · AI-38): 모듈 `state` · 슬롯 `textOrigin` · 생략 `reason` 은
+  호출자가 넘긴다(`ResultValues`). 계약이 정해지기 전에는 운영 호출자가 없다 — 작업 흐름(N4 A+ 단계)에 연결하지 않았다(AI-32 답 전).
+- 이미지 칸(`image` · `mark` · 항목 `image`) · 압축 결과 · 재검사 결과는 옮기지 않는다(③ A11 · S — 표도 없음).
+- 작업당 결과 판은 하나다(0021 `uq_aplus_result_job`). 이미 있으면 `AplusResultExists` 로 멈춘다 — 이 검사는 저장 불변식이다.
+  같은 실행의 재처리 · 중복 전달을 막는 근거는 실행 구조(인계 등록 멱등 · 채택 상태 · 채택 한 트랜잭션 — app/execution.py)이며,
+  PM 12-02 A3(사용자 재구성 경로를 만들지 않음 — ③ P1)은 제품 범위일 뿐 워커 재처리 금지의 근거가 아니다.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from typing import Any, Callable, Mapping
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.flows.common import parse_key
+
+MODULE_TEXT_FIELDS = ("label", "headline", "subheadline", "body")  # pipeline.aplus.content.TEXT_FIELDS 와 같다
+ITEM_TEXT_FIELDS = ("title", "body")  # pipeline.aplus.content.ITEM_TEXT_FIELDS 와 같다
+
+
+class AplusResultExists(Exception):
+    """작업에 결과 판이 이미 있다(작업당 하나 — `uq_aplus_result_job`).
+
+    실행 구조 안에서는 여기까지 오지 않는다: 같은 인계의 재전달은 채택 상태(adopted)에서, 채택 중 중단은 트랜잭션 롤백(결과 판도 함께
+    사라짐)에서, 같은 시도의 다른 인계는 시도 done · 권한 조건에서 걸러진다. 그래도 걸리면 구조 밖 상황(다른 시도 · 실행이 이미 저장)이라
+    다시 시도해도 같은 결과다 — 호출자(채택 핸들러)는 일시 오류로 두지 말고 영구 거절로 바꿔야 한다(일반 예외는 채택 재시도로 반복된다)."""
+
+
+@dataclass(frozen=True)
+class SlotDraft:
+    field: str
+    item_index: int | None
+    field_path: str
+    text: str
+    source_block_ids: list[int]
+
+
+@dataclass(frozen=True)
+class ModuleDraft:
+    position: int
+    template: str
+    layout: str
+    mode: str | None
+    mirror: bool
+    errors: tuple[str, ...]  # AI 칸 규칙 위반(PM 11-27 4-1 오류 모듈 — 공개 `state` 값은 미정)
+    texts: list[SlotDraft] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class ResultDraft:
+    modules: list[ModuleDraft]
+    omitted_positions: list[int]
+
+
+@dataclass(frozen=True)
+class ResultValues:
+    """값 이름이 미정인 공개 필드(③ A9) — 계약이 정해지면 호출자가 그 값으로 채운다. 이 모듈은 기본값을 두지 않는다."""
+    module_state: Callable[[ModuleDraft], str]
+    text_origin: Callable[[ModuleDraft, SlotDraft], str]
+    omitted_reason: Callable[[int], str]
+
+
+def _block_ids(keys: list[str], where: str) -> list[int]:
+    ids = [parse_key(k, "blk") for k in keys]
+    if any(i is None for i in ids):
+        raise ValueError(f"{where}: 서버 블록 키가 아닌 출처 {keys}")  # 구성 입력은 aplus_input 이 blk_{id} 로만 만든다
+    return [i for i in ids if i is not None]
+
+
+def _slot(name: str, item_index: int | None, value: Any, where: str) -> SlotDraft:
+    path = name if item_index is None else f"items[{item_index}].{name}"
+    return SlotDraft(field=name, item_index=item_index, field_path=path, text=value.text,
+                     source_block_ids=_block_ids(list(value.origin_block_keys), f"{where}.{path}"))
+
+
+def draft_from_plan(plan: Any) -> ResultDraft:
+    """`AplusPlan`(status ok) → 저장할 모듈 · 슬롯 초안. 구성 실패(status failed)는 입력 오류 — 결과 판을 만들지 않는다."""
+    if plan.status != "ok" or plan.slots is None:
+        raise ValueError(f"구성 실패 결과로 결과 판을 만들지 않는다: {plan.status} · {plan.error}")
+    modules, omitted, seen = [], [], set()
+    for sp in plan.slots:
+        if sp.slot in seen:
+            raise ValueError(f"구성 자리 {sp.slot} 이 둘 이상이다")
+        seen.add(sp.slot)
+        if sp.template is None or sp.module is None:
+            omitted.append(sp.slot)
+            continue
+        m, where = sp.module, f"slot{sp.slot}"
+        texts = [_slot(n, None, getattr(m, n), where) for n in MODULE_TEXT_FIELDS if getattr(m, n) is not None]
+        for i, it in enumerate(m.items):
+            texts += [_slot(n, i, getattr(it, n), where) for n in ITEM_TEXT_FIELDS if getattr(it, n) is not None]
+        modules.append(ModuleDraft(position=sp.slot, template=m.template, layout=m.layout, mode=m.mode, mirror=m.mirror,
+                                   errors=tuple(sp.errors), texts=texts))
+    return ResultDraft(modules=sorted(modules, key=lambda d: d.position), omitted_positions=sorted(omitted))
+
+
+def save_result(db: Session, job_id: int, draft: ResultDraft, values: ResultValues) -> int:
+    """초안을 0021 표에 넣는다(호출자 트랜잭션 안 · 커밋하지 않음). 슬롯 revision 은 0(블록 `text_block.revision` 기본값과 같음)부터.
+    이 함수 자체는 멱등이 아니다 — 같은 실행의 재처리 · 중복 전달은 호출 쪽 실행 구조가 막는다(모듈 문서). 결과 판이 이미 있으면 AplusResultExists."""
+    if db.execute(text("SELECT 1 FROM aplus_result WHERE job_id = :j"), {"j": job_id}).first():
+        raise AplusResultExists(f"작업 {job_id} 에 결과 판이 이미 있다")
+    omitted = [{"position": p, "reason": values.omitted_reason(p)} for p in draft.omitted_positions]
+    rid = db.execute(text("INSERT INTO aplus_result (job_id, omitted_positions) VALUES (:j, CAST(:o AS jsonb)) RETURNING id"),
+                     {"j": job_id, "o": json.dumps(omitted, ensure_ascii=False)}).scalar()
+    for m in draft.modules:
+        mid = db.execute(text(
+            "INSERT INTO aplus_module (result_id, position, state, template, layout, mode, mirror) "
+            "VALUES (:r, :p, :s, :t, :l, :mo, :mi) RETURNING id"),
+            {"r": rid, "p": m.position, "s": values.module_state(m), "t": m.template, "l": m.layout, "mo": m.mode, "mi": m.mirror}).scalar()
+        for s in m.texts:
+            db.execute(text(
+                "INSERT INTO aplus_text_slot (module_id, field, item_index, field_path, text, text_origin, source_block_ids, revision) "
+                "VALUES (:m, :f, :i, :fp, :x, :o, :b, 0)"),
+                {"m": mid, "f": s.field, "i": s.item_index, "fp": s.field_path, "x": s.text, "o": values.text_origin(m, s), "b": s.source_block_ids})
+    return rid
+
+
+# ── AI-38(2026-12-02) 내부 값 — 공개 값 목록은 BE–FE 계약(README 7.9 ③ A9 · I7)에서 맞춘다 ─────────────────────────
+TEXT_ORIGIN_COMPRESSED = "compressed"  # 채택된 압축 결과(outcome=compressed)로 바뀐 칸
+TEXT_ORIGIN_COMPOSED = "composed"  # 그 밖의 칸(7칸 구성의 1차 번역 조합 그대로 — 압축 kept · 대상 아님 · 압축 단계 실패 포함)
+
+
+def text_origin_from_compress(compress_result: Any) -> Callable[[ModuleDraft, SlotDraft], str]:
+    """압축 결과 → 칸별 최초 문구 출처. 채택된 압축 결과만 compressed, 나머지는 composed(AI-38).
+    압축 결과가 없거나 실패면(첫 호출 실패 → 7칸 구성 그대로 — aplus.md 4.7) 모든 칸이 composed."""
+    adopted: set[tuple[int, str]] = set()
+    if compress_result is not None and getattr(compress_result, "status", None) == "ok":
+        adopted = {(f.slot, f.field) for f in compress_result.fields if f.outcome == "compressed"}
+    return lambda m, s: TEXT_ORIGIN_COMPRESSED if (m.position, s.field_path) in adopted else TEXT_ORIGIN_COMPOSED
+
+
+def slot_check_state(result: Mapping[str, Any]) -> dict[str, Any]:
+    """슬롯 규칙 검사 결과(`pipeline/aplus/slot_check.check_slot`) → 검사 상태(AI-38). complete=false 는 failed 이고 범위 부족 사유를
+    그대로 둔다. AI 단계 실행 실패(StageReport failed)와 섞지 않는다 — 이 함수는 검사가 끝난 결과만 받는다.
+    상태 값은 기존 검사 상태(BlockCheck · settled / failed)를 쓴다. 출처 블록의 상태로 settled 를 만들지 않는다(AI-13)."""
+    if result.get("complete"):
+        return {"state": "settled", "reasons": []}
+    return {"state": "failed", "reasons": list(result.get("incomplete_reasons") or ["incomplete"])}

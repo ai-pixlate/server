@@ -72,6 +72,13 @@ def _database(*, extension: bool, revision: str | None = "head"):
         admin.dispose()
 
 
+def _head() -> str:
+    """지금 마이그레이션 head(0019 위에 판이 더해져도 「거절된 downgrade 뒤 판 그대로」를 같은 뜻으로 본다)."""
+    from alembic.script import ScriptDirectory
+
+    return ScriptDirectory.from_config(alembic_config()).get_current_head()
+
+
 def _q(url, sql, **p):
     e = create_engine(url)
     try:
@@ -125,8 +132,7 @@ def test_0019_up_down_up_and_guards():
                    s=sid, k=kind, n=no, v=vec)
         with pytest.raises(Exception, match="0019 downgrade 중단"):
             command.downgrade(alembic_config(), "0018")
-        # head(0020)에서 내려가다 0019 에서 멈추면 한 트랜잭션이라 0020 단계도 함께 롤백된다 — head 그대로
-        assert _q(url, "SELECT version_num FROM alembic_version") == [("0020",)]
+        assert _q(url, "SELECT version_num FROM alembic_version") == [(_head(),)]  # 한 트랜잭션 — 0019 위 판도 같이 롤백
         assert _q(url, "SELECT count(*) FROM glossary_embedding_set") == [(1,)]
 
 
@@ -625,7 +631,7 @@ def test_0019_downgrade_waits_for_inflight_load_then_refuses(tmp_path, monkeypat
             eng.dispose()
         assert proc.returncode != 0, out + err
         assert "0019 downgrade 중단 - 임베딩 세트 1행이 있다" in err, err
-        assert _q(url, "SELECT version_num FROM alembic_version") == [("0020",)]  # head 그대로(0020 단계도 롤백)
+        assert _q(url, "SELECT version_num FROM alembic_version") == [(_head(),)]
         assert _q(url, "SELECT set_key, state FROM glossary_embedding_set") == [(_key(sha), "staged")]
         assert _q(url, "SELECT count(*) FROM glossary_embedding") == [(7,)]
         # 결과 단언 뒤에 대기 지점: 사전 확인 전의 세트 표 잠금(잠그지 않던 판은 0 을 센 뒤 DROP 의 벡터 표 잠금에서 기다렸다)

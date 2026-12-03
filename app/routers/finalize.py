@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app import layout_adjust, s3
 from app.db import get_db
+from app.job_access import job_visible, removed
 from app.schemas import ArtifactType
 from app.security import get_current_seller
 
@@ -27,10 +28,15 @@ class ExportRequest(BaseModel):
 
 
 def _job_owned(db: Session, job_id: int, seller_id: int) -> bool:
-    return db.execute(
-        text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s"),
-        {"j": job_id, "s": seller_id},
-    ).first() is not None
+    """소유 · 카드 삭제 아님(LIB-02 — 삭제한 작업은 없는 작업, app.job_access)."""
+    return job_visible(db, job_id, seller_id)
+
+
+def _not_found_if_removed(db: Session, job: dict) -> None:
+    """작업 행 잠금 아래 다시 읽은 행이 카드 삭제됐으면(잠금 대기 중 삭제가 먼저 커밋됨) 404 — 삭제 뒤 새 파일 · 링크 · 저장을 막는다."""
+    if removed(job):
+        db.rollback()
+        raise HTTPException(status_code=404, detail="job not found")
 
 
 def _require_job_owned(db: Session, job_id: int, seller_id: int) -> None:
@@ -50,6 +56,7 @@ def render(job_id: int, response: Response, db: Session = Depends(get_db), selle
 
     _require_job_owned(db, job_id, seller_id)
     job = execution.lock_job(db, job_id)
+    _not_found_if_removed(db, job)  # 카드 삭제한 작업은 다시 렌더하지 않는다(LIB-02 — 결과물 파일을 다시 만들지 않게)
     # 최종 렌더 중(processing — 진행 중 시도 반환) · 렌더 오류(failed — 사용자 재시도) · 저장 뒤(done — 기존 동작 유지). README 7.8 ③
     # 저장 대기(review · N6)의 재렌더는 PM 11-25 요청으로 막는다(409 INVALID_STATE — 사유 값은 합의 전이라 두지 않음)
     if job["current_step"] != "N6" or job["status"] not in ("processing", "failed", "done"):
@@ -231,7 +238,9 @@ def export(job_id: int, body: ExportRequest, db: Session = Depends(get_db), sell
     # 잠금은 이 요청 동안만이다. 사용자 취소(JOB-04)는 이 내보내기가 끝날 때까지 기다린다. 복구 점검에서 작업 행을 잠그는 단계
     # (시간 상한 · 24시간 자동 취소 · 권한 만료 · 집계 복구 · 취소 잔여 정리)는 잠긴 작업을 기다리지 않고 그 주기에서 건너뛴다
     # (execution.try_lock_job · recovery._skip_locked — 다음 주기에 다시 본다). 인계 · 대기 재전달은 작업 행을 잠그지 않는다.
-    if execution.lock_job(db, job_id)["status"] == "cancelled":
+    locked = execution.lock_job(db, job_id)
+    _not_found_if_removed(db, locked)  # 카드 삭제(LIB-02)가 먼저면 404 — 삭제 뒤 내보내기 파일을 만들지 않는다
+    if locked["status"] == "cancelled":
         # 취소된 작업에 내보내기 파일을 새로 만들지 않는다(README 7.8 ④). 409 INVALID_STATE(사유 없음)
         db.rollback()
         raise HTTPException(status_code=409, detail={"code": "INVALID_STATE", "message": "취소된 작업"})
@@ -343,6 +352,7 @@ def download_and_complete(job_id: int, artifact_id: int, db: Session = Depends(g
 
     _require_job_owned(db, job_id, seller_id)
     job = execution.lock_job(db, job_id)
+    _not_found_if_removed(db, job)  # 카드 삭제(LIB-02) 뒤에는 링크를 만들지 않는다
     state = (job["status"], job["current_step"])
     if state[0] == "cancelled":
         db.rollback()  # 취소된 작업 조작 — 409 INVALID_STATE 사유 없음(README 7.8 ④)
@@ -407,6 +417,7 @@ def save(job_id: int, db: Session = Depends(get_db), seller_id: int = Depends(ge
 
     _require_job_owned(db, job_id, seller_id)
     job = execution.lock_job(db, job_id)
+    _not_found_if_removed(db, job)  # 카드 삭제(LIB-02) 뒤 다시 저장하면 카드가 되살아난다 — 404
     if job["status"] not in ("review", "done") or job["current_step"] != "N6":
         db.rollback()
         raise HTTPException(status_code=409, detail={"code": "INVALID_STATE",
@@ -418,7 +429,8 @@ def save(job_id: int, db: Session = Depends(get_db), seller_id: int = Depends(ge
         text(
             "UPDATE job SET is_saved = true, saved_at = now(), status = 'done', "
             "user_facing_status = 'done', updated_at = now() "
-            "WHERE id = :j AND seller_id = :s AND status <> 'cancelled' AND current_step = 'N6' RETURNING id, is_saved, saved_at"
+            "WHERE id = :j AND seller_id = :s AND status <> 'cancelled' AND current_step = 'N6' "
+            "AND content_removed_reason IS NULL RETURNING id, is_saved, saved_at"
         ),
         {"j": job_id, "s": seller_id},
     ).mappings().first()

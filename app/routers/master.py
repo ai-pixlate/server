@@ -3,7 +3,7 @@
 MST-01(국가)·MST-02(언어)는 실제 DB(master_country·master_language)에서 조회한다.
 나머지(MST-03~07)는 아직 mock 응답.
 """
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -86,6 +86,12 @@ def sales_sites(db: Session = Depends(get_db), seller_id: int = Depends(get_curr
 
 @router.get("/master/channel-specs/{spec_id}/upload-guide", summary="API-MST-06 규격 종속 업로드 안내 (DB)")
 def upload_guide(spec_id: int, db: Session = Depends(get_db)):
+    # 없는 channelSpecId = 404 NOT_FOUND(masterUploadGuide · README 7.9 ① — details.reason 은 정하지 않았다).
+    # 비활성 채널의 응답 · 응답 키(UploadGuide 와 현행 키 불일치) · recommendedCount 기본값은 미합의(7.9 ③ O7)라 그대로 둔다.
+    exists = 0 < spec_id <= 2**63 - 1 and db.execute(
+        text("SELECT 1 FROM channel_spec WHERE id = :id"), {"id": spec_id}).first() is not None
+    if not exists:
+        raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": "channel spec not found"})
     modules = db.execute(
         text(
             "SELECT module_name, usage_type, char_limit, recommended_count "

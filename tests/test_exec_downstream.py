@@ -1965,7 +1965,7 @@ def test_preview_render_input_fingerprint_current_result_and_blocks(env):
     assert _db_marks(job) == marks  # 조회만 — 시도·인계·섹션·블록·작업 행이 바뀌지 않는다
     assert pv["renderer"] == {"rendererId": typeset.RENDERER_VERSION, "bundleId": None}
     # 합의 형식(계약 6.7, 11-21) — FE는 파싱하지 않음. 시험 환경은 FE revision 이 없어 bundleId = null
-    assert re.fullmatch(r"html-typeset/1\+chromium-[0-9.]+", pv["renderer"]["rendererId"])
+    assert re.fullmatch(r"html-typeset/2\+chromium-[0-9.]+", pv["renderer"]["rendererId"])
     blocks = c.get(f"/v1/jobs/{job}/blocks").json()
     assert pv["sections"]
     for s in pv["sections"]:

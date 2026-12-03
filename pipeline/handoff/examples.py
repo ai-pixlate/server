@@ -43,6 +43,7 @@ def config() -> dict[str, Any]:
     # 커밋된 과거 인계 예제의 지문 재현용. 실제 호출은 모두 대역이며 운영 기본 시간 제한과 별개다.
     cfg["merge"]["llm_timeout_s"] = 60
     cfg["translate"]["timeout_s"] = 60
+    cfg["translation_review"]["timeout_s"] = 60
     return cfg
 
 

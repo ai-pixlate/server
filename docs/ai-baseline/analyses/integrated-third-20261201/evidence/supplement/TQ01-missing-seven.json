@@ -1,0 +1,316 @@
+[
+  {
+    "id": "GS-02_001__sec_1_03",
+    "fixed_range": [
+      957,
+      3526
+    ],
+    "fixed_height": 2569,
+    "fixed_sha256": "9225a4e35555aeee0121a57cf7b19dac4c913812931bf006968e202cc900577a",
+    "fixed_pixels_equal_same_source_crop": true,
+    "current_overlaps": [
+      {
+        "section_id": 28,
+        "section_key": "sec_3_03",
+        "range": [
+          957,
+          3095
+        ],
+        "input_sha256": "d01d6fdb11c752f1ca12db3eaa7b8f2ea7cb5cae9c434067084527c6b87335f2",
+        "ocr_returns": [
+          {
+            "line": 177,
+            "at": "2026-11-30T16:47:53.670752+00:00",
+            "region_count": 78
+          }
+        ]
+      },
+      {
+        "section_id": 29,
+        "section_key": "sec_3_04",
+        "range": [
+          3095,
+          3526
+        ],
+        "input_sha256": "72e070d43e13d01d34979ab9b94cc81fc5860be17a8cea02d88a011aaf4e4c01",
+        "ocr_returns": [
+          {
+            "line": 179,
+            "at": "2026-11-30T16:48:33.243165+00:00",
+            "region_count": 8
+          }
+        ]
+      }
+    ],
+    "all_attempt_split_history": [
+      {
+        "split_line": 172,
+        "at": "2026-11-30T16:46:47.169489+00:00",
+        "exact_fixed_range_sections": [],
+        "exact_range_OCR_return_lines": []
+      }
+    ],
+    "recovered_exact_input": false,
+    "reason": "No OCR return for the frozen input in any attempt. GS03 initial split had matching ranges but stopped before their OCR; approved rerun merged them. Splitting/rejoining current OCR regions changes evaluated input/context."
+  },
+  {
+    "id": "GS-02_011__sec_1_01",
+    "fixed_range": [
+      0,
+      306
+    ],
+    "fixed_height": 306,
+    "fixed_sha256": "46603fd3dfa521b3e18501e5a61109e6cabb28004cf546e404caec1a65ad43ce",
+    "fixed_pixels_equal_same_source_crop": true,
+    "current_overlaps": [
+      {
+        "section_id": 58,
+        "section_key": "sec_13_01",
+        "range": [
+          0,
+          470
+        ],
+        "input_sha256": "c80bf9a3255abf19aa508e7e14762de78cd6f3226a6a0d75edfaf113d162528c",
+        "ocr_returns": [
+          {
+            "line": 247,
+            "at": "2026-11-30T17:06:18.724948+00:00",
+            "region_count": 4
+          }
+        ]
+      }
+    ],
+    "all_attempt_split_history": [
+      {
+        "split_line": 246,
+        "at": "2026-11-30T17:05:59.952273+00:00",
+        "exact_fixed_range_sections": [],
+        "exact_range_OCR_return_lines": []
+      }
+    ],
+    "recovered_exact_input": false,
+    "reason": "No OCR return for the frozen input in any attempt. GS03 initial split had matching ranges but stopped before their OCR; approved rerun merged them. Splitting/rejoining current OCR regions changes evaluated input/context."
+  },
+  {
+    "id": "GS-02_011__sec_1_02",
+    "fixed_range": [
+      306,
+      2621
+    ],
+    "fixed_height": 2315,
+    "fixed_sha256": "0f5c17723f1045a7474c76b349beac8e9744800d2ef012c6d4e8a3ff6bb7a06f",
+    "fixed_pixels_equal_same_source_crop": true,
+    "current_overlaps": [
+      {
+        "section_id": 58,
+        "section_key": "sec_13_01",
+        "range": [
+          0,
+          470
+        ],
+        "input_sha256": "c80bf9a3255abf19aa508e7e14762de78cd6f3226a6a0d75edfaf113d162528c",
+        "ocr_returns": [
+          {
+            "line": 247,
+            "at": "2026-11-30T17:06:18.724948+00:00",
+            "region_count": 4
+          }
+        ]
+      },
+      {
+        "section_id": 59,
+        "section_key": "sec_13_02",
+        "range": [
+          470,
+          2621
+        ],
+        "input_sha256": "1733975766b607e1ecb874df632bcaf2138ed817f5d0e5b9a741f6645811d351",
+        "ocr_returns": [
+          {
+            "line": 249,
+            "at": "2026-11-30T17:06:31.423402+00:00",
+            "region_count": 20
+          }
+        ]
+      }
+    ],
+    "all_attempt_split_history": [
+      {
+        "split_line": 246,
+        "at": "2026-11-30T17:05:59.952273+00:00",
+        "exact_fixed_range_sections": [],
+        "exact_range_OCR_return_lines": []
+      }
+    ],
+    "recovered_exact_input": false,
+    "reason": "No OCR return for the frozen input in any attempt. GS03 initial split had matching ranges but stopped before their OCR; approved rerun merged them. Splitting/rejoining current OCR regions changes evaluated input/context."
+  },
+  {
+    "id": "GS-02_014__sec_1_03",
+    "fixed_range": [
+      1794,
+      2891
+    ],
+    "fixed_height": 1097,
+    "fixed_sha256": "5c42541761a6cd22da367461c31d56ef46ee1e2d7a2e11f89bb3282f1231d1ef",
+    "fixed_pixels_equal_same_source_crop": true,
+    "current_overlaps": [
+      {
+        "section_id": 66,
+        "section_key": "sec_16_03",
+        "range": [
+          1794,
+          4333
+        ],
+        "input_sha256": "92ec07f1d6163b634838b4454debdb2fed45dd7c6844d8a60f00b123dd7368af",
+        "ocr_returns": [
+          {
+            "line": 266,
+            "at": "2026-11-30T17:11:29.564770+00:00",
+            "region_count": 46
+          }
+        ]
+      }
+    ],
+    "all_attempt_split_history": [
+      {
+        "split_line": 261,
+        "at": "2026-11-30T17:08:42.366294+00:00",
+        "exact_fixed_range_sections": [],
+        "exact_range_OCR_return_lines": []
+      }
+    ],
+    "recovered_exact_input": false,
+    "reason": "No OCR return for the frozen input in any attempt. GS03 initial split had matching ranges but stopped before their OCR; approved rerun merged them. Splitting/rejoining current OCR regions changes evaluated input/context."
+  },
+  {
+    "id": "GS-02_014__sec_1_04",
+    "fixed_range": [
+      2891,
+      4333
+    ],
+    "fixed_height": 1442,
+    "fixed_sha256": "0fdaeb89655f5b85b44ee1997125be8a593b45196c88ee1b6b85269b42467df4",
+    "fixed_pixels_equal_same_source_crop": true,
+    "current_overlaps": [
+      {
+        "section_id": 66,
+        "section_key": "sec_16_03",
+        "range": [
+          1794,
+          4333
+        ],
+        "input_sha256": "92ec07f1d6163b634838b4454debdb2fed45dd7c6844d8a60f00b123dd7368af",
+        "ocr_returns": [
+          {
+            "line": 266,
+            "at": "2026-11-30T17:11:29.564770+00:00",
+            "region_count": 46
+          }
+        ]
+      }
+    ],
+    "all_attempt_split_history": [
+      {
+        "split_line": 261,
+        "at": "2026-11-30T17:08:42.366294+00:00",
+        "exact_fixed_range_sections": [],
+        "exact_range_OCR_return_lines": []
+      }
+    ],
+    "recovered_exact_input": false,
+    "reason": "No OCR return for the frozen input in any attempt. GS03 initial split had matching ranges but stopped before their OCR; approved rerun merged them. Splitting/rejoining current OCR regions changes evaluated input/context."
+  },
+  {
+    "id": "GS-03_002__sec_1_05",
+    "fixed_range": [
+      8167,
+      10229
+    ],
+    "fixed_height": 2062,
+    "fixed_sha256": "2858eb810c9ec6c152d6a17c0f18f543e218a3d2666f50a7a2e2356e8e0e4e70",
+    "fixed_pixels_equal_same_source_crop": true,
+    "current_overlaps": [
+      {
+        "section_id": 79,
+        "section_key": "sec_18_05",
+        "range": [
+          8167,
+          13004
+        ],
+        "input_sha256": "6538f97d7af93535d96845cb81c898c605117b2b4e2bb92491115df7bc23651b",
+        "ocr_returns": [
+          {
+            "line": 517,
+            "at": "2026-12-01T00:21:03.331117+00:00",
+            "region_count": 55
+          }
+        ]
+      }
+    ],
+    "all_attempt_split_history": [
+      {
+        "split_line": 495,
+        "at": "2026-11-30T17:56:32.309616+00:00",
+        "exact_fixed_range_sections": [
+          "sec_18_05"
+        ],
+        "exact_range_OCR_return_lines": []
+      },
+      {
+        "split_line": 508,
+        "at": "2026-12-01T00:16:58.164297+00:00",
+        "exact_fixed_range_sections": [],
+        "exact_range_OCR_return_lines": []
+      }
+    ],
+    "recovered_exact_input": false,
+    "reason": "No OCR return for the frozen input in any attempt. GS03 initial split had matching ranges but stopped before their OCR; approved rerun merged them. Splitting/rejoining current OCR regions changes evaluated input/context."
+  },
+  {
+    "id": "GS-03_002__sec_1_06",
+    "fixed_range": [
+      10229,
+      13004
+    ],
+    "fixed_height": 2775,
+    "fixed_sha256": "6ce84c620bd3eaaf202abfba7c01ee28ebf1cf19376cb3b98d075e12596dc4ae",
+    "fixed_pixels_equal_same_source_crop": true,
+    "current_overlaps": [
+      {
+        "section_id": 79,
+        "section_key": "sec_18_05",
+        "range": [
+          8167,
+          13004
+        ],
+        "input_sha256": "6538f97d7af93535d96845cb81c898c605117b2b4e2bb92491115df7bc23651b",
+        "ocr_returns": [
+          {
+            "line": 517,
+            "at": "2026-12-01T00:21:03.331117+00:00",
+            "region_count": 55
+          }
+        ]
+      }
+    ],
+    "all_attempt_split_history": [
+      {
+        "split_line": 495,
+        "at": "2026-11-30T17:56:32.309616+00:00",
+        "exact_fixed_range_sections": [
+          "sec_18_06"
+        ],
+        "exact_range_OCR_return_lines": []
+      },
+      {
+        "split_line": 508,
+        "at": "2026-12-01T00:16:58.164297+00:00",
+        "exact_fixed_range_sections": [],
+        "exact_range_OCR_return_lines": []
+      }
+    ],
+    "recovered_exact_input": false,
+    "reason": "No OCR return for the frozen input in any attempt. GS03 initial split had matching ranges but stopped before their OCR; approved rerun merged them. Splitting/rejoining current OCR regions changes evaluated input/context."
+  }
+]

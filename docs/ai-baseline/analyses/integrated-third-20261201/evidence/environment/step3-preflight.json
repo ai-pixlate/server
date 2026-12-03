@@ -1,0 +1,28 @@
+{
+  "at": "2026-12-01T00:51:31.683113+09:00",
+  "identity": {
+    "rendererId": "html-typeset/1+chromium-159.0.8154.6",
+    "bundleId": "fe-6728468a45ec798a7a51d73f935521e332b92792",
+    "chromium": "159.0.8154.6"
+  },
+  "dependency_lock": {
+    "package_count": 123,
+    "sha256": "6cb9f1d3c0bcb9d9e829b17492d2d47f842c318446dda53d692d912b9871d643",
+    "matched": true
+  },
+  "config_prompt_hashes_match": true,
+  "originals": 34,
+  "references": 339,
+  "assets": 31,
+  "db_business_counts": {
+    "job": 0,
+    "seller": 0,
+    "brand": 0
+  },
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU, 555.97, 8188 MiB, 618 MiB, 18 %",
+  "api_key_present": true,
+  "max_request_cost": 1.032192,
+  "reservation_valid": true,
+  "approval_verified": true,
+  "model_calls": 0
+}

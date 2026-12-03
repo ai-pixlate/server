@@ -21,10 +21,9 @@ router = APIRouter(tags=["Sections"])
 
 
 def _require_job_owned(db: Session, job_id: int, seller_id: int) -> None:
-    if not db.execute(
-        text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s"),
-        {"j": job_id, "s": seller_id},
-    ).first():
+    from app.job_access import job_visible  # 소유 · 카드 삭제 아님(LIB-02 — 삭제한 작업은 없는 작업)
+
+    if not job_visible(db, job_id, seller_id):
         raise HTTPException(status_code=404, detail="job not found")
 
 
@@ -229,21 +228,23 @@ def update_section(
                  "WHERE id = :id"),
             {"b": target[0], "r": target[1], "st": target[2], "id": section_id},
         )
-    render_task = check_task = None
+    render_task = check_task = llm_task = None
     if target is not None and target[0] == "include" and job["current_step"] == "N5":
         # N5 복원: 현재 입력의 유효한 미리보기 시도를 재사용하고 없을 때만 확보한다(같은 입력의 최종 실패·재시도 횟수 보존).
-        # 검사 시도도 같은 기준 — 현재 입력의 유효한 시도가 있으면 그대로, 없을 때만 등록(등록 보장 ④)
+        # 검사 시도도 같은 기준 — 현재 입력의 유효한 시도가 있으면 그대로, 없을 때만 등록(등록 보장 ④). LLM 판정도 같다(활성일 때만)
+        from app import llm_review
         from app.flows.downstream import ensure_preview_for_restore
         from app.flows.text_check import ensure_for_job
 
         render_task = ensure_preview_for_restore(db, job_id, section_id)
         check_task = ensure_for_job(db, job_id, section_id, origin="restore")
+        llm_task = llm_review.ensure_for_job(db, job_id, section_id, origin="restore")
     resp = _section(db, job_id, section_id)
     if idempotency_key is not None:
         idem.record(db, seller_id=seller_id, job_id=job_id, operation=_OP_SECTION_PATCH, key=idempotency_key, sha=sha,
                     status_code=200, response=resp)
     db.commit()
-    execution.dispatch([t for t in (render_task, check_task) if t])
+    execution.dispatch([t for t in (render_task, check_task, llm_task) if t])
     return resp
 
 

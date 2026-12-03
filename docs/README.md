@@ -179,6 +179,8 @@ npx @redocly/cli@1 lint docs/openapi.yaml
 | 미저장 번역문 확인창 | PM | confirmReview | 화면 | — |
 | 필수 확인 = `translation_failed`, `mandatory_term_unapplied` 제외, 블록·코드 단위 한 번 확인 | PRD F-CFM-09·PM 재확인 11-04 | ConfirmRequest | 현행 | — |
 | `translation_failed` 확인 기준 `taskId`(선택 필드) | FE 11-04 | `ConfirmRequest.acknowledgedWarnings[].taskId`·`ReviewSignal.taskId`·예시 `acknowledgeTranslationFailed` | 구현 완료·서버 배포 대기(생략 = 기존 판정, 명시적 null = 422) | `feature/confirm-ack-task-id` |
+| LLM 규제 판정 공개 상태 · 신호 — 블록 `llmCheck`(규칙 `check`와 같은 모양 · 다섯 값 · 독립, 확정을 막지 않음), 같은 `prohibited_expression` 신호(블록 × `itemKey`)의 LLM 축 `judgment` · `undeterminedReason` · `judgmentReason`(LLM 판단 이유) · `unverifiedConditions`(따로 표시). `reason` = 규칙 사전 사유(덮어쓰지 않음) · `regulationVerdict` = 판정 당시 고정 사전값 · 축마다 최신(settled)일 때만 · 두 축 모두 최신이고 같은 고정 묶음일 때만 한 신호로 결합 · 최신 규칙 신호는 LLM 진행 · 실패와 관계없이 유지 · 실패 표시는 서버가 지정한 검사 대상 블록에만 · 근거 · 문맥 부족은 「검사하지 못했습니다」(진행 중과 구분, 확정 영구 차단 없음). 진행 중 버튼 비활성은 FE 화면 정책(서버 확정 409 · 확인 이력 없음) | FE 12-03 · PM 12-02 · AI-11 · 12 · 12-1 · 30 · 31 · 사용자 결정 12-02 | `TextBlock.llmCheck` · `ReviewSignal` LLM 축 · confirmReview 「LLM 규제 판정 연결」 | 구현 완료·서버 배포 대기(기본 꺼짐 — 실제 모델 연결 · 운영 활성화 전에는 `llmCheck: null`) | 미커밋(브랜치 미정) |
+| LLM 검사 실패 · 재시도 · 오류 코드 · 미등록(BE 결정 12-03 · 사용자 지시) — **재시도**: 자동 재실행 · 만료 복구 재계산 없음(E7), 사용자 수동 재시도도 없음(검사 작업 `verify`는 재시도 API 대상이 아니다 — 기존 `task_type ∈ {translate, render}` 그대로, `maxRetry: 0` · `retryable: false`). 같은 입력의 최종 실패는 그대로이고 의미 입력이 바뀔 때(번역문 수정 · 섹션 복원 · 확정 화면 복귀) 새로 검사한다. failed는 확정을 막지 않으므로 재시도 경로를 두지 않는다. **오류 코드**(`/tasks` `errorCode`, 새 공개 필드 없음): AI 실패 보고 = `TRANSLATION_REVIEW_{KIND}`(AI 실패 분류 `failure.kind` 대문자 — 예: `MODEL_CALL_FAILED` · `RESPONSE_INVALID` · `INPUT_INVALID` · `BUNDLE_INVALID`, 규칙 검사 `TEXT_CHECK_{KIND}`와 같은 방식), 실행 때 요청 조립 불가 = `AI_ADAPTER_UNAVAILABLE`, 워커에 API 키 없음 = `TRANSLATION_REVIEW_CONFIG_INVALID`(AI `config_invalid` — 호출 없음), 요청 객체 저장 실패 = `CHECK_REQUEST_STORE_FAILED`, 요청 객체 유실 · 훼손 · 읽기 실패 = `CHECK_REQUEST_MISSING` · `CHECK_REQUEST_HASH_MISMATCH` · `CHECK_REQUEST_READ_FAILED`, 보고 무결성 = `CHECK_RESULT_INCOMPLETE` · `CHECK_RESULT_INVALID`, 채택 거절(그 입력의 결과 아님 — 상태 판정에서 시도 없음으로 봄) = `INPUT_CHANGED` · `CHECK_KEY_UNAVAILABLE`, 고정 묶음 인계 없음 = `INPUT_MISSING`, 예상 밖 예외 = `TRANSLATION_REVIEW_UNEXPECTED`(기존 `{STAGE}_UNEXPECTED` 규칙) — 규칙 검사 `CHECK_*`는 같은 뜻으로 쓴다. 모두 「⚠ 검사하지 못했습니다」(failed)이고 FE는 코드로 화면을 나누지 않는다. **미등록**: in_progress 로 남기지 않는다 — 키 계산 불가 · 요청 조립 실패는 시도 없이 failed(`inputKey` null), 요청 지문 계산 불가는 시도 없이 failed(현재 키), 요청 객체 저장 실패는 실행하지 않은 시도(`CHECK_REQUEST_STORE_FAILED`)로 failed. 어느 것도 완료 · 검사 불필요로 세지 않고 신호를 내지 않으며, N4→N5 는 기다리지 않는다 | 사용자 지시 12-03(7.1 수동 재시도 · 7.2 오류 코드 · 7.3 미등록 닫기) · E7 · PM 11-10 | `TextBlock.llmCheck` · `/tasks` | 구현 완료·서버 배포 대기(기본 꺼짐) | 미커밋(브랜치 미정) |
 | 확인 기록 감사 로그 — 대상은 확정 요청의 필수 확인(`translation_failed`)뿐. 12월 규칙 · LLM 경고와 검사 실패 확인은 FE 화면에서만 하며 서버 기록 대상이 아니다(PM 12-02) | PM C3 · PM 12-02 | ConfirmRequest | 계약 확정·서버 구현 대기(대상·action 이름·revision 의미 미정) | 미정 |
 | 섹션 실행 실패 출력 — 인페인팅 실패 = 원본 위 번역문, 이전 성공 이미지가 있는 N5 재렌더 실패 = N6에서 확정 번역문으로 다시 렌더 | PM 11-04 | confirmReview 「섹션 실행 실패의 출력」 | 현행 | — |
 | 표시 결과 없이 렌더 시도가 실패한 섹션의 N5 원본 표시(화면 표시 조건 — N4 렌더 실패 판별이 아니다. N4 판별·N6 출력은 P14·P15) | PM 11-04·FE(client PR #44) | confirmReview 「섹션 실행 실패의 출력」·reviewPreview 「표시 결과가 없을 때」 | 화면 | — |
@@ -226,7 +228,7 @@ npx @redocly/cli@1 lint docs/openapi.yaml
 - `translation_failed` `taskId` 필수화 시점 — 2차 공개안은 선택 필드.
 
 필드 미확정
-- ~~조건부 규제 판정 구분 필드~~ — 정해짐(12-01): 규칙 신호 `ReviewSignal.regulationVerdict`(`regulated` · `conditional`, FE 11-27 동의 이름 · AI-30) — 7.1 「규칙 규제 신호」 행. LLM 신호의 구분 · 칩은 LLM 연결 때.
+- ~~조건부 규제 판정 구분 필드~~ — 정해짐(12-01): 규칙 신호 `ReviewSignal.regulationVerdict`(`regulated` · `conditional`, FE 11-27 동의 이름 · AI-30) — 7.1 「규칙 규제 신호」 행. LLM 축도 같은 필드(판정 당시 고정 사전값)를 쓴다 — 7.1 「LLM 규제 판정 공개 상태 · 신호」(FE 12-03).
 - `displayTop`과 제외를 반영한 출력 위치의 분리(필드 추가 또는 의미 변경).
 - N3 단일 배열 응답.
 - `consentId` 필드와 `POST /consents`의 제거 여부.
@@ -270,7 +272,7 @@ FE 구현 (계약은 11-06 확정, 구현은 미완료)
 - N6 최종 경계 판정 검증 인수조건(a~e)·관련 N6 오류 화면. (N6 [중단]→N5 복귀는 3차에 JOB-07 N6 확장으로 반영 — 합의(FE 11-29)·구현 완료·서버 배포 대기, 7.8)
 - ~~검사 최종 실패·미해결 규제 경고의 확정 때 필수 확인(`check_failed` 신호·`inputKey` 확인 기준)~~ — 당시 계획(이력). 현재(PM 12-02): 규칙 · LLM 경고와 검사 실패의 12월 확인은 FE 화면에서만 한다 — 새 신호 코드(`check_failed`) · 서버 확인 이력 · 확정 409 확장은 없고, `translation_failed` 필수 확인 계약과 서버 실행 · 채택 기록은 그대로다.
 - 실행 실패 섹션 확인(`acknowledgedSections`).
-- 번역문 LLM 규제 판정(F-TRN-03).
+- 번역문 LLM 규제 판정(F-TRN-03) — 공개 상태 · 신호 계약은 명세에 올렸다(FE 12-03 · 7.1 「LLM 규제 판정 공개 상태 · 신호」). BE 연결은 실제 모델 경로(Gemini · 기존 설정값)까지 했다(대역 시험만 — 유료 호출 실측 전). 유료 호출 실측 · 운영 활성화는 남았다.
 - 시스템 자동 조정(F-TRN-04)·`systemAdjust`·시스템 조정이 있을 때 셀러가 명시한 기본값 보존.
 - OTC 종류 필수 선택(도입 뒤 임시 M020 새 적용 종료).
 

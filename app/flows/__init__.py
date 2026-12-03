@@ -1,5 +1,6 @@
 """단계 흐름 — 각 모듈이 import 될 때 execution 에 단계 핸들러를 등록한다."""
 from app.flows import analysis, aplus_stage, downstream, final, text_check  # noqa: F401
+from app import llm_review  # noqa: F401,E402 — translation_review 핸들러 등록(번역문 LLM 규제 판정)
 
 
 def retry_plan(db, attempt: dict) -> dict:

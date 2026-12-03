@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app import edit_idempotency as idem
 from app import layout_adjust as layout
-from app import render, s3
+from app import llm_review, render, s3
 from app.db import get_db
 from app.flows import preview_view, text_check
 from app.flows.common import VISIBLE, has_source, json_value
@@ -29,7 +29,7 @@ def _require_job_owned(db: Session, job_id: int, seller_id: int) -> None:
         raise HTTPException(status_code=404, detail="job not found")
 
 
-def _block_dict(r, signals: dict, fps: dict, checks: dict | None = None) -> dict:
+def _block_dict(r, signals: dict, fps: dict, checks: dict | None = None, llm_checks: dict | None = None) -> dict:
     adj = layout.parse(r["layout_adjust"])
     return {
         "id": r["id"],
@@ -51,12 +51,16 @@ def _block_dict(r, signals: dict, fps: dict, checks: dict | None = None) -> dict
         "layoutAdjust": layout.layout_view(adj),
         # 기존 신호(translation_failed · width_overflow — final.block_signals) 뒤에 규칙 검사 신호(settled 일 때만, 규제는 블록 × 검사 항목 ·
         # 위치는 현재 번역문 기준 UTF-16). 검사 신호는 확정 확인 집합에 섞이지 않는다(확정은 final.block_signals 만 쓴다)
-        "signals": signals.get(r["id"], []) + text_check.check_signals(r["compliance_flags"], (checks or {}).get(r["id"]), r["trans_1"]),
+        # LLM 축(FE 12-03)은 같은 (블록, itemKey) 신호에 더한다 — 축마다 settled 일 때만, 규칙 축은 LLM 상태와 무관(llm_review.block_signals)
+        "signals": signals.get(r["id"], []) + llm_review.block_signals(
+            r["compliance_flags"], (checks or {}).get(r["id"]), (llm_checks or {}).get(r["id"]), r["trans_1"]),
         "revision": r["revision"],
         # /preview sections[].inputFingerprint 와 같은 계산 — 같은 섹션의 블록은 같은 값. 제외·입력 구성 실패·입력 준비 중은 null
         "sectionInputFingerprint": fps.get(r["section_id"]),
         # 규칙 검사 상태(OpenAPI BlockCheck) — 활성 검사가 없거나 검사 대상 밖이면 null
         "check": text_check.public_check((checks or {}).get(r["id"])),
+        # LLM 규제 판정 상태(규칙 check 와 같은 모양 · 독립 · 확정을 막지 않음) — 활성 LLM 검사가 없거나 검사 대상 밖이면 null
+        "llmCheck": text_check.public_check((llm_checks or {}).get(r["id"])),
     }
 
 
@@ -93,7 +97,8 @@ def _blocks(db: Session, job_id: int, *, section_id: Optional[int] = None, block
     secs = [dict(x) for x in db.execute(text("SELECT id, bucket FROM section WHERE id = ANY(:s)"), {"s": sids}).mappings().all()]
     fps = preview_view.section_fingerprints(preview_view.PreviewContext(db, job_id), secs) if secs else {}
     checks = text_check.job_block_states(db, job_id)
-    return [_block_dict(r, signals, fps, checks) for r in rows]
+    llm_checks = llm_review.job_block_states(db, job_id)
+    return [_block_dict(r, signals, fps, checks, llm_checks) for r in rows]
 
 
 # ── CFM-01: 실제 DB ───────────────────────────────────────────────
@@ -248,7 +253,7 @@ def update_block(
 
     trans_changed = cur["trans_1"] != body.trans1
     layout_changed = new_state != state
-    rerender = check = None
+    rerender = check = llm_check = None
     if trans_changed:
         # 번역문이 바뀐 저장만 edited·수정 기록. 규칙 검사를 연결할 때도 등록은 이 분기에서만 한다(배치만 바꾼 저장은 검사 입력이 같다)
         db.execute(
@@ -277,6 +282,7 @@ def update_block(
         rerender = rerender_section(db, job_id, cur["section_id"])
     if trans_changed:  # 번역문이 실제로 바뀐 저장만 검사 등록(등록 보장 ③). 배치만 · no-op · 멱등 재전송은 등록하지 않는다
         check = text_check.ensure_for_job(db, job_id, cur["section_id"], origin="user")
+        llm_check = llm_review.ensure_for_job(db, job_id, cur["section_id"], origin="user")  # 활성 LLM 검사가 있을 때만
     # 번역문과 배치가 모두 같으면(no-op) 쓰기·기록·재렌더 없음 — 재렌더 등록 가능 여부는 묻지 않는다. NULL 칸에 빈 문자열은 같은 값이 아니다
     block = _blocks(db, job_id, block_id=block_id)[0]  # 계약 BlockPatchResponse.block = 전체 TextBlock(FE 가 캐시를 이것으로 바꾼다)
     resp = {"block": block, "rerenderTaskId": rerender}
@@ -284,7 +290,7 @@ def update_block(
         idem.record(db, seller_id=seller_id, job_id=job_id, operation=_OP_BLOCK_PATCH, key=idempotency_key, sha=sha,
                     status_code=200, response=resp)
     db.commit()
-    execution.dispatch([t for t in (rerender, check) if t])
+    execution.dispatch([t for t in (rerender, check, llm_check) if t])
     return resp
 
 

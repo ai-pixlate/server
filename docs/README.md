@@ -666,3 +666,14 @@ FE는 「세부 필드 · 오류 코드는 OpenAPI 확정 뒤 반영」(FE 11-26
 - **미구현**: AI 단계 결과 인계(결과 판 생성) · 이미지 슬롯 · 서버 A+ 렌더(FE 내부 A+ 렌더 경로 연결 · A+ 글꼴) · 모듈 판정 렌더 · 진행 판정 · 빈 필수 슬롯 확정 차단 · A+ 최종 렌더 · 산출물(③ A4 · A7 ~ A11 · M · S · P · I 결정 대기).
   AI 넘침 조판 자동 조정(`pipeline/aplus/typeset.py` · `aplus-typeset/2` — PR #172)도 연결하지 않았다: FE 렌더러의 측정 결과(칸 상자 하나 · 줄 정보 없음)와
   배치 조정 입력(`layoutAdjust`는 `null`만)이 그 함수의 측정 · 시도 형식과 다르고, 조정값을 렌더에 적용하는지가 정해지지 않았다(`docs/ai/open-questions.md` #97).
+
+### 7.10 판매 사이트 저장 (PRD v3.6.4 F-CH-12 · F-LOC-03 · PL-18 · 3차) — **계약 확정(FE 동의 12-01) · 서버 구현(로컬) · 미배포**
+
+> BE 안(11-30)에 FE 가 5문항 모두 동의했다(12-01). FE 는 기존 서버의 `salesSite` 속성 **부재**(미지원)와 지원 서버의 `null`(미선택)을 구분하고, 미지원 서버에는 이 필드를 보내지 않는다 — 실제 사용 시점은 BE 배포와 맞춘다. 목록은 조회 실패 · 빈 목록 · 정상 목록을 FE 가 다른 상태로 처리한다.
+
+- **PM 결정(FE 전달 · 11-30):** 판매 사이트는 `channelSpecId`(규격)와 따로 저장한다 · 원본 규격에서도 고를 수 있다 · **12월 판매 사이트는 아마존만** · 미선택 확인 모달과 「다음부터 보지 않기」는 FE 처리(서버 필드 없음) · 규격 사이트와 판매 사이트 불일치 모달은 PM 결정으로 보류(서버 거절 · 경고 필드 없음).
+- **목록:** `GET /master/sales-sites`(`masterSalesSites`) → `[{ code, name }]`. 로그인 필요(없으면 401 — 다른 마스터 경로의 현행 무인증과 다르다). 활성이고 채널 규칙 행이 있는 사이트만. 아마존 = `amazon`(표현 사전 `site_key` 와 같은 값 — 변환 없음). 규격 code(`amazon_us_aplus` 등)는 재사용하지 않는다.
+- **작업 필드:** `salesSite: string | null` — `JobCreate`(생략 · null = 미선택) · `JobPatch`(생략 = 유지 · null = 해제 · 값 = 확인 뒤 설정) · `Job`(항상 내보냄 · `AbortResponse.job` 포함). 없는 · 비활성 code 는 400 `VALIDATION_ERROR` · `loc: [body, salesSite]`(categoryId 와 같은 경로). `specType` · `channelSpecId` 와의 불일치는 서버가 거절하지 않는다.
+- **이 절에 넣지 않은 것(다음 단계):** 채널 규칙 검사 실행 · 판정 저장 · 제외 사유 `auto_channel` / `auto_channel_failed` · 「사이트 규칙 검사를 하지 못했습니다」 공개 필드 — AI–BE 기술 합의(`docs/ai/open-questions.md` #102)와 운영 대응표 · 정책 규칙의 채널 값 추가(모든 실행의 지문이 바뀜) 뒤. 이 절만 배포하면 아마존을 골라도 채널 판정은 없다.
+- **서버(로컬 · 미배포):** 마이그레이션 0023(`sales_site(code PK, name, is_active)` 표 · `amazon` / `Amazon` 1행 — FE 동의는 code 와 응답 모양까지이고 표시 이름 `Amazon` 은 **미확정**(PM) · `job.sales_site` → `sales_site(code)`, 기존 작업 NULL). 목록과 작업 값 검증은 같은 기준(`app/sales_site.py`)이다 — 목록에 안 보이는 code 는 저장하지 않는다. 아마존은 표현 사전에 `site_key = amazon` 채널 행이 있을 때만 보인다.
+- 오퍼레이션 수: 현재 스펙(7.9 A+ 반영 뒤) 67 → 68(`masterSalesSites`, 인벤토리 밖 추가 — 4절 표는 3.4.x 집계 그대로).

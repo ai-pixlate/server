@@ -99,8 +99,8 @@ def test_head_function_is_0015_definition_with_only_the_terminal_condition_chang
     assert g18.replace(m.NEW_TERMINAL, m.OLD_TERMINAL) == g15  # 그 한 조건 말고는 0015 정의 그대로
     assert "'text_check', 'translation_review'" in g18  # 0015 가 더한 검사 단계 규칙 유지
     with db.connect() as c:
-        # head 는 0022 — 0019 · 0020 · 0022 는 트리거를 바꾸지 않고, 0021 은 하류 허용 단계에 A+ 단계만 더한다(종료 조건은 0018 그대로)
-        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0022"
+        # head 는 0023 — 0019 · 0020 · 0022 · 0023 은 트리거를 바꾸지 않고, 0021 은 하류 허용 단계에 A+ 단계만 더한다(종료 조건은 0018 그대로)
+        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0023"
         assert _prosrc(c) == _body(_head_guard()) and m.NEW_TERMINAL in _head_guard()
 
 
@@ -211,7 +211,7 @@ def test_downgrade_restores_0015_function_only_then_upgrade_again(db):
     finally:
         command.upgrade(alembic_config(), "head")
     with db.connect() as c:
-        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0022"  # head(0021 은 하류 허용 단계에 A+ 만 더함 · 0022 는 트리거 무관)
+        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0023"  # head(0021 은 하류 허용 단계에 A+ 만 더함 · 0022 · 0023 은 트리거 무관)
         assert _prosrc(c) == _body(_head_guard())
     with db.begin() as c:
         _reopen_sql(c, reopened)  # 다시 허용

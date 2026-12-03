@@ -8,6 +8,8 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.sales_site import selectable_sites
+from app.security import get_current_seller
 
 router = APIRouter(tags=["Master"])
 
@@ -72,6 +74,14 @@ def channel_specs(db: Session = Depends(get_db)):
         text("SELECT id, code, name, spec_type FROM channel_spec WHERE is_active = true ORDER BY id"),
     ).mappings().all()
     return [{"id": r["id"], "code": r["code"], "name": r["name"], "specType": r["spec_type"]} for r in rows]
+
+
+@router.get("/master/sales-sites", summary="판매 사이트 목록 (DB · masterSalesSites)")
+def sales_sites(db: Session = Depends(get_db), seller_id: int = Depends(get_current_seller)):
+    """계약 `SalesSite` 배열 — 활성이고 채널 규칙 행이 있는 사이트만(F-CH-12). 고를 사이트가 없으면 빈 배열.
+    작업 salesSite 검증과 같은 기준(app.sales_site)이다. 규격 목록(MST-05)과 다른 축.
+    인증은 정본(masterSalesSites 401)대로 로그인 필요 — 다른 마스터 경로의 현행 무인증은 이 경로에서 바꾸지 않는다(기존 사안)."""
+    return selectable_sites(db)
 
 
 @router.get("/master/channel-specs/{spec_id}/upload-guide", summary="API-MST-06 규격 종속 업로드 안내 (DB)")

@@ -999,7 +999,7 @@ components:
             null = 공개된 결과가 없거나, 그 결과를 만든 실행의 기록에 채널 검사 연결 표시가 없음(공급 스위치가 꺼진 채 시작한 실행 · 이 계약 이전 실행 —
             현재 환경변수 값이 아니라 그 실행의 기록 기준).
             판매 사이트를 골랐다는 이유만으로 checked 로 채우지 않는다(FE 12-03 요청). 이 필드를 모르는 이전 서버 응답에는 속성이 없다(속성 없음 = 서버 미지원).
-            출처: 필드 구조 · 표시 = FE 동의(12-03) / 결과 기준 · null 표현 · 속성 생략 처리 = BE 가 구체화한 호환 규칙(FE 가 이 세부를 따로 확인한 것은 아님 — README 7.x).
+            출처: 필드 구조 · 표시 · 결과 기준 · null 표현 · 속성 생략 처리 = FE 동의(12-03 — README 7.x).
         categoryId: { type: [integer, 'null'], format: int64 }
         internalCategory: { type: [string, 'null'] }
         keywords: { type: array, items: { type: string } }
@@ -1237,7 +1237,7 @@ components:
             현재 환경변수가 아니라 그 실행의 기록 기준 · 판정 전). 판매 사이트를 골랐다는 이유만으로
             completed 를 채우지 않는다. 판정 행이 없다는 사실만으로 성공 · 미실행 · 실패를 추정하지 않는다. 이 필드를 모르는 이전 서버 응답에는 속성이 없다
             (속성 없음 = 서버 미지원 — 화면에 채널 검사 상태를 보이지 않는 것을 권고).
-            출처: 값 · 표시 · 대표 사유와 독립 = FE 동의(12-03) / null 표현 · 속성 생략 처리 = BE 가 구체화한 호환 규칙(README 7.x).
+            출처: 값 · 표시 · 대표 사유와 독립 · 결과 기준 · null 표현 · 속성 생략 처리 = FE 동의(12-03 — README 7.x).
         excludedStage: { oneOf: [ { $ref: '#/components/schemas/ExcludedStage' }, { type: 'null' } ] }
         inpaintStatus: { oneOf: [ { $ref: '#/components/schemas/InpaintStatus' }, { type: 'null' } ] }
         warningBadge: { oneOf: [ { $ref: '#/components/schemas/WarningBadge' }, { type: 'null' } ] }

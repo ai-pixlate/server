@@ -40,7 +40,7 @@ def keyed(head):
 
 def _build(url, cls, key=None):
     with bound_app_db(url):
-        return build_bundle("US", cls, key)
+        return build_bundle("US", cls, otc_monograph_key=key)
 
 
 @pytest.mark.parametrize("key", sorted(EXPECTED))

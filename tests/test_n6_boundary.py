@@ -108,6 +108,70 @@ def test_retry_block_reason_renderer_mismatch_first_then_boundary(monkeypatch):
     assert "렌더러" in h.retry_block_reason({"input_manifest": {**cur, "renderer": "html-typeset/0+x"}, "error_code": TEST_CODE})
 
 
+# ---- 원본 자동 높이 판정 상자(FE 12-03 회신 · 갈래 8 측정 기준) ------------------------------------------------------------
+# 회귀 입력 A · B · C = FE 75d30f9 내부 렌더 실측(Chromium 151 · 개발용 Pretendard — 서버 Chromium · 고정 글꼴 아님). 글자 스타일(34px ·
+# 행간 1.5) · B · C 높이 · 섹션은 FE 가 만든 합성 입력. 값 출처: BE_2026-12-03_measure.json autoHeight[0..2] · README 1절.
+AH_INK = {"left": 40.763671875, "top": 161.83203125, "right": 918.0599365234375, "bottom": 340.3818359375}
+AH_CASES = [  # 이름, 섹션(w, h), 저장 박스, FE overflow.bottom, 기대 판정 높이, 기대 excess.bottom(자동), 저장 박스 기준 excess.bottom
+    ("A", (1000, 700), {"x": 40, "y": 150, "w": 900, "h": 120}, False, 204, 0.0, 70.3818359375),
+    ("B", (1000, 260), {"x": 40, "y": 150, "w": 900, "h": 60}, True, 110, 80.3818359375, 130.3818359375),
+    ("C", (1000, 700), {"x": 40, "y": 150, "w": 900, "h": 400}, False, 204, 0.0, 0.0),
+]
+
+
+@pytest.mark.parametrize("name,section,box,ov_bottom,want_h,want_auto,want_saved", AH_CASES, ids=[c[0] for c in AH_CASES])
+def test_auto_height_judge_box_matches_fe_regression_inputs(name, section, box, ov_bottom, want_h, want_auto, want_saved):
+    """effectiveHeight = min(textHeightPx, max(0, 섹션 높이 − y)) · excess.bottom = max(0, ink.bottom − (y + effectiveHeight)).
+    저장 박스 · ink · FE 넘침(status) · 섹션 잘림은 바꾸지 않고, 박스 넘침 excess 만 판정 상자로 잰다."""
+    w, h = section
+    measure = {"ok": True, "fontPx": 34, "lines": [{"text": "x"}] * 4, "ink": AH_INK,
+               "overflow": {"left": False, "right": False, "top": False, "bottom": ov_bottom, "any": ov_bottom}}
+    api = [{"blockId": 9104, "box": box}]
+    rec = boundary.judge_section(w, h, api, {9104: measure}, {9104: 204})
+    j = rec["blocks"]["9104"]
+    assert rec["judgeBoxRule"] == boundary.JUDGE_BOX_RULE and j["excessBasis"] == "judge_box"
+    assert j["judgeBox"] == {"x": 40.0, "y": 150.0, "w": 900.0, "h": float(want_h)}
+    assert j["autoHeight"] == {"textHeightPx": 204.0, "effectiveHeight": float(want_h)}
+    assert j["boxOverflow"]["excessPx"]["bottom"] == pytest.approx(want_auto)
+    assert j["box"] == {"x": 40.0, "y": 150.0, "w": 900.0, "h": float(box["h"])}  # 저장 상자 불변
+    assert j["ink"] == AH_INK and j["boxOverflow"]["bottom"] is ov_bottom  # 넘침 방향은 FE 값 그대로
+    # 섹션 잘림은 판정 상자와 무관 — B 만 ink 아래(340.38)가 섹션(260) 밖
+    assert j["sectionClip"]["bottom"] is (AH_INK["bottom"] > h)
+    assert j["status"] == ("section_clip" if AH_INK["bottom"] > h else "box_overflow" if ov_bottom else "fit")
+    # 판정 상자 없이(옛 FE 번들) 재면 지금처럼 저장 박스 기준 — 값이 FE 「excess 저장」 열과 같다
+    old = boundary.judge_section(w, h, api, {9104: measure})["blocks"]["9104"]
+    assert old["judgeBox"] is None and old["excessBasis"] == "saved_box"
+    assert old["boxOverflow"]["excessPx"]["bottom"] == pytest.approx(want_saved)
+
+
+@pytest.mark.parametrize("th", [None, "204", float("nan"), -1, True])
+def test_auto_height_unknown_text_height_is_not_turned_into_zero(th):
+    """글 높이를 모르거나 이상한 값이면 판정 상자를 만들지 않는다 — 높이 0 · 넘침 없음으로 바꾸지 않는다."""
+    measure = {"ok": True, "fontPx": 34, "lines": [{"text": "x"}], "ink": AH_INK,
+               "overflow": {"left": False, "right": False, "top": False, "bottom": True, "any": True}}
+    j = boundary.judge_section(1000, 700, [{"blockId": 1, "box": {"x": 40, "y": 150, "w": 900, "h": 60}}], {1: measure}, {1: th})["blocks"]["1"]
+    assert j["judgeBox"] is None and j["autoHeight"] is None and j["excessBasis"] == "saved_box"
+    assert j["boxOverflow"]["excessPx"]["bottom"] == pytest.approx(AH_INK["bottom"] - 210) and j["status"] == "box_overflow"
+
+
+def test_auto_height_measure_failure_stays_failure():
+    """측정 실패 블록은 판정 상자 · excess 를 붙이지 않고 measure_failed 그대로."""
+    j = boundary.judge_section(1000, 700, [{"blockId": 1, "box": {"x": 0, "y": 0, "w": 10, "h": 10}}], {1: {"ok": False, "reason": "x"}},
+                               {1: 0})["blocks"]["1"]
+    assert j["status"] == "measure_failed" and "judgeBox" not in j
+
+
+def test_html_render_passes_text_height_from_fe_response(html_render_session):
+    """서버 HTML 렌더가 FE 응답의 textHeightPx 를 블록 결과에 남긴다(없으면 None)."""
+    buf = io.BytesIO()
+    Image.new("RGB", (120, 40), "white").save(buf, format="PNG")
+    style = {"fontSizePx": 20, "fontScale": 1.0, "fontWeight": 400, "lineHeightRatio": 1.5}
+    b = SimpleNamespace(api={"blockId": 3, "text": "Hello", "box": {"x": 0, "y": 0, "w": 100, "h": 30}, "style": style}, applied={}, source={})
+    assert html_render.render(buf.getvalue(), [b]).blocks[3].text_height_px == pytest.approx(30.0)  # 1줄 × 20 × 1.5
+    html_render_session.text_height_override[3] = None
+    assert html_render.render(buf.getvalue(), [b]).blocks[3].text_height_px is None
+
+
 # ---- 흐름(실제 PostgreSQL) -------------------------------------------------------------------------------------------
 def _blocks_by_section(ids):
     out: dict[int, list[dict]] = {}

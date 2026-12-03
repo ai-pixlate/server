@@ -57,6 +57,8 @@ class FakeSession:
         # 측정 주입(경계 판정 시험용): blockId → 측정 dict 에 덮어쓸 값(예: {"ink": {...}}) 또는 (측정, 블록 입력, 섹션 폭, 높이) →
         # 덮어쓸 값 함수. 근사 측정으로는 「경계와 정확히 같은 ink」 를 만들기 어려워 둔다 — 실제 측정이 아니다
         self.measure_override: dict[int, Any] = {}
+        # FE 내부 렌더의 textHeightPx(원본 자동 높이) — 기본은 줄 상자 높이 합(근사). blockId → 값(None 이면 응답에서 뺀다 — 옛 FE 번들)
+        self.text_height_override: dict[int, Any] = {}
 
     def ready(self) -> str | None:
         self.ready_calls += 1
@@ -74,7 +76,15 @@ class FakeSession:
                 patch = patch(m, b, width, height)
             if patch:
                 m = {**m, **patch}
-            blocks.append({"blockId": int(b["blockId"]), "measure": m})
+            item = {"blockId": int(b["blockId"]), "measure": m,
+                    "textHeightPx": len(m.get("lines") or []) * float(m.get("fontPx") or 0) * float(b["style"]["lineHeightRatio"])}
+            if int(b["blockId"]) in self.text_height_override:
+                th = self.text_height_override[int(b["blockId"])]
+                if th is None:
+                    del item["textHeightPx"]
+                else:
+                    item["textHeightPx"] = th
+            blocks.append(item)
         return {"png": background_png, "blocks": blocks, "fonts": {}}
 
     def reset(self) -> None:

@@ -968,7 +968,8 @@ def _render_section(m: dict[str, Any], texts: dict[int, str], styles: dict[int, 
     # 이미지 경계 판정(섹션 잘림) — 미리보기 · N6 최종 렌더가 같은 호출 지점 · 같은 함수 · 같은 입력 형태(계약안 1.5).
     # 판정만 한다: 미리보기는 기록, N6 은 final 이 실패 여부를 정한다
     res.boundary = boundary.judge_section(res.width, res.height, [b.api for b in blocks],
-                                          {bid: br.measure for bid, br in res.blocks.items()})
+                                          {bid: br.measure for bid, br in res.blocks.items()},
+                                          {bid: br.text_height_px for bid, br in res.blocks.items()})
     return res
 
 

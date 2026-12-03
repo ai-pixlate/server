@@ -12,11 +12,31 @@ BE 렌더 결과에 그대로 부르는 접착부. 측정을 새로 하지 않�
 """
 from __future__ import annotations
 
+import math
 from typing import Any, Mapping, Sequence
 
 from pipeline.handoff import typeset_boundary as tb
+from pipeline.handoff import typeset_geometry as geo
 
 RULE_VERSION = tb.RULE_VERSION  # 판정 규칙판 — 판정 기록의 유효 키(재사용 · 최신 판정). 렌더 입력 지문과 섞지 않는다
+
+# 원본 자동 높이 「판정 상자」 규칙판(FE 12-03 회신 · 갈래 8 측정 기준과 같은 의미) — 박스 넘침 excess 를 잴 상자:
+#   좌 · 우 · 위 = 저장 박스, 아래 = y + effectiveHeight, effectiveHeight = min(textHeightPx, max(0, 섹션 높이 − y)).
+# 판정 기록의 boxOverflow.excessPx 의미가 바뀌면 올린다. 재사용 · 최신성(RULE_VERSION · section_clip)과는 무관한 기록값이라
+# 이 판이 바뀌어도 캐시 재사용 조건은 바뀌지 않는다. 섹션 잘림(sectionClip)은 이 상자가 아니라 섹션 상자로 잰다.
+JUDGE_BOX_RULE = "fe-auto-height/1"
+
+
+def auto_height_box(box: Mapping[str, Any], text_height_px: Any, section_height: float) -> dict[str, float] | None:
+    """판정 상자 — 저장 박스의 x · y · w 그대로, 높이만 effectiveHeight. 글 높이를 모르면(옛 FE 번들 · 값 없음 · 숫자 아님 ·
+    음수) None — 높이 0 · 넘침 없음으로 바꾸지 않는다. 저장 bbox · layout_h 는 바꾸지 않는다(새 dict)."""
+    if isinstance(text_height_px, bool) or not isinstance(text_height_px, (int, float)):
+        return None
+    th = float(text_height_px)
+    if not math.isfinite(th) or th < 0:
+        return None
+    y = float(box["y"])
+    return {"x": float(box["x"]), "y": y, "w": float(box["w"]), "h": min(th, max(0.0, float(section_height) - y))}
 
 # N6 경계 이탈 실패의 task errorCode(PM 12-01 · 12-02 · FE 12-02 — docs/openapi.yaml FIN-01 · JobAsyncTaskItem.errorCode).
 # 이 한 곳이 N6 실패 · retryable false · 재시도 409(execution.retry_blocked) · 자동 재시도 없음을 함께 켠다. None 이면 판정 · 내부 기록만
@@ -31,12 +51,28 @@ def enforced() -> bool:
 
 
 def judge_section(width: int, height: int, api_blocks: Sequence[Mapping[str, Any]],
-                  measures: Mapping[int, Mapping[str, Any] | None]) -> dict[str, Any]:
-    """섹션 하나의 (a) 판정 기록 — {"rule", "blocks": {"<blockId>": judge_block 결과}}. 폭 · 높이 = 촬영 PNG 크기
-    (`RenderResult.width/height` — 합성에 실제로 쓰는 값). api_blocks = 그 렌더에 넣은 renderInput 블록(`box` 포함)."""
+                  measures: Mapping[int, Mapping[str, Any] | None],
+                  text_heights: Mapping[int, Any] | None = None) -> dict[str, Any]:
+    """섹션 하나의 (a) 판정 기록 — {"rule", "judgeBoxRule", "blocks": {"<blockId>": judge_block 결과}}. 폭 · 높이 = 촬영 PNG 크기
+    (`RenderResult.width/height` — 합성에 실제로 쓰는 값). api_blocks = 그 렌더에 넣은 renderInput 블록(`box` 포함).
+    text_heights = blockId → FE 내부 렌더의 `textHeightPx`(원본 자동 높이). 있으면 블록마다 판정 상자(`judgeBox`)를 두고
+    `boxOverflow.excessPx` 만 그 상자로 다시 잰다 — status · 넘침 방향(FE `overflow` 그대로) · `box`(저장 상자) · `ink` ·
+    `sectionClip`(섹션 상자 기준 경계 이탈)은 바꾸지 않는다. 글 높이를 모르면 `judgeBox = None` 이고 excess 는 저장 상자 기준 그대로다."""
     raw = {int(b["blockId"]): dict(measures.get(int(b["blockId"])) or {}) for b in api_blocks}
     judged = tb.judge_render({"width": width, "height": height}, list(api_blocks), raw)
-    return {"rule": RULE_VERSION, "blocks": {str(k): judged[k] for k in sorted(judged)}}
+    heights = text_heights or {}
+    blocks: dict[str, Any] = {}
+    for k in sorted(judged):
+        j = dict(judged[k])
+        if j.get("status") != "measure_failed":
+            jb = auto_height_box(j["box"], heights.get(k), height)
+            j["judgeBox"] = jb
+            j["autoHeight"] = None if jb is None else {"textHeightPx": float(heights[k]), "effectiveHeight": jb["h"]}
+            if jb is not None and j.get("boxOverflow") is not None:
+                j["boxOverflow"] = {**j["boxOverflow"], "excessPx": geo.excess(j.get("ink"), jb)}
+            j["excessBasis"] = "judge_box" if jb is not None else "saved_box"
+        blocks[str(k)] = j
+    return {"rule": RULE_VERSION, "judgeBoxRule": JUDGE_BOX_RULE, "blocks": blocks}
 
 
 def is_current(record: Any) -> bool:

@@ -298,6 +298,36 @@ def test_f2d_n5_waits_for_typeset(env, fake, monkeypatch, html_render_session):
     assert [r["status"] for r in _typeset_rows(ids["job"])] == ["done"] and len(_measure_rows(ids["job"])) == 1
 
 
+def test_f2f_worker_lost_during_typeset_expires_to_base_layout_and_n5(env, fake, monkeypatch, html_render_session):
+    """조판 시도를 잡은 워커가 결과 없이 사라짐(권한 만료 · 인계 없음) → 복구가 LEASE_EXPIRED 로 닫고 재시도 없이 후속(적용 후 측정 ·
+    진행 판정)을 부른다 → 기본 배치로 N5. 처리 시간 상한 0(점검 안 함 — dev 현재 값)에서도 이 경로는 상한과 무관하다."""
+    from app import execution, recovery
+
+    for n, v in PIN_ENV.items():
+        monkeypatch.setenv(n, v)
+    monkeypatch.setenv("PIXLATE_PROCESSING_TIMEOUT_S", "0")
+    monkeypatch.setattr(html_render, "BUNDLE_ID", "fe-" + "a" * 40)
+    html_render_session.aplus_measure = _fl_measure
+    ids = _to_n3(env)
+    assert ids["c"].post(f"/v1/jobs/{ids['job']}/sections/proceed").status_code in (200, 202)
+    env["q"].drain(skip={"app.tasks.run_aplus_render"})
+    ts = _typeset_rows(ids["job"])
+    assert len(ts) == 1 and ts[0]["status"] == "pending"
+    assert execution.acquire(ts[0]["id"], "lost-worker") is not None  # 잡은 뒤 결과 없이 사라진 워커
+    _q("UPDATE job_async_task SET lease_expires_at = now() - interval '1 second' WHERE id = :t", t=ts[0]["id"])
+    recovery.sweep()
+    env["q"].drain()
+    row = _q("SELECT status, error_code FROM job_async_task WHERE id = :t", t=ts[0]["id"])[0]
+    assert (row["status"], row["error_code"]) == ("failed", "LEASE_EXPIRED")
+    assert len(_typeset_rows(ids["job"])) == 1  # 새 조판 시도 없음(한 번만)
+    assert _step(ids) == ("review", "N5")
+    assert [c for c in html_render_session.calls if "measure" in c and c["measure"]["requestKey"].startswith("typeset:")] == []
+    assert _q("SELECT count(*) AS n FROM aplus_text_slot t JOIN aplus_module m ON m.id = t.module_id JOIN aplus_result r ON r.id = m.result_id "
+              "WHERE r.job_id = :j AND t.layout_adjust IS NOT NULL", j=ids["job"])[0]["n"] == 0  # 기본 배치
+    att = _measure_rows(ids["job"])
+    assert len(att) == 1 and att[0]["status"] == "done"  # 적용 후 측정은 만들어지고 돈다(N5 는 그 결과를 기다리지 않음)
+
+
 def test_f2e_cancel_during_typeset_saves_nothing(env, fake, monkeypatch, html_render_session):
     """조판 시도 대기 중 작업 취소(JOB-04) → 늦게 도는 조판은 실행 · 저장 · 적용 후 측정 · N5 전이를 만들지 않는다."""
     for n, v in PIN_ENV.items():

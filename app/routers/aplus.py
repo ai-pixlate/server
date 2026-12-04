@@ -6,8 +6,10 @@
 - 저장: 블록 PATCH 「저장 공통」 처리 순서 그대로(형식 422 → 소유 404 → 작업 잠금 503 → N5 아니면 409 → 멱등 → 대상 슬롯 404 → revision 409
   → 업무 검증 400 → 같은 값 → 적용). 원본 블록은 바꾸지 않는다 — 출처 블록의 A+ 「사용자수정」 표시는 위치 · 수단 미정이라 미구현(README 7.9 ③ A12).
   슬롯 검사 등록 · 모듈 재판정 렌더는 미결 · 미연결이라 하지 않는다(rerenderTaskId 는 늘 null).
-- 배치는 블록과 같은 저장 모양 · 같은 생략/null 의미(app/layout_adjust). 정규화는 블록의 현행 2차 규칙 중 fontScale 1.0 → null 만 —
-  서버는 템플릿 기본 글 영역을 모르므로 상자는 null 로 바꾸지 않는다(D6). C-1 전환(정규화 없음 · 해제 = 자동 조정값)은 전환 시점 결정 전이라 하지 않는다.
+- 배치는 블록과 같은 저장 모양 · 같은 생략/null 의미(app/layout_adjust). C-1 은 A+ 슬롯에 한정해 적용한다(FE 12-04 합의 — 원본 블록 계약은
+  그대로): `fontScale` 1.0 은 null 로 바꾸지 않고 셀러 값으로 저장한다(「원래 크기 고정」 — 자동 배율보다 우선). 서버는 템플릿 기본 글 영역을
+  모르므로 상자도 null 로 바꾸지 않는다(D6). null · 안쪽 null = 셀러 값 해제 → 적용값은 자동 조판값(`autoAdjust`)이 있으면 그 값, 없으면 기본.
+- 공개 `autoAdjust` = 자동 조판 결과(system — box · fontScale · lineBreakApplied). `layoutAdjust` 는 셀러 값만.
 """
 from __future__ import annotations
 
@@ -60,6 +62,7 @@ def _slot_dict(r, order: int) -> dict:
         "revision": r["revision"],
         "edited": r["edited"],
         "layoutAdjust": layout.layout_view(layout.parse(r["layout_adjust"])),
+        "autoAdjust": layout.aplus_auto_view(layout.parse(r["layout_adjust"])),  # 자동 조판 결과(system) — 셀러 값과 구분(FE 12-04)
         "check": None,  # 슬롯 검사 기준 미결(README 7.9 ③ S) — 출처 블록 검사로 채우지 않는다
         "signals": [],  # 같은 이유 — 출처 블록의 참고 신호는 섞지 않는다
     }
@@ -225,7 +228,8 @@ def update_text_slot(
     new_state = state
     if "layoutAdjust" in body.model_fields_set:
         patch = None if body.layoutAdjust is None else body.layoutAdjust.model_dump(exclude_unset=True)
-        new_state = layout.apply_patch(state, patch, None)  # 기본 상자를 모른다 → 상자 정규화 없음(D6), fontScale 1.0 → null 만
+        # 기본 상자를 모른다 → 상자 정규화 없음(D6) · C-1 A+ 한정 — fontScale 1.0 도 셀러 값으로 저장(FE 12-04)
+        new_state = layout.apply_patch(state, patch, None, normalize_scale=False)
         _check_canvas(db, new_state)  # 부분 layoutAdjust(예: fontScale 만)도 기존 상자와 합성한 최종 상자를 본다
     text_changed = "text" in body.model_fields_set and body.text != cur["text"]
     if text_changed and new_state.system is not None and new_state.system.get("line_break_applied"):

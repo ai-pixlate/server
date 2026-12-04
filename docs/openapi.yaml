@@ -1745,8 +1745,8 @@ components:
             서버 모듈 렌더가 작업 흐름에 연결되지 않아 지금 서버는 늘 null이다.
     AplusTextSlot:
       type: object
-      required: [textSlotId, field, itemIndex, fieldPath, order, text, textOrigin, sourceBlockIds, revision, edited, layoutAdjust, check, signals]
-      description: '[A+ · 합의(FE 12-01 D2 · D3)] 텍스트 슬롯 — 편집 · 저장 · 배치 조정의 단위. 유형명 필드는 넣지 않는다(확정)'
+      required: [textSlotId, field, itemIndex, fieldPath, order, text, textOrigin, sourceBlockIds, revision, edited, layoutAdjust, autoAdjust, check, signals]
+      description: '[A+ · 합의(FE 12-01 D2 · D3 · `autoAdjust` FE 12-04)] 텍스트 슬롯 — 편집 · 저장 · 배치 조정의 단위. 유형명 필드는 넣지 않는다(확정)'
       properties:
         textSlotId: { type: integer, format: int64, description: '서버 발급. 저장(aplusTextSlotPatch)은 이 id로만 지목한다' }
         field: { type: string, description: 'AI 규격 칸 이름(`label` · `headline` · `subheadline` · `body` · 반복 항목의 `title` · `body` …)' }
@@ -1776,7 +1776,13 @@ components:
             원래 문구로 되돌리거나 배치를 해제해도 true다([FE 12-03] `docs/README.md` 7.9 ③ A12).
         layoutAdjust:
           oneOf: [ { $ref: '#/components/schemas/AplusLayoutAdjust' }, { type: 'null' } ]
-          description: '저장된 셀러 배치 조정. null = 셀러 조정 없음(템플릿 기본 글 영역 — FE 렌더러가 계산)'
+          description: '저장된 셀러 배치 조정. null = 셀러 조정 없음(적용값 = 항목별 `autoAdjust`, 없으면 템플릿 기본 글 영역 — FE 렌더러가 계산)'
+        autoAdjust:
+          oneOf: [ { $ref: '#/components/schemas/AplusAutoAdjust' }, { type: 'null' } ]
+          description: >
+            [A+ · 합의(FE 12-04) · 구현(미병합)] 자동 조판 결과(AI `system` 저장값). 셀러 값(`layoutAdjust`)과 섞지 않는다. null = 자동 조판값 없음
+            (조판 전 · 조판 호출 실패로 기본 배치 · 조정 불필요). 적용값 = `box` · `fontScale` 각각 `layoutAdjust` → `autoAdjust` → 템플릿 기본 순서
+            (셀러 배율은 자동 배율을 대신한다 — 곱하지 않음). 자동 조판을 서버 흐름에 연결하기 전에는 늘 null이다.
         check:
           oneOf: [ { $ref: '#/components/schemas/BlockCheck' }, { type: 'null' } ]
           description: >
@@ -1806,7 +1812,23 @@ components:
       description: '저장된 셀러 조정. 둘 다 없으면 이 객체 대신 null'
       properties:
         box: { oneOf: [ { $ref: '#/components/schemas/AplusLayoutBox' }, { type: 'null' } ] }
-        fontScale: { type: [number, 'null'], description: 'null = 셀러 배율 없음' }
+        fontScale: { type: [number, 'null'], description: 'null = 셀러 배율 없음. 1.0 = 셀러가 명시한 원래 크기(C-1 A+ 한정 — 자동 배율보다 우선)' }
+    AplusAutoAdjust:
+      type: object
+      required: [box, fontScale, lineBreakApplied]
+      additionalProperties: false
+      description: >
+        [A+ · 합의(FE 12-04) · 구현(미병합)] 자동 조판 결과. 블록 `AutoAdjust`와 같은 키(`fontScale` · `lineBreakApplied`)에 A+만 `box`를 더한다.
+        저장값(`layout_bbox` · `font_scale` · `line_break_applied`)을 응답 키로 바꿔 싣는다(저장값 불변).
+      properties:
+        box: { oneOf: [ { $ref: '#/components/schemas/AplusLayoutBox' }, { type: 'null' } ], description: '자동 조판 글 상자(모듈 캔버스). null = 자동 상자 없음' }
+        fontScale: { type: [number, 'null'], description: '자동 배율(기준 글자 크기 대비 절대 배율). null = 자동 배율 없음' }
+        lineBreakApplied:
+          type: boolean
+          description: >
+            자동 줄바꿈 적용. true면 그릴 문구 = 저장 문구의 명시적 개행(`\r\n` · `\r` · `\n` · U+2028 · U+2029) 하나와 그 바로 앞뒤 일반 공백(U+0020) · 탭을
+            공백 하나로 바꾼 문구(그 밖의 문자 · NBSP · 앞뒤 공백 그대로 — AI `collapse_breaks`). 저장 문구(`text`)는 바꾸지 않는다.
+            셀러가 문구를 고치면 false가 된다(AI-16 — 자동 조판을 다시 부르지 않음 · 상자 · 배율은 유지).
     AplusLayoutAdjustPatch:
       type: object
       minProperties: 1
@@ -1814,8 +1836,8 @@ components:
       description: >
         [A+ · 합의(FE 12-01 D6)] 셀러 조정만. 생략 · null 의미와 요청 형식(422)은 블록 배치(blockPatch 「블록 배치」 · `LayoutAdjustPatch`)와 같다 —
         안쪽 키 생략 = 유지, 안쪽 null = 그 값만 해제, 빈 객체 · 정의되지 않은 키 · `fontScale` ≤ 0 은 422. 좌표만 모듈 캔버스(`AplusLayoutBox`)다.
-        정규화(현행 — 블록과 같은 2차 규칙): `fontScale` 1.0 = null. 서버는 템플릿 기본 글 영역을 모르므로 **기본 영역과 같은 `box`를 null로 바꾸지 않는다**(D6).
-        C-1(아래 aplusTextSlotPatch 「배치」)이 전환되면 블록과 함께 바뀐다.
+        정규화 없음 — [C-1 A+ 한정 · 합의(FE 12-04) · 구현(미병합)] `fontScale: 1.0`은 null로 바꾸지 않고 셀러 값으로 저장한다(원래 크기 고정 — 자동 배율보다 우선).
+        서버는 템플릿 기본 글 영역을 모르므로 **기본 영역과 같은 `box`도 null로 바꾸지 않는다**(D6). 원본 블록(`LayoutAdjustPatch`)의 현행 2차 정규화(1.0 → null)는 그대로다.
       properties:
         box: { oneOf: [ { $ref: '#/components/schemas/AplusLayoutBox' }, { type: 'null' } ] }
         fontScale: { type: [number, 'null'], exclusiveMinimum: 0, description: '기준 글자 크기 대비 절대 배율. 상한 없음' }
@@ -4035,9 +4057,9 @@ paths:
                         mirror: false
                         texts:
                           - { textSlotId: 7202, field: label, itemIndex: null, fieldPath: label, order: 1, text: 'VITA SERUM', textOrigin: composed,
-                              sourceBlockIds: [], revision: 1, edited: false, layoutAdjust: null, check: null, signals: [] }
+                              sourceBlockIds: [], revision: 1, edited: false, layoutAdjust: null, autoAdjust: null, check: null, signals: [] }
                           - { textSlotId: 7201, field: headline, itemIndex: null, fieldPath: headline, order: 2, text: 'Visibly brighter skin in 2 weeks',
-                              textOrigin: composed, sourceBlockIds: [55012, 55013], revision: 1, edited: false, layoutAdjust: null, check: null, signals: [] }
+                              textOrigin: composed, sourceBlockIds: [55012, 55013], revision: 1, edited: false, layoutAdjust: null, autoAdjust: null, check: null, signals: [] }
                         images: []
                         render: null
         '404': { $ref: '#/components/responses/NotFound' }
@@ -4079,13 +4101,14 @@ paths:
         - 키 범위 · 같은 요청: (판매자, 작업, 오퍼레이션 `aplusTextSlotPatch`, 키) · 대상 = 작업 · 슬롯 id · 정규화한 본문(생략과 null은 다른 요청).
 
 
-        **배치(`layoutAdjust` — D6)** — 의미는 블록 배치(blockPatch 「블록 배치」)와 같고 좌표만 모듈 캔버스다(`AplusLayoutAdjustPatch`).
+        **배치(`layoutAdjust` — D6)** — 생략 · null · 요청 형식은 블록 배치(blockPatch 「블록 배치」)와 같고 좌표만 모듈 캔버스다(`AplusLayoutAdjustPatch`).
         서버는 템플릿 기본 글 영역을 모르므로 기본 영역과 같은 상자를 null로 바꾸지 않는다.
 
-        - **[C-1 — FE · AI · BE 동의 12-01 · 전환 시점 미정 · 지금 동작 아님]** 3차 자동 조정 적용 때 블록 · A+ 슬롯이 **동시에** 다음 의미로 바뀐다:
-          생략 = 유지 / `null` = 셀러 조정 전부 해제 → 자동 조정값이 있으면 그 값, 없으면 기본값 / 안쪽 `box: null` · `fontScale: null` = 그 값만 해제(같은 규칙) /
-          `fontScale: 1.0` · 기본 상자와 같은 `box` 명시 = 셀러 값으로 보존(정규화 없음 — 자동 조정값보다 우선). 기존 저장값은 일괄 보정하지 않는다.
-          전환 시점은 FE · BE가 함께 정한다 — 그 전까지는 위 현행(`fontScale` 1.0 → null) 그대로다.
+        - **[C-1 A+ 한정 — 의미 FE · AI · BE 동의 12-01 · A+ 슬롯만 먼저 적용 FE 동의 12-04 · 구현(미병합)]** A+ 슬롯은 다음 의미다:
+          생략 = 유지 / `null` = 셀러 조정 전부 해제 → 항목별 자동 조판값(`autoAdjust`)이 있으면 그 값, 없으면 기본값 / 안쪽 `box: null` · `fontScale: null` = 그 값만 해제(같은 규칙) /
+          `fontScale: 1.0` 명시 = 셀러 값으로 보존(정규화 없음 — 자동 배율보다 우선) · 1.0이 아닌 셀러 배율은 기본 크기 대비 배율로 자동 배율을 대신한다(곱하지 않음).
+          1.0과 null은 다른 값이다(같은 값 판정 · 멱등 비교 — 1.0 저장 상태에서 null을 보내면 revision+1). 기존 저장값은 일괄 보정하지 않는다.
+        - 원본 블록(blockPatch)은 바꾸지 않는다 — 블록의 C-1 전환 시점은 FE · BE가 함께 정한다(그 전까지 블록은 `fontScale` 1.0 → null).
       requestBody:
         required: true
         content:
@@ -4116,7 +4139,7 @@ paths:
                   summary: '(가상 값) 문구 변경 — revision 1→2 · edited'
                   value:
                     textSlot: { textSlotId: 7201, field: headline, itemIndex: null, fieldPath: headline, order: 2, text: 'Visibly brighter skin in two weeks',
-                                textOrigin: composed, sourceBlockIds: [55012, 55013], revision: 2, edited: true, layoutAdjust: null, check: null, signals: [] }
+                                textOrigin: composed, sourceBlockIds: [55012, 55013], revision: 2, edited: true, layoutAdjust: null, autoAdjust: null, check: null, signals: [] }
                     rerenderTaskId: null
         '400':
           description: '업무 검증 실패(합성한 최종 셀러 상자가 캔버스 밖 — FE 동의 12-02) — 아무것도 적용하지 않는다'

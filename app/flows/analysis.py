@@ -97,6 +97,20 @@ def _require_site_channel(db: Session, spec_type: str | None, channel_spec_id: i
     raise StartRejected(400, "VALIDATION_ERROR", message, fields=[{"loc": ["body", "channelSpecId"], "msg": msg}])
 
 
+def _require_otc_monograph(db: Session, job: dict[str, Any]) -> None:
+    """최초 분석의 OTC 종류 조건(PM 11-30 — 신규 OTC · 복합 작업은 종류 필수) — 「신규 작업」 표시(job.otc_monograph_required,
+    app.otc_monograph)가 있는 OTC · 복합 작업은 저장된 otcMonograph 가 있어야 한다. 아니면 400 VALIDATION_ERROR ·
+    details.fields(loc body.otcMonograph — 그 값을 넣는 N1 필드). 표시가 없는 작업(기존 작업 · 스위치 꺼진 서버가 만든 작업)은
+    보지 않는다(현행 동작). 그 국가에 고를 선택지가 없으면(목록 API 와 같은 출처 — 사용자 12-03) 확인하지 않고 종류 없이
+    지금처럼 검사한다. 저장된 값의 유효성은 FK · CHECK(0024)가 보장한다. 대상(기존 작업 제외) · 오류 형식은 FE 12-03 동의."""
+    from app import otc_monograph
+
+    if (job.get("otc_monograph_required") and job["regulatory_class"] in otc_monograph.OTC_CLASSES
+            and job.get("otc_monograph_key") is None and otc_monograph.selectable(db, job["target_country"])):
+        raise StartRejected(400, "VALIDATION_ERROR", "otcMonograph is required",
+                            fields=[{"loc": ["body", "otcMonograph"], "msg": "otc monograph is required"}])
+
+
 def _content_allowlist() -> set[str] | None:
     """content_type 허용 목록. 목록 확정 전에는 BE가 허용값을 만들지 않는다(D7) — 설정이 없으면 검사하지 않는다."""
     import os
@@ -165,6 +179,13 @@ def start_analysis(db: Session, job_id: int, seller_id: int) -> dict[str, Any]:
         # 최초 분석의 채널 조건(analyzeStart · README 7.9 ①) — 카테고리 다음 자리(여러 조건이 함께 틀릴 때의 순서 = FE 합의 · 사용자 전달 12-01).
         # N2 [다시 시도]에도 적용할지는 미합의(README 7.9 ③ O5) — 지금은 카테고리와 같이 최초 분석에만 둔다.
         _require_site_channel(db, job["spec_type"], job["channel_spec_id"])
+        # OTC 종류 조건 — 채널 다음 마지막 자리(계약안 2-3). N2 [다시 시도]는 카테고리 · 채널과 같이 확인하지 않는다
+        _require_otc_monograph(db, job)
+        # A+ 판 고정은 거절 조건(카테고리 · 채널 · OTC 종류)을 모두 지난 뒤에만 한다 — 거절이면 호출자가 rollback 한다
+        from app.flows import aplus_flow, aplus_pin
+
+        if aplus_flow.is_aplus_job(db, job_id):  # A+ 판 고정(7.9 ① — 최초 분석 시작 때 · 이후 불변, 이미 있으면 그대로)
+            aplus_pin.pin_job(db, job_id)
     sources = [{"source_image_id": r["id"], "upload_order": r["upload_order"], "key": r["file_url"], "sha256": r["sha256"],
                 "width": r["width"], "height": r["height"]} for r in rows]
     manifest = {
@@ -183,6 +204,10 @@ def start_analysis(db: Session, job_id: int, seller_id: int) -> dict[str, Any]:
         scope[CHANNEL_CHECK_SCOPE_KEY] = True
         if job.get("sales_site"):
             manifest["sales_site"] = scope["sales_site"] = job["sales_site"]
+    # OTC 종류는 작업에 저장된 경우에만 고정한다(공급 스위치 없음 — 값은 FE 가 고른 작업에만 있다). 종류 없는 작업은 키를 싣지 않아
+    # scope · manifest · 묶음 · 지문이 이전과 같다(PM 11-30 「종류 없는 기존 작업 = 현행 동작」)
+    if job.get("otc_monograph_key"):
+        manifest["otc_monograph_key"] = scope["otc_monograph_key"] = job["otc_monograph_key"]
     run_id = execution.create_run(db, job_id, "analysis", scope)
     run = execution.lock_task(db, run_id)
     att = execution.create_attempt(db, run=run, stage="analyze", unit_id=job_id, manifest=manifest, target_count=len(sources),
@@ -232,7 +257,8 @@ def _execute_analyze(attempt_id: int, calls: dict) -> dict[str, Any]:
         with tempfile.TemporaryDirectory(prefix=f"px-analyze-{attempt_id}-") as tmp:
             tmpd = Path(tmp).resolve()
             try:
-                bundle = build_bundle(m["target_country"], m["regulatory_class"], sales_site=m.get("sales_site"))
+                bundle = build_bundle(m["target_country"], m["regulatory_class"], sales_site=m.get("sales_site"),
+                                      otc_monograph_key=m.get("otc_monograph_key"))
             except BundleError as e:
                 return report(attempt_id, submit(lease, failed_envelope(lease, e.code, str(e), e.retryable)))
             store = get_store()
@@ -441,6 +467,9 @@ class AnalyzeHandler:
         if bundle.get("channel") is not None:  # 채널 부분이 실린 실행만 — 고정 묶음의 채널 사전 상태를 실행 기록으로 남긴다(공개 salesSiteCheck 근거)
             verify["channel_dictionary"] = bundle["channel"]["status"]
             verify["channel_site_key"] = bundle["channel"]["site_key"]
+        if bundle.get("otc_monograph_key") is not None:  # 종류 기준 묶음만 — 이 실행이 고른 종류로 검사했다는 실행 기록
+            verify["selection_basis"] = bundle["selection_basis"]
+            verify["otc_monograph_key"] = bundle["otc_monograph_key"]
         return AdoptOutcome(status="done", verify_result=verify, dispatch=ids)
 
     def after_failure(self, db: Session, attempt: dict[str, Any], error_code: str, retryable: bool) -> list[int]:
@@ -736,7 +765,10 @@ def _persist_judge(db: Session, ctx: AdoptContext, out: ai_adapters.JudgeOutcome
         "inputs": {"bundle_sha256": bundle["sha256"], "bundle_schema": bundle["bundle_schema"],
                    "regulatory_class": bundle["regulatory_class"], "applied_classes": bundle["applied_classes"],
                    "class_notice": bundle["class_notice"], "policy": out.policy.model_dump() if out.policy else None,
-                   "judge_impl": out.impl},
+                   "judge_impl": out.impl,
+                   # 종류 기준 묶음만(종류 없는 감사 inputs 는 이전과 같다)
+                   **({"selection_basis": bundle["selection_basis"], "otc_monograph_key": bundle["otc_monograph_key"]}
+                      if bundle.get("otc_monograph_key") is not None else {})},
         "inspection": {**out.inspection, "regulatory": out.regulatory.model_dump(), "local": out.local.model_dump(),
                        "local_dictionary": bundle["local"]["status"],
                        **({"channel": out.channel.model_dump(), "channel_dictionary": channel_part["status"],

@@ -1,0 +1,273 @@
+"""A+ 생성 단계 실행 연결(app/flows/aplus_flow.py) — 분석 시작 판 고정 → N3 proceed → 원본 N4 → A+ 5단계 → 결과 판 · 이미지 칸 → N5.
+
+실제 PostgreSQL · 메모리 저장소 · 큐 대역(QueueDispatcher — 실제 app.tasks 태스크를 부른다). AI 단계는 대역(`aplus_flow.adapter` 교체)이고
+대역은 받은 입력을 기록한다 — 대역 성공은 실제 AI 통합 성공이 아니다. 결과 판 값은 실행 연결의 정책(`aplus_flow.RESULT_VALUES` — ③ A9)
+그대로다. 측정 렌더는 브라우저 세션 대역(tests/html_render_fake.py — 흐름 시험용 근사 응답)이다.
+
+F1 A+ 작업: 판 고정(규격 바이트) · 단계 순서 · 단계 입력(포함 섹션 · 구성 재료 블록 · 규제 행 · 재검사 출처 · 지운 섹션 이미지) ·
+   섹션 라벨 → Section.category · 결과 판 + 이미지 칸 · A9 값(ok · compressed · no_material) · N5 · 판 값 배포 없음 → Job.aplus null ·
+   측정 시도 없음
+F2 배포 값(PIXLATE_APLUS_* 셋)으로 판 고정 → 결과 판 채택 때 모듈 첫 측정 시도 → cpu 큐 run_aplus_render → 측정 저장(N5 는 측정을
+   기다리지 않는다)                                             F2b 배포 값 일부만 → 디자인 판 null · 측정 없음
+F3 단계 실패 → N4 오류(자동 재시도 없음 · 뒤 단계 없음)      F4 결과 판 값 정책 없음 → 결과 판 없음 · N4 오류
+F4b A9 목록 밖 값 → 결과 판 없음 · N4 오류(영구 거절)
+F5 모듈 0(7칸 모두 빈 자리) → N4 오류(PM 4-2)              F6 원본 작업은 A+ 단계 없이 N5 · 판 고정 없음
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+from sqlalchemy import text
+
+from app import html_render
+from app.flows import aplus_flow
+from app.manifest import sha256_bytes
+from pipeline.handoff import aplus as h
+from pipeline.handoff.envelope import Failure
+from pipeline.types import (AplusCompressResult, AplusCutout, AplusCutoutResult, AplusLabelResult, AplusPlan, BBox)
+from tests.exec_db import requires_db, seed_job
+from tests.exec_fakes import sample_source_png
+from tests.test_aplus_stage import VALUES
+from tests.test_exec_downstream import _q, _step, dburl, env  # noqa: F401 — 픽스처 재사용
+
+pytestmark = requires_db
+
+CHECKED = {"input_fingerprint": "f" * 64, "spec_version": "aplus-spec@test", "llm_called": False}
+PIN_ENV = {"PIXLATE_APLUS_DESIGN_VERSION": "d/1", "PIXLATE_APLUS_DESIGN_SHA256": "d" * 64, "PIXLATE_APLUS_RENDERER_VERSION": "r/1"}
+STAGES = ["aplus_label", "aplus_plan", "aplus_compress", "aplus_recheck", "aplus_cutout"]
+
+
+class FakeAplus:
+    def __init__(self, *, fail: str | None = None, empty: bool = False):
+        self.calls: list[tuple[str, dict]] = []
+        self.fail, self.empty = fail, empty
+
+    def run_step(self, step, *, identity, manifest, spec_raw, spec_sha256, inputs, recorder=None):
+        assert sha256_bytes(spec_raw) == spec_sha256 == manifest["spec_sha256"]
+        self.calls.append((step, dict(inputs)))
+        if step == self.fail:
+            o = h.AplusStageOutcome(outcome="failed", target_count=1, failure=Failure(kind="internal", retryable=False, message="x"))
+        else:
+            o = getattr(self, step)(inputs)
+        return h.stage_report(o, step=step, identity=identity, manifest=manifest)
+
+    def label(self, i):
+        secs = i["sections"]
+        r = AplusLabelResult.model_validate({"status": "ok", "checked": {**CHECKED, "sent_section_keys": [s.section_key for s in secs]},
+                                             "labels": [{"section_key": s.section_key, "label": "hero", "confidence": "high", "reason": "r"}
+                                                        for s in secs]})
+        return h.AplusStageOutcome(outcome="completed", target_count=len(secs), result=r)
+
+    def plan(self, i):
+        keys = [b.block_key for b in i["blocks"]]
+        sec = i["sections"][0].section_key
+        slots = [{"slot": n, "template": None, "why": "w", "module": None} for n in range(1, 8)]
+        if not self.empty:
+            slots[0] = {"slot": 1, "template": "1A", "why": "w", "module": {
+                "template": "1A", "layout": "default", "headline": {"text": "Long original headline", "origin_block_keys": keys[:1]},
+                "body": {"text": "Body", "origin_block_keys": keys[1:2] or keys[:1]},
+                "image": {"section_key": sec, "bbox": {"x": 2, "y": 3, "w": 40, "h": 30}, "fit": "cover", "cutout": True}}}
+        self.plan_result = AplusPlan.model_validate({"status": "ok", "checked": CHECKED, "slots": slots})
+        return h.AplusStageOutcome(outcome="completed", target_count=len(i["sections"]), result=self.plan_result)
+
+    def compress(self, i):
+        d = i["plan"].model_dump(mode="json")
+        if self.empty:
+            r = AplusCompressResult.model_validate({"status": "ok", "slots": d["slots"], "fields": [], "checked": {**CHECKED, "calls": 0}})
+            return h.AplusStageOutcome(outcome="skipped", target_count=0, skip_reason="no_targets", result=r)
+        key = d["slots"][0]["module"]["headline"]["origin_block_keys"][0]
+        d["slots"][0]["module"]["headline"]["text"] = "Short headline"
+        r = AplusCompressResult.model_validate({
+            "status": "ok", "slots": d["slots"], "checked": {**CHECKED, "calls": 1},
+            "fields": [{"slot": 1, "field": "headline", "origin_block_keys": [key], "primary_text": "Long original headline",
+                        "primary_chars": 22, "max_chars": 15, "outcome": "compressed", "reason": "fit", "answer_text": "Short headline",
+                        "answer_chars": 14, "attempts": 1}]})
+        return h.AplusStageOutcome(outcome="completed", target_count=1, result=r)
+
+    def recheck(self, i):
+        return h.AplusStageOutcome(outcome="skipped", target_count=0, skip_reason="no_targets")  # 대역 — 입력만 확인한다
+
+    def cutout(self, i):
+        if self.empty:
+            return h.AplusStageOutcome(outcome="skipped", target_count=0, skip_reason="no_targets", result=AplusCutoutResult(items=[]))
+        p = Path(i["out_dir"]) / "cut.png"
+        Image.new("RGBA", (44, 34), (0, 0, 0, 0)).save(p)
+        sec = i["sections"][0].section_key
+        c = AplusCutout(slot=1, field="image", section_key=sec, status="ok", source="erased", crop_bbox=BBox(x=0, y=1, w=44, h=34),
+                        subject_bbox=BBox(x=5, y=5, w=20, h=20), image_path=str(p), width=44, height=34)
+        return h.AplusStageOutcome(outcome="completed", target_count=1, result=AplusCutoutResult(items=[c]))
+
+
+@pytest.fixture
+def fake(monkeypatch):
+    f = FakeAplus()
+    monkeypatch.setattr(aplus_flow, "adapter", lambda: f)
+    for n in PIN_ENV:  # 판 값 배포 없음이 기본(꺼짐)
+        monkeypatch.delenv(n, raising=False)
+    return f
+
+
+def _to_n3(env, *, aplus=True):
+    from app import db as app_db
+    from app.main import app
+
+    with app_db.engine.begin() as c:
+        ids = seed_job(c)
+        data = sample_source_png()
+        key = f"source/{ids['job']}/src.png"
+        env["store"].put(key, data)
+        c.execute(text("INSERT INTO source_image (job_id, upload_order, file_url, width, height, sha256) VALUES (:j, 1, :k, 600, 1000, :h)"),
+                  {"j": ids["job"], "k": key, "h": sha256_bytes(data)})
+        if aplus:  # A+ 채널은 비활성으로 심어져 있다(0021) — 시험 DB 에서만 켠다
+            c.execute(text("UPDATE channel_spec SET is_active = true WHERE code = 'amazon_us_aplus'"))
+            c.execute(text("UPDATE job SET spec_type = 'site', channel_spec_id = (SELECT id FROM channel_spec WHERE code = 'amazon_us_aplus') "
+                           "WHERE id = :j"), {"j": ids["job"]})
+    cl = TestClient(app)
+    tok = cl.post("/v1/auth/login", json={"email": ids["email"], "password": "x"}).json()["accessToken"]
+    cl.headers["Authorization"] = f"Bearer {tok}"
+    assert cl.post(f"/v1/jobs/{ids['job']}/analyze").status_code == 202
+    env["q"].drain()
+    assert cl.get(f"/v1/jobs/{ids['job']}").json()["currentStep"] == "N3"
+    ids["c"] = cl
+    return ids
+
+
+def _run(env, ids):
+    assert ids["c"].post(f"/v1/jobs/{ids['job']}/sections/proceed").status_code in (200, 202)
+    return env["q"].drain()
+
+
+def _aplus_attempts(job):
+    return _q("SELECT stage, status, error_code, retry_count FROM job_async_task WHERE job_id = :j AND task_type = 'aplus' "
+              "AND stage <> 'aplus_render' ORDER BY id", j=job)
+
+
+def test_f1_aplus_job_runs_stages_to_n5(env, fake):
+    ids = _to_n3(env)
+    job = ids["job"]
+    pin = _q("SELECT p.spec_sha256, p.design_version, b.raw FROM job_aplus_pin p JOIN aplus_spec_blob b ON b.sha256 = p.spec_sha256 "
+             "WHERE p.job_id = :j", j=job)
+    assert len(pin) == 1 and sha256_bytes(bytes(pin[0]["raw"])) == pin[0]["spec_sha256"] and pin[0]["design_version"] is None
+    sent = _run(env, ids)
+    assert [s for s, _ in fake.calls] == ["label", "plan", "compress", "recheck", "cutout"]
+    assert sum(1 for n, _ in sent if n == "app.tasks.run_aplus_stage") == 5  # 등록 · 큐 경로(cpu 태스크)로 실행됐다
+    assert [(a["stage"], a["status"]) for a in _aplus_attempts(job)] == [(s, "done") for s in STAGES]
+    assert _step(ids) == ("review", "N5")
+    inc = [r["id"] for r in _q("SELECT id FROM section WHERE job_id = :j AND bucket = 'include' ORDER BY section_order, id", j=job)]
+    calls = dict(fake.calls)
+    assert [s.section_key for s in calls["label"]["sections"]] == [f"sec_{i}" for i in inc]  # 포함 섹션만
+    mats = _q("SELECT tb.id FROM text_block tb JOIN section s ON s.id = tb.section_id WHERE s.job_id = :j AND s.bucket = 'include' "
+              "AND tb.is_excluded = false AND btrim(coalesce(tb.source_ko, '')) <> '' AND btrim(coalesce(tb.trans_1, '')) <> '' "
+              "ORDER BY s.section_order, tb.block_order, tb.id", j=job)
+    assert [b.block_key for b in calls["plan"]["blocks"]] == [f"blk_{r['id']}" for r in mats]  # 구성 재료 규칙(AI-19)
+    assert isinstance(calls["compress"]["regulation"], list)  # 분석 고정 묶음의 적용 분류 규제 행
+    head = fake.plan_result.slots[0].module.headline.origin_block_keys[0]
+    assert set(calls["recheck"]["sources"]) == {head} and isinstance(calls["recheck"]["rows"], list)
+    assert set(calls["cutout"]["erased_images"]) <= {s.section_key for s in calls["cutout"]["sections"]}
+    assert {r["category"] for r in _q("SELECT category FROM section WHERE id = ANY(:i)", i=inc)} == {"hero"}  # 7.9 ② 섹션 라벨
+    res = _q("SELECT r.id, count(m.id) AS n FROM aplus_result r JOIN aplus_module m ON m.result_id = r.id WHERE r.job_id = :j "
+             "GROUP BY r.id", j=job)
+    assert len(res) == 1 and res[0]["n"] == 1
+    slots = _q("SELECT s.field_path, s.ai_fit, s.cutout_status, s.crop_key FROM aplus_image_slot s JOIN aplus_module m ON m.id = s.module_id "
+               "WHERE m.result_id = :r", r=res[0]["id"])
+    assert len(slots) == 1 and slots[0]["ai_fit"] == "cover" and slots[0]["cutout_status"] == "done"
+    assert slots[0]["crop_key"].startswith(f"aplus/job-{job}/crop/") and env["store"].get(slots[0]["crop_key"])
+    texts = _q("SELECT t.field, t.text, t.text_origin FROM aplus_text_slot t JOIN aplus_module m ON m.id = t.module_id WHERE m.result_id = :r "
+               "ORDER BY t.field", r=res[0]["id"])
+    assert {(t["field"], t["text"], t["text_origin"]) for t in texts} >= {("headline", "Short headline", "compressed"),
+                                                                          ("body", "Body", "composed")}
+    assert {t["text_origin"] for t in texts} <= {"composed", "compressed"}  # A9 textOrigin
+    assert [r["state"] for r in _q("SELECT state FROM aplus_module WHERE result_id = :r", r=res[0]["id"])] == ["ok"]  # A9 state
+    omitted = _q("SELECT omitted_positions FROM aplus_result WHERE id = :r", r=res[0]["id"])[0]["omitted_positions"]
+    assert sorted(o["position"] for o in omitted) == [2, 3, 4, 5, 6, 7] and {o["reason"] for o in omitted} == {"no_material"}  # A9 reason
+    body = ids["c"].get(f"/v1/jobs/{job}").json()
+    assert "aplus" in body and body["aplus"] is None  # 디자인 · 렌더러 판 미고정 → 부분 값 없이 null
+    assert _q("SELECT count(*) AS n FROM job_async_task WHERE job_id = :j AND stage = 'aplus_render'", j=job)[0]["n"] == 0
+
+
+def test_f2_supplied_pin_measures_module_on_cpu(env, fake, monkeypatch, html_render_session):
+    for n, v in PIN_ENV.items():
+        monkeypatch.setenv(n, v)
+    monkeypatch.setattr(html_render, "BUNDLE_ID", "fe-" + "a" * 40)
+    ids = _to_n3(env)
+    pin = _q("SELECT design_version, design_sha256, renderer_version FROM job_aplus_pin WHERE job_id = :j", j=ids["job"])
+    assert pin == [{"design_version": "d/1", "design_sha256": "d" * 64, "renderer_version": "r/1"}]
+    sent = _run(env, ids)
+    assert _step(ids) == ("review", "N5")  # 측정은 N5 진입 조건이 아니다(A 12-03 B2)
+    att = _q("SELECT id, status, dispatch_count, unit_type, error_code FROM job_async_task WHERE job_id = :j AND stage = 'aplus_render'",
+             j=ids["job"])
+    assert len(att) == 1 and att[0]["status"] == "done" and att[0]["dispatch_count"] == 1 and att[0]["unit_type"] == "aplus_module"
+    assert sum(1 for n, _ in sent if n == "app.tasks.run_aplus_render") == 1
+    call = [c for c in html_render_session.calls if "aplus" in c][0]
+    assert call["expect"] == {"aplusDesignVersion": "d/1", "aplusDesignSha256": "d" * 64, "aplusRendererVersion": "r/1",
+                              "aplusBundleId": "fe-" + "a" * 40}
+    img = call["aplus"]["images"][0]
+    assert img["url"].startswith(html_render.BG_PREFIX) and sha256_bytes(call["images"][img["url"].rsplit("/", 1)[-1]]) == img["sha256"]
+    mm = _q("SELECT complete, adoptable, result FROM aplus_module_measure WHERE task_id = :t", t=att[0]["id"])
+    assert len(mm) == 1 and mm[0]["complete"] and mm[0]["adoptable"], mm
+    pub = ids["c"].get(f"/v1/jobs/{ids['job']}").json()["aplus"]
+    assert pub["designVersion"] == "d/1" and pub["rendererVersion"] == "r/1" and len(pub["specSha256"]) == 64
+
+
+def test_f2b_partial_supply_pins_no_design(env, fake, monkeypatch):
+    monkeypatch.setenv("PIXLATE_APLUS_DESIGN_VERSION", "d/1")
+    monkeypatch.setenv("PIXLATE_APLUS_RENDERER_VERSION", "r/1")  # sha256 없음 — 셋 다 쓰지 않는다
+    monkeypatch.setattr(html_render, "BUNDLE_ID", "fe-" + "a" * 40)
+    ids = _to_n3(env)
+    pin = _q("SELECT design_version, design_sha256, renderer_version FROM job_aplus_pin WHERE job_id = :j", j=ids["job"])
+    assert pin == [{"design_version": None, "design_sha256": None, "renderer_version": None}]
+    _run(env, ids)
+    assert _step(ids) == ("review", "N5") and ids["c"].get(f"/v1/jobs/{ids['job']}").json()["aplus"] is None
+    assert _q("SELECT count(*) AS n FROM job_async_task WHERE job_id = :j AND stage = 'aplus_render'", j=ids["job"])[0]["n"] == 0
+
+
+@pytest.mark.parametrize("step", ["label", "compress", "cutout"])
+def test_f3_stage_failure_is_n4_error_without_retry(env, fake, step):
+    fake.fail = step
+    ids = _to_n3(env)
+    _run(env, ids)
+    atts = _aplus_attempts(ids["job"])
+    assert atts[-1]["stage"] == f"aplus_{step}" and atts[-1]["status"] == "failed" and atts[-1]["retry_count"] == 0
+    assert len(atts) == STAGES.index(f"aplus_{step}") + 1  # 뒤 단계 없음 · 재시도 시도 없음
+    assert _step(ids) == ("failed", "N4")
+    assert _q("SELECT count(*) AS n FROM aplus_result WHERE job_id = :j", j=ids["job"])[0]["n"] == 0
+
+
+def test_f4_result_values_pending_rejects_result(env, fake, monkeypatch):
+    monkeypatch.setattr(aplus_flow, "RESULT_VALUES", None)
+    ids = _to_n3(env)
+    _run(env, ids)
+    last = _aplus_attempts(ids["job"])[-1]
+    assert last["stage"] == "aplus_cutout" and last["status"] == "failed" and last["error_code"] == "ADOPTION_REJECTED"
+    assert _step(ids) == ("failed", "N4")
+    assert _q("SELECT count(*) AS n FROM aplus_result WHERE job_id = :j", j=ids["job"])[0]["n"] == 0
+    assert env["store"].keys(f"aplus/job-{ids['job']}/")  # 준비한 파일은 작업 접두사 아래 — 취소 · 삭제 정리 대상
+
+
+def test_f4b_values_outside_a9_reject_result(env, fake, monkeypatch):
+    monkeypatch.setattr(aplus_flow, "RESULT_VALUES", VALUES)  # 시험 값(t-state · t-reason 등) — 합의 목록 밖
+    ids = _to_n3(env)
+    _run(env, ids)
+    last = _aplus_attempts(ids["job"])[-1]
+    assert last["stage"] == "aplus_cutout" and last["status"] == "failed" and last["error_code"] == "ADOPTION_REJECTED"
+    assert _step(ids) == ("failed", "N4")
+    assert _q("SELECT count(*) AS n FROM aplus_result WHERE job_id = :j", j=ids["job"])[0]["n"] == 0
+
+
+def test_f5_zero_modules_is_n4_error(env, fake):
+    fake.empty = True
+    ids = _to_n3(env)
+    _run(env, ids)
+    assert [a["status"] for a in _aplus_attempts(ids["job"])] == ["done"] * 5
+    assert _step(ids) == ("failed", "N4")
+
+
+def test_f6_original_job_unchanged(env, fake):
+    ids = _to_n3(env, aplus=False)
+    _run(env, ids)
+    assert _step(ids) == ("review", "N5") and fake.calls == [] and _aplus_attempts(ids["job"]) == []
+    assert _q("SELECT count(*) AS n FROM job_aplus_pin WHERE job_id = :j", j=ids["job"])[0]["n"] == 0
+    assert ids["c"].get(f"/v1/jobs/{ids['job']}").json()["aplus"] is None

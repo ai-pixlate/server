@@ -3,8 +3,8 @@
 - 확정 범위만 옮긴다: 모듈 = 구성 자리(`slot` → `position`) · 템플릿 · 배치 변형 · `mode` · `mirror` / 텍스트 슬롯 = 값이 있는 글 칸
   (`label` · `headline` · `subheadline` · `body` · 반복 항목 `title` · `body` — AI `typeset.text_fields` 와 같은 칸) · 문구 · 출처 블록(`blk_{id}` → id, 넣은 순서) /
   빈 자리(`template` 없음) = `omittedPositions`.
-- **값 이름이 정해지지 않은 것은 이 모듈이 정하지 않는다**(README 7.9 ③ A9 · AI-38): 모듈 `state` · 슬롯 `textOrigin` · 생략 `reason` 은
-  호출자가 넘긴다(`ResultValues`). 계약이 정해지기 전에는 운영 호출자가 없다 — 작업 흐름(N4 A+ 단계)에 연결하지 않았다(AI-32 답 전).
+- 모듈 `state` · 슬롯 `textOrigin` · 생략 `reason` 은 호출자가 넘긴다(`ResultValues`) — 이 모듈은 값을 고르지 않는다. 값 목록(A9 — 아래
+  `MODULE_STATES` · `TEXT_ORIGINS` · `OMITTED_REASONS`)으로 고르는 정책과 그 밖 값의 거절은 실행 연결(`app.flows.aplus_flow`)에 있다.
 - 이미지 칸(`image` · `mark` · 항목 `image`) · 압축 결과 · 재검사 결과는 옮기지 않는다(③ A11 · S — 표도 없음).
 - 작업당 결과 판은 하나다(0021 `uq_aplus_result_job`). 이미 있으면 `AplusResultExists` 로 멈춘다 — 이 검사는 저장 불변식이다.
   같은 실행의 재처리 · 중복 전달을 막는 근거는 실행 구조(인계 등록 멱등 · 채택 상태 · 채택 한 트랜잭션 — app/execution.py)이며,
@@ -49,7 +49,7 @@ class ModuleDraft:
     layout: str
     mode: str | None
     mirror: bool
-    errors: tuple[str, ...]  # AI 칸 규칙 위반(PM 11-27 4-1 오류 모듈 — 공개 `state` 값은 미정)
+    errors: tuple[str, ...]  # AI 칸 규칙 위반(PM 11-27 4-1 오류 모듈 — 공개 `state` error)
     texts: list[SlotDraft] = field(default_factory=list)
 
 
@@ -61,7 +61,7 @@ class ResultDraft:
 
 @dataclass(frozen=True)
 class ResultValues:
-    """값 이름이 미정인 공개 필드(③ A9) — 계약이 정해지면 호출자가 그 값으로 채운다. 이 모듈은 기본값을 두지 않는다."""
+    """공개 필드 값 정책(A9) — 호출자가 채운다. 이 모듈은 기본값을 두지 않는다(실행 연결의 정책 = `aplus_flow.result_values`)."""
     module_state: Callable[[ModuleDraft], str]
     text_origin: Callable[[ModuleDraft, SlotDraft], str]
     omitted_reason: Callable[[int], str]
@@ -122,9 +122,16 @@ def save_result(db: Session, job_id: int, draft: ResultDraft, values: ResultValu
     return rid
 
 
-# ── AI-38(2026-12-02) 내부 값 — 공개 값 목록은 BE–FE 계약(README 7.9 ③ A9 · I7)에서 맞춘다 ─────────────────────────
+# ── 공개 값 목록(README 7.9 ① A9 — FE 35ca8f8 구현 · AI-38 · PM 11-27 4-1 · 11-30 합의) ─────────────────────────────────
+# 이 모듈(save_result)은 값을 고르지 않는다 — 고르는 정책은 실행 연결(app.flows.aplus_flow.result_values)이고, 그 채택이 이 목록 밖 값을 거절한다.
 TEXT_ORIGIN_COMPRESSED = "compressed"  # 채택된 압축 결과(outcome=compressed)로 바뀐 칸
 TEXT_ORIGIN_COMPOSED = "composed"  # 그 밖의 칸(7칸 구성의 1차 번역 조합 그대로 — 압축 kept · 대상 아님 · 압축 단계 실패 포함)
+TEXT_ORIGINS = (TEXT_ORIGIN_COMPOSED, TEXT_ORIGIN_COMPRESSED)
+MODULE_STATE_OK = "ok"
+MODULE_STATE_ERROR = "error"  # 칸 규칙 위반 모듈(PM 11-27 4-1 — 자동으로 빼지 않고 N5 에 보인다). 셀러 제외는 state 가 아니라 bucket
+MODULE_STATES = (MODULE_STATE_OK, MODULE_STATE_ERROR)
+OMITTED_REASON_NO_MATERIAL = "no_material"  # 채울 블록이 없어 모듈을 만들지 않은 자리(11-30 합의) — 지금 정해진 유일한 사유
+OMITTED_REASONS = (OMITTED_REASON_NO_MATERIAL,)
 
 
 def text_origin_from_compress(compress_result: Any) -> Callable[[ModuleDraft, SlotDraft], str]:

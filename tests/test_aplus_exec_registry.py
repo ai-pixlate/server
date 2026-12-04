@@ -1,6 +1,6 @@
 """A+ 단계 실행 배치(A 결정 2026-12-02) — 등록된 aplus_* 단계를 실제 실행 구조에서 본다(로컬 연결 검증 · 활성화 아님).
 
-하류 실행 안의 job 단위 시도(task_type 'aplus')를 직접 만든다 — 진행 판정의 시도 생성 · 큐 보내기(TASK_BY_STAGE)는 연결하지 않았다.
+하류 실행 안의 job 단위 시도(task_type 'aplus')를 직접 만든다 — 진행 판정의 시도 생성 · 큐 보내기 전체 흐름은 tests/test_aplus_flow.py.
 확인: 같은 인계 재전달 · 다른 시도의 결과 판 중복 · 만료 복구 재계산 금지 · 워커 실패 자동 재시도 금지 · 수동 재시도는 구조상 가능 ·
 공개 작업 상태 · JOB-08 분류에서 빠짐 · 압축 호출 실패는 결과(1차 번역 사용)로 채택.
 """
@@ -11,7 +11,7 @@ from sqlalchemy import text
 
 from app import execution, recovery
 from app.execution import Envelope
-from app.flows import aplus_stage
+from app.flows import aplus_flow, aplus_stage
 from app.flows.aplus_result import ResultValues
 from pipeline.handoff import aplus as h
 from tests.exec_db import requires_db, seed_job
@@ -53,8 +53,13 @@ def _attempts(job, stage):
 def test_registry_tables_and_retry_policy():
     for s in execution.APLUS_STAGES:
         assert execution.STAGE_TASK[s] == ("aplus", "job") and execution.STAGE_RUN_KIND[s] == "downstream"
-        assert s not in execution.TASK_BY_STAGE  # 큐 보내기 연결 없음(활성화 전)
-        assert isinstance(execution.handler_for(s), aplus_stage.AplusReportHandler)
+        assert execution.TASK_BY_STAGE[s] == "app.tasks.run_aplus_stage"  # 큐 보내기 연결(12-03 ① — app.flows.aplus_flow · 큐 cpu)
+        handler = execution.handler_for(s)
+        assert isinstance(handler, aplus_flow.AplusStepHandler) and isinstance(handler.inner, aplus_stage.AplusReportHandler)
+    assert isinstance(execution.handler_for("aplus_cutout"), aplus_flow.AplusCutoutResultHandler)  # 결과 판 채택 자리
+    assert execution.TASK_BY_STAGE[execution.APLUS_RENDER_STAGE] == "app.tasks.run_aplus_render"  # 측정 호출 연결(12-04 · 큐 cpu)
+    assert execution.automatic_retry_allowed({"stage": execution.APLUS_RENDER_STAGE}, "auto") is False
+    for s in execution.APLUS_STAGES:
         for origin in ("auto", "recovery"):
             assert execution.automatic_retry_allowed({"stage": s}, origin) is False  # 자동 · 복구 재계산 금지
 
@@ -117,7 +122,7 @@ def test_lease_expiry_recovery_does_not_recompute_but_manual_retry_possible(env)
 @requires_db
 def test_duplicate_result_from_other_attempt_is_rejected_in_execution(env, monkeypatch):
     values = lambda source: ResultValues(module_state=lambda m: "t", text_origin=lambda m, s: "x", omitted_reason=lambda p: "t")  # noqa: E731
-    for s in ("aplus_recheck", "aplus_cutout"):  # 결과 판 채택 자리는 활성화 단계에서 정한다 — 시험에서만 두 단계에 끼운다
+    for s in ("aplus_recheck", "aplus_cutout"):  # 서로 다른 두 시도의 결과 판 중복을 보려고 시험에서만 두 단계에 결과 판 핸들러를 끼운다
         monkeypatch.setitem(execution._handlers, s, aplus_stage.AplusResultHandler(values))
     job, run, atts = _setup(("aplus_recheck", "aplus_cutout"))
     payload = {"plan": _report("plan", "completed", _plan()), "compress": None}

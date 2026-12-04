@@ -31,16 +31,23 @@ def _mig():
     return mod
 
 
-def _head_guard() -> str:
-    """head(0021) 의 트리거 정의 — 0018 정의에서 하류 실행 허용 단계에 A+ 단계(aplus_*)만 더한 것(0021 실행 배치 · A 결정 12-02)."""
-    path = ROOT / "migrations" / "versions" / "0021_aplus_channel_seed.py"
-    spec = importlib.util.spec_from_file_location("_m0021_test", path)
+def _load(name: str):
+    path = ROOT / "migrations" / "versions" / name
+    spec = importlib.util.spec_from_file_location("_m_" + path.stem + "_test", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    g21 = mod._exec_defs(True)[2]
+    return mod
+
+
+def _head_guard() -> str:
+    """head(0025) 의 트리거 정의 — 0018 정의에서 하류 실행 허용 단계에 A+ 단계(aplus_* · 0021)와 측정 단계 aplus_render(0025)만
+    더한 것. 0022 ~ 0024 는 이 함수를 바꾸지 않는다(작업 열 · 판매 사이트 · OTC 종류)."""
+    m21, m25 = _load("0021_aplus_channel_seed.py"), _load("0025_aplus_image_slot_measure.py")
+    g21, g25 = m21._exec_defs(True)[2], m25._exec_defs(True)[2]
     g18 = _mig().guard_0018()
-    assert g21.replace(", " + mod._APLUS_IN[1:-1], "") == g18  # A+ 단계 목록 말고는 0018 정의 그대로
-    return g21
+    assert g21.replace(", " + m21._APLUS_IN[1:-1], "") == g18  # A+ 단계 목록 말고는 0018 정의 그대로
+    assert g25.replace(f", '{m25.STAGE}'", "") == g21  # 0025 는 측정 단계 하나만 더한다
+    return g25
 
 
 def _body(create_sql: str) -> str:
@@ -99,8 +106,9 @@ def test_head_function_is_0015_definition_with_only_the_terminal_condition_chang
     assert g18.replace(m.NEW_TERMINAL, m.OLD_TERMINAL) == g15  # 그 한 조건 말고는 0015 정의 그대로
     assert "'text_check', 'translation_review'" in g18  # 0015 가 더한 검사 단계 규칙 유지
     with db.connect() as c:
-        # head 는 0023 — 0019 · 0020 · 0022 · 0023 은 트리거를 바꾸지 않고, 0021 은 하류 허용 단계에 A+ 단계만 더한다(종료 조건은 0018 그대로)
-        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0023"
+        # head 는 0025 — 0019 · 0020 · 0022 ~ 0024 는 트리거를 바꾸지 않고, 0021 은 하류 허용 단계에 A+ 단계를, 0025 는 측정 단계
+        # aplus_render 하나를 더한다(종료 조건은 0018 그대로)
+        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0025"
         assert _prosrc(c) == _body(_head_guard()) and m.NEW_TERMINAL in _head_guard()
 
 
@@ -211,7 +219,7 @@ def test_downgrade_restores_0015_function_only_then_upgrade_again(db):
     finally:
         command.upgrade(alembic_config(), "head")
     with db.connect() as c:
-        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0023"  # head(0021 은 하류 허용 단계에 A+ 만 더함 · 0022 · 0023 은 트리거 무관)
+        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0025"  # head(0021 · 0025 는 하류 허용 단계에 A+ · 측정 단계만 더함)
         assert _prosrc(c) == _body(_head_guard())
     with db.begin() as c:
         _reopen_sql(c, reopened)  # 다시 허용

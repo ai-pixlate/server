@@ -1,0 +1,406 @@
+"""A+ 모듈 측정 `aplus_render` — 고정 입력 · 시도 생성 · 채택 재대조 · 현재 측정(README 7.9 ② 「A+ 모듈 측정」 · A 결정 12-03 · 0025).
+
+- 등록: 하류 실행 안 단계 · 내부 task_type `aplus` · unit `aplus_module`(unit_id = 모듈 id). 공개 TaskType 이 아니다 — `/tasks` · 집계 ·
+  JOB-08 분류에 넣지 않고(status.py · downstream.job_retry_plan), 슬롯 저장 응답 `rerenderTaskId` 는 null 그대로다.
+  큐: `app.tasks.run_aplus_render`(큐 cpu — 원본 미리보기 · N6 렌더와 같은 서버 Chromium 워커 · FE 준비 전이면 시도를 잡지 않고 미룸).
+  FE 내부 렌더(`/internal/aplus-render` · `window.__pixlateAplusRender.render`)의 요청 만들기 · 응답 변환 · 측정 워커(`execute_render`)가
+  이 모듈에 있다(아래 「FE 내부 렌더 연결」 · 「측정 워커」). 측정은 그림(PNG)을 저장하지 않는다 — 칸별 판정만 남긴다.
+- 고정 입력(지문): 판(규격 · 디자인 판과 sha256 · 렌더러 판) · 렌더 환경(bundleId · Chromium 판 · 캔버스 970×300 · 배율 1) ·
+  모듈(template · layout · mode · mirror) · 모듈 안 모든 텍스트 슬롯(id · fieldPath · revision · 문구 sha256 · 배치값 해시) ·
+  모든 이미지 칸(id · fieldPath · 쓰는 파일 sha256 · 크기 · fit · 누끼 상태). `bucket` · URL · `displayOrder` 는 넣지 않는다.
+- flow / vcenter 묶음: 칸 하나가 바뀌어도 모듈 전체를 새 시도로 잰다(모듈당 현재 시도 하나 · 서로 다른 시도의 칸 판정을 섞지 않음).
+- 생성 = 입력 변경 재측정: 같은 입력의 실패 재시도가 아니며 재시도 한도를 쓰지 않는다(`count_retry=False` — `rerender_section` 선례).
+  진행 중 시도는 취소(세대 +1) · 대체한다.
+- **결정 대기**(코드에서 정하지 않음): 워커 실패 · 만료 복구 · 사용자 재시도 정책 — 정해질 때까지 자동 재시도 · 복구 재계산 · 공개 수동
+  재시도가 없다(`execution.automatic_retry_allowed` False · `after_failure` [] · JOB-08 제외). 실패는 실패로 남는다.
+- 이 모듈은 N5 진입 · 결과 판 저장 · 확정에 관여하지 않는다(A 12-03 B2 — 측정은 선행 조건이 아님). 응답 판이 고정 값과 다르면
+  「측정 결과 채택 불가」(행은 남되 adoptable 아님 · 결과 판은 그대로).
+- 전제: 작업 판 고정(0025 `job_aplus_pin`)의 디자인 · 렌더러 값이 비어 있으면(배포가 `PIXLATE_APLUS_DESIGN_VERSION` ·
+  `PIXLATE_APLUS_DESIGN_SHA256` · `PIXLATE_APLUS_RENDERER_VERSION` 을 주지 않았을 때 — `aplus_pin`) `pinned_render` 가 None 이고 시도를 만들지 않는다.
+"""
+from __future__ import annotations
+
+import dataclasses
+import json
+from typing import Any, Mapping
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app import execution
+from app import layout_adjust as layout
+from app.execution import AdoptContext, AdoptionRejected, AdoptOutcome
+from app.flows import aplus_measure as am
+from app.flows.common import json_value
+from app.manifest import fingerprint, sha256_bytes, sha256_text, stable_hash
+
+STAGE = execution.APLUS_RENDER_STAGE
+INPUT_CHANGED = "INPUT_CHANGED"  # 기존 코드(미리보기 · 최종 렌더의 고정 입력 불일치) — 새 이름 없음
+_PIN_KEYS = ("spec_version", "spec_sha256", "design_version", "design_sha256", "renderer_id")
+
+
+def pinned_render(db: Session, job_id: int) -> dict[str, str] | None:
+    """작업에 고정된 A+ 판(spec · design 판과 sha256 · renderer — 0025 `job_aplus_pin`). 고정이 없거나 디자인 · 렌더러 판이 비어 있으면
+    (판 고정 때 배포 값이 없었음 — `aplus_pin.supplied_render_pin`) None — 측정 시도를 만들지 않는다. 최신판 등으로 대체하지 않는다(AI-36)."""
+    from app.flows import aplus_pin
+
+    p = aplus_pin.job_pin(db, job_id)
+    if p is None or p["design_version"] is None:
+        return None
+    return {"spec_version": p["spec_version"], "spec_sha256": p["spec_sha256"], "design_version": p["design_version"],
+            "design_sha256": p["design_sha256"], "renderer_id": p["renderer_version"]}
+
+
+def render_env() -> dict[str, Any] | None:
+    """지금 렌더 환경. FE 번들 식별이 없으면 None(고정할 수 없다 — 측정 시도를 만들지 않는다)."""
+    from app import html_render
+
+    if not html_render.BUNDLE_ID:
+        return None
+    return {"bundle_id": html_render.BUNDLE_ID, "chromium": html_render.CHROMIUM_VERSION,
+            "canvas": {"width": am.CANVAS_WIDTH, "height": am.CANVAS_HEIGHT}, "scale": am.CANVAS_SCALE}
+
+
+def _module(db: Session, job_id: int, module_id: int) -> dict[str, Any] | None:
+    r = db.execute(text("SELECT m.id, m.template, m.layout, m.mode, m.mirror FROM aplus_module m JOIN aplus_result r ON r.id = m.result_id "
+                        "WHERE m.id = :m AND r.job_id = :j"), {"m": module_id, "j": job_id}).mappings().first()
+    return dict(r) if r else None
+
+
+def _texts(db: Session, module_id: int) -> list[dict[str, Any]]:
+    return [dict(r) for r in db.execute(text(
+        "SELECT id, field, item_index, field_path, revision, text, layout_adjust FROM aplus_text_slot WHERE module_id = :m ORDER BY id"),
+        {"m": module_id}).mappings().all()]
+
+
+def _images(db: Session, module_id: int) -> list[dict[str, Any]]:
+    return [dict(r) for r in db.execute(text(
+        "SELECT id, field, item_index, field_path, ai_fit, cutout_status, crop_key, crop_sha256, crop_width, crop_height, cutout_key, "
+        "cutout_sha256, cutout_width, cutout_height FROM aplus_image_slot WHERE module_id = :m ORDER BY id"), {"m": module_id}).mappings().all()]
+
+
+def _used_file(i: Mapping[str, Any]) -> tuple[str, str, str, int, int]:
+    """렌더가 쓰는 파일 — 누끼가 done 이면 누끼, 아니면(없음 · 실패) 일반 크롭(AI-32). (종류, 키, sha256, 너비, 높이)."""
+    if i["cutout_status"] == "done":
+        return "cutout", i["cutout_key"], i["cutout_sha256"].strip(), i["cutout_width"], i["cutout_height"]
+    return "crop", i["crop_key"], i["crop_sha256"].strip(), i["crop_width"], i["crop_height"]
+
+
+def _layout_value(raw: Any) -> Any:
+    return layout.dump(layout.parse(raw))
+
+
+def build_manifest(db: Session, job_id: int, module_id: int, pinned: Mapping[str, str], env: Mapping[str, Any]) -> dict[str, Any] | None:
+    """DB 현재값으로 만든 고정 입력. 모듈이 그 작업의 현재 결과 판에 없으면 None. 생성 · 채택 재대조 · 현재 측정이 같은 함수를 쓴다."""
+    m = _module(db, job_id, module_id)
+    if m is None:
+        return None
+    texts = [{"id": t["id"], "field_path": t["field_path"], "revision": t["revision"], "text_sha256": sha256_text(t["text"]),
+              "layout_sha256": stable_hash(_layout_value(t["layout_adjust"]))} for t in _texts(db, module_id)]
+    images = []
+    for i in _images(db, module_id):
+        kind, _key, sha, w, h = _used_file(i)
+        images.append({"id": i["id"], "field_path": i["field_path"], "file": kind, "sha256": sha,
+                       "width": w, "height": h, "fit": i["ai_fit"], "cutout_status": i["cutout_status"]})
+    return {"kind": "aplus_module_measure", "job_id": job_id, "module_id": module_id,
+            "pinned": {k: pinned[k] for k in _PIN_KEYS}, "env": dict(env),
+            "module": {"template": m["template"], "layout": m["layout"], "mode": m["mode"], "mirror": m["mirror"]},
+            "texts": texts, "images": images}
+
+
+def _current_attempt(db: Session, run_id: int, module_id: int, *, lock: bool) -> dict[str, Any] | None:
+    r = db.execute(text("SELECT * FROM job_async_task WHERE parent_task_id = :r AND stage = :s AND unit_id = :m AND is_current"
+                        + (" FOR UPDATE" if lock else "")), {"r": run_id, "s": STAGE, "m": module_id}).mappings().first()
+    return dict(r) if r else None
+
+
+def request_measure(db: Session, job_id: int, module_id: int) -> int | None:
+    """입력이 바뀐 모듈의 새 측정 시도(호출자 트랜잭션 · 커밋 · 전송은 호출자). 만들지 않으면 None:
+    판 고정 저장 없음 · 렌더 환경 없음 · 하류 실행 없음 · 모듈이 현재 결과 판에 없음 · 지금 시도가 같은 입력(진행 중 · 완료)."""
+    pinned, env = pinned_render(db, job_id), render_env()
+    if pinned is None or env is None:
+        return None
+    run = execution.active_run(db, job_id, "downstream")
+    if run is None:
+        return None
+    run = execution.lock_task(db, run["id"])
+    m = build_manifest(db, job_id, module_id, pinned, env)
+    if m is None:
+        return None
+    cur = _current_attempt(db, run["id"], module_id, lock=True)
+    if cur is not None and cur["input_fingerprint"] == fingerprint(m) and cur["status"] in ("pending", "running", "done"):
+        return None
+    if cur is not None and cur["status"] in ("pending", "running"):  # 늦은 결과는 세대 +1 로 거절된다(rerender_section 선례)
+        db.execute(text("UPDATE job_async_task SET status = 'cancelled', finished_at = now(), lease_epoch = lease_epoch + 1, "
+                        "lease_token_hash = NULL, lease_expires_at = NULL WHERE id = :t"), {"t": cur["id"]})
+    return execution.create_attempt(db, run=run, stage=STAGE, unit_id=module_id, manifest=m, target_count=1, supersedes=cur,
+                                    retry_origin="user" if cur is not None else None, max_retry=0, count_retry=False)
+
+
+# ── FE 내부 렌더 연결(`/internal/aplus-render` · `window.__pixlateAplusRender.render` — FE 동의 12-03 · 내부 계약) ──────────────────
+# 요청 · 응답 형식 = FE `lib/aplus/internal-render.ts`(8ba8ca70 + 1f14e6e 글자 크기 두 필드 — 최종 운영 SHA 는 배포가 고정):
+#   성공 { ok: true, moduleId, specVersion · specSha256 · designVersion · designSha256 · rendererVersion · bundleId · canvas{width,height,scale},
+#          overflow{textSlotId: bool — DOM 글 상자 기준 호환값 · 판정에 쓰지 않음},
+#          texts[{ textSlotId, fieldPath, status measured|empty, ink, appliedBox, judgeBox, inkOverflow{left,right,top,bottom,any}|null,
+#                  lineCount, domDelta, baseFontSizePx, appliedFontSizePx(빈 칸 둘 다 null) }],
+#          images[{ imageSlotId, fieldPath, status drawn|omitted, box, appliedFit, reason, naturalWidth · Height }] }
+#   실패 { ok: false, reason, detail, fieldPath(식별할 수 있을 때) + 판 식별 } — 모듈 단위 실패
+# 이 내부 응답은 공개 AplusModule.render · images 계약을 대신하지 않는다(③ A11 · A13 — 결정 대기).
+def render_request(db: Session, job_id: int, module_id: int, pinned: Mapping[str, str], url_for: Any) -> dict[str, Any] | None:
+    """FE 내부 렌더 요청. `url_for(key)` = 이미지 파일을 읽을 주소(측정 워커가 정한다). 모듈이 그 작업의 현재 결과 판에 없으면 None.
+    셀러 배치(layoutAdjust)는 조회 응답과 같은 모양으로 넘긴다 — 적용 여부는 응답에서 검증한다(measured_from_fe)."""
+    m = _module(db, job_id, module_id)
+    if m is None:
+        return None
+    images = []
+    for i in _images(db, module_id):
+        _kind, key, sha, w, h = _used_file(i)
+        images.append({"imageSlotId": i["id"], "field": i["field"], "itemIndex": i["item_index"], "url": url_for(key), "sha256": sha,
+                       "width": w, "height": h, "appliedFit": i["ai_fit"], "cutout": i["cutout_status"]})
+    return {"moduleId": module_id, "canvas": {"width": am.CANVAS_WIDTH, "height": am.CANVAS_HEIGHT},
+            "specVersion": pinned["spec_version"], "specSha256": pinned["spec_sha256"], "designVersion": pinned["design_version"],
+            "designSha256": pinned["design_sha256"], "rendererVersion": pinned["renderer_id"],
+            "template": m["template"], "layout": m["layout"], "mode": m["mode"], "mirror": m["mirror"],
+            "texts": [{"textSlotId": t["id"], "field": t["field"], "itemIndex": t["item_index"], "text": t["text"],
+                       "layoutAdjust": layout.layout_view(layout.parse(t["layout_adjust"]))} for t in _texts(db, module_id)],
+            "images": images}
+
+
+def failure_from_fe(resp: Mapping[str, Any]) -> dict[str, Any]:
+    """FE 모듈 실패 → 실패 인계 본문(측정 워커가 outcome failed 로 등록). 오류 이름은 어댑터 규칙 `APLUS_<단계>_<종류>`(종류 = FE reason)이며
+    API enum 이 아니다. retryable 은 기록일 뿐 — 재시도 정책은 결정 대기(자동 · 복구 · 사용자 재시도 없음)."""
+    reason = resp.get("reason")
+    if not isinstance(reason, str) or not reason:
+        raise ValueError("FE 실패 응답에 reason 이 없다")
+    fp = resp.get("fieldPath")
+    return {"error_code": "APLUS_RENDER_" + reason.upper().replace("-", "_"), "retryable": False,
+            "message": f"{reason}: {str(resp.get('detail') or '')[:500]}" + (f" (fieldPath {fp})" if fp else ""),
+            "field_path": fp if isinstance(fp, str) else None}
+
+
+def _text_measure(x: Mapping[str, Any]) -> dict[str, Any]:
+    """FE texts[] 항목(8ba8ca70 — status measured | empty · ink · judgeBox · inkOverflow + 1f14e6e — baseFontSizePx · appliedFontSizePx)
+    → 판정 함수의 측정 값. 값은 받은 그대로 넘긴다(반올림 · 변환 없음). FE `overflow`(textSlotId → DOM 글 상자 기준 호환값) · domDelta ·
+    lineCount 는 판정에 쓰지 않는다(진단값)."""
+    status = x.get("status")
+    if status not in ("measured", am.TEXT_EMPTY):
+        return {"ok": False, "reason": "status_invalid"}
+    out: dict[str, Any] = {"ok": True, "status": status}
+    for src, dst in (("ink", "ink"), ("judgeBox", "judge_box"), ("inkOverflow", "ink_overflow"),
+                     ("baseFontSizePx", "base_font_size_px"), ("appliedFontSizePx", "applied_font_size_px")):
+        if src in x:  # 키 누락과 명시적 null 을 구분한다(누락은 판정 함수가 측정 실패 · 확인 불가로 본다)
+            out[dst] = x[src]
+    return out
+
+
+def measured_from_fe(module_id: int, resp: Any, texts: list[dict[str, Any]], images: list[dict[str, Any]], scale: Any
+                     ) -> tuple[am.RenderIdentity, list[am.MeasuredText], list[am.MeasuredImage], dict[str, Any]]:
+    """FE 성공 응답 → 판정 입력 + 기록(judgeBox · 생략 사유 · 변환 문제). 응답 구조 오류는 ValueError(영구 거절).
+    식별은 서버 id(textSlotId · imageSlotId)로 하고 fieldPath 는 보조 대조다. `scale` = 측정 워커가 촬영에 쓴 배율(FE 응답 값이 아님).
+    layoutAdjust 적용 검증: 셀러 상자는 판정 함수가 appliedBox 와 비교한다(다르면 input_mismatches). 셀러 배율(fontScale)은 판정 함수가
+    `baseFontSizePx` · `appliedFontSizePx` 로 확인한다(`aplus_measure.font_scale_applied` — 두 값이 없거나 null 이면 `layout_adjust_unverified`)."""
+    if not isinstance(resp, dict) or resp.get("ok") is not True:
+        raise ValueError("FE 성공 응답이 아니다")
+    if str(resp.get("moduleId")) != str(module_id):
+        raise ValueError(f"다른 모듈의 응답이다: {resp.get('moduleId')!r}")
+    canvas = resp.get("canvas") if isinstance(resp.get("canvas"), dict) else {}
+    got = am.RenderIdentity(spec_sha256=resp.get("specSha256"), design_sha256=resp.get("designSha256"),
+                            renderer_id=resp.get("rendererVersion"), bundle_id=resp.get("bundleId"),
+                            canvas_width=canvas.get("width"), canvas_height=canvas.get("height"), scale=scale)
+    rt, ri = resp.get("texts"), resp.get("images")
+    if not isinstance(rt, list) or not isinstance(ri, list):
+        raise ValueError("texts · images 가 목록이 아니다")
+    t_by_id = {str(t["id"]): t for t in texts}
+    i_by_id = {str(i["id"]): i for i in images}
+    record: dict[str, Any] = {"judge_boxes": {}, "omitted_reasons": {}, "problems": []}
+    mt: list[am.MeasuredText] = []
+    for x in rt:
+        if not isinstance(x, dict):
+            raise ValueError("texts 항목이 객체가 아니다")
+        t = t_by_id.get(str(x.get("textSlotId")))
+        if t is None:  # 모르는 칸 — 판정 함수가 기대 밖(unexpected_text)으로 남긴다
+            mt.append(am.MeasuredText(field_path=str(x.get("fieldPath") or f"?{x.get('textSlotId')}"), box=x.get("appliedBox"),
+                                      measure=_text_measure(x)))
+            continue
+        path, measure = t["field_path"], _text_measure(x)
+        state = layout.parse(t["layout_adjust"])
+        if x.get("fieldPath") is not None and x.get("fieldPath") != path:
+            measure = {"ok": False, "reason": "field_path_mismatch"}
+            record["problems"].append(f"field_path_mismatch:{t['id']}")
+        elif state.system is not None:
+            # 서버가 보존한 시스템 자동 조정값(null 의미 (나))이 있는데 렌더 입력에는 셀러 조정만 넘긴다 — FE 가 기본 디자인으로 그렸으면
+            # 정상 적용이 아니다(12-03 A 지시). 지금 A+ 칸에 시스템 값을 쓰는 코드는 없다 — 생기면 여기서 측정 결과 채택 불가로 남는다
+            measure = {"ok": False, "reason": "system_adjust_unapplied"}
+        record["judge_boxes"][path] = x.get("judgeBox")
+        mt.append(am.MeasuredText(field_path=path, box=x.get("appliedBox"), measure=measure))
+    mi: list[am.MeasuredImage] = []
+    for x in ri:
+        if not isinstance(x, dict):
+            raise ValueError("images 항목이 객체가 아니다")
+        sid = x.get("imageSlotId")
+        if not isinstance(sid, (int, str)) or not str(sid).isdigit():
+            raise ValueError(f"imageSlotId 가 서버 id 가 아니다: {sid!r}")
+        fit = x.get("appliedFit")
+        i = i_by_id.get(str(sid))
+        if i is not None and x.get("status") == am.IMAGE_DRAWN and fit != i["ai_fit"]:
+            record["problems"].append(f"applied_fit_not_input:{sid}")  # 넘긴 fit 과 다르게 그림 — 적용값으로 받지 않는다
+            fit = None
+        if x.get("status") == am.IMAGE_OMITTED:
+            record["omitted_reasons"][str(sid)] = x.get("reason")
+        mi.append(am.MeasuredImage(module_id=module_id, image_slot_id=int(sid), field_path=x.get("fieldPath"), status=x.get("status"),
+                                   box=x.get("box"), applied_fit=fit))
+    return got, mt, mi, record
+
+
+def _judgement_json(j: am.ModuleJudgement) -> dict[str, Any]:
+    raw = dataclasses.asdict(j)
+    raw["images"] = {str(k): v for k, v in raw["images"].items()}
+    raw["input_mismatches"] = list(j.input_mismatches)
+    return json.loads(json.dumps(raw, default=str, ensure_ascii=False))  # Decimal 등은 문자열 — 내부 기록
+
+
+def recheck(db: Session, job: Mapping[str, Any], att: Mapping[str, Any]) -> dict[str, Any]:
+    """채택 재대조(작업 잠금 아래 — execution.adopt 가 이미 잠금 · 현재 시도 · 권한을 봤다). 어긋나면 AdoptionRejected. DB 현재 고정 입력을 돌려준다."""
+    if job["status"] == "cancelled" or job.get("content_removed_reason") is not None:
+        raise AdoptionRejected("작업이 취소 · 보관함 삭제 상태다 — 측정을 저장하지 않는다")
+    pinned, env = pinned_render(db, int(job["id"])), render_env()
+    if pinned is None or env is None:
+        raise AdoptionRejected("작업 판 고정 · 렌더 환경을 읽을 수 없다", code=INPUT_CHANGED)
+    m = build_manifest(db, int(job["id"]), int(att["unit_id"]), pinned, env)
+    if m is None:
+        raise AdoptionRejected("모듈이 작업의 현재 결과 판에 없다", code=INPUT_CHANGED)
+    if fingerprint(m) != att["input_fingerprint"]:
+        raise AdoptionRejected("모듈 입력 · 판 · 렌더 환경이 고정 입력과 다르다", code=INPUT_CHANGED)
+    return m
+
+
+class AplusRenderHandler:
+    def adopt(self, db: Session, ctx: AdoptContext) -> AdoptOutcome:
+        h = ctx.handoff
+        if h.get("outcome") == "failed":  # 측정 호출 실패 등 전체 실패 — 측정 행 없이 실패(정상으로 바꾸지 않는다)
+            p = json_value(h.get("payload"))
+            p = p if isinstance(p, dict) else {}
+            if not isinstance(p.get("error_code"), str) or not p["error_code"]:  # 오류 이름을 여기서 만들지 않는다(어댑터 규칙의 값만)
+                raise AdoptionRejected("측정 실패 보고에 error_code 가 없다(영구 거절)")
+            return AdoptOutcome(status="failed", error_code=p["error_code"], error_message=p.get("message"),
+                                retryable=bool(p.get("retryable")))
+        m = recheck(db, ctx.job, ctx.attempt)
+        mid = int(ctx.attempt["unit_id"])
+        texts, images = _texts(db, mid), _images(db, mid)
+        payload = json_value(h.get("payload"))  # BE 내부 인계 본문: {"response": FE 성공 응답, "scale": 촬영 배율}
+        try:
+            if not isinstance(payload, dict):
+                raise ValueError("payload 가 객체가 아니다")
+            got, mt, mi, record = measured_from_fe(mid, payload.get("response"), texts, images, payload.get("scale"))
+        except (ValueError, TypeError, KeyError) as e:
+            raise AdoptionRejected(f"측정 응답 구조 오류(영구 거절): {e.__class__.__name__}: {e}"[:2000]) from e
+        pinned = am.RenderIdentity(spec_sha256=m["pinned"]["spec_sha256"], design_sha256=m["pinned"]["design_sha256"],
+                                   renderer_id=m["pinned"]["renderer_id"], bundle_id=m["env"]["bundle_id"])
+        exp_t = []
+        for t in texts:
+            st = layout.parse(t["layout_adjust"])
+            exp_t.append(am.ExpectedText(field_path=t["field_path"], seller_box=st.user_box, text=t["text"], font_scale=st.user_scale))
+        exp_i = [am.ExpectedImage(image_slot_id=i["id"], field_path=i["field_path"]) for i in images]
+        j = am.judge_module(mid, pinned, got, exp_t, exp_i, mt, mi)
+        result = {**_judgement_json(j), "fe": record}
+        db.execute(text("INSERT INTO aplus_module_measure (task_id, module_id, input_fingerprint, result, complete, adoptable) "
+                        "VALUES (:t, :m, :fp, CAST(:r AS jsonb), :c, :a)"),
+                   {"t": ctx.attempt["id"], "m": mid, "fp": ctx.attempt["input_fingerprint"],
+                    "r": json.dumps(result, ensure_ascii=False, default=str), "c": j.complete, "a": j.adoptable})
+        return AdoptOutcome(status="done", verify_result={"complete": j.complete, "adoptable": j.adoptable})
+
+    def after_done(self, db: Session, att: dict[str, Any]) -> list[int]:
+        return []  # N5 진입 · 확정과 엮지 않는다(측정은 선행 조건이 아님 — A 12-03 B2)
+
+    def after_failure(self, db: Session, att: dict[str, Any], error_code: str, retryable: bool) -> list[int]:
+        return []  # 워커 실패 · 만료 복구 재시도 정책 = 결정 대기 — 실패는 실패로 남는다
+
+    def retry_block_reason(self, att: dict[str, Any]) -> str | None:
+        return "A+ 모듈 측정 재시도 정책 결정 대기"  # 사용자 재시도 공개 경로 없음(JOB-08 제외) — 같은 입력 재실행을 만들지 않는다
+
+
+# ── 측정 워커(큐 cpu · `app.tasks.run_aplus_render` — 원본 미리보기 · N6 렌더와 같은 서버 Chromium 경로) ─────────────────────────
+def _ready_expect(pinned: Mapping[str, str], env: Mapping[str, Any]) -> dict[str, str]:
+    """FE 준비 표시(`data-aplus-*`)가 고정 값과 같아야 렌더한다(README 7.9 ② 「디자인 · 렌더러 고정 값 공급」)."""
+    return {"aplusDesignVersion": pinned["design_version"], "aplusDesignSha256": pinned["design_sha256"],
+            "aplusRendererVersion": pinned["renderer_id"], "aplusBundleId": env["bundle_id"]}
+
+
+def execute_render(attempt_id: int) -> dict[str, Any]:
+    """모듈 측정 하나: 고정 입력 재대조 → 이미지 파일(저장소 · sha256 대조)을 서버가 `render.local` 로 제공 → FE 준비 정보 · 디자인 바이트
+    sha256 대조 → FE `window.__pixlateAplusRender.render` → 인계(성공 = {response, scale} · 모듈 실패 = `failure_from_fe`) → 같은 태스크 채택.
+    FE 판이 고정 값과 다르면 렌더하지 않고 실패(`APLUS_RENDER_VERSION_MISMATCH` — FE reason `version-mismatch` 와 같은 이름 · API enum 아님).
+    렌더할 수 없음(`RenderUnavailable` — 브라우저 · FE · 시간 초과)은 기존 실패 경로(`APLUS_RENDER_UNEXPECTED`)다. 자동 · 복구 재시도는
+    없다(`execution.automatic_retry_allowed` — 정책 결정 대기)."""
+    from app import db as app_db
+    from app import html_render
+    from app.execution import Envelope
+    from app.flows import downstream
+    from app.flows.common import report, submit
+    from app.storage import get_store
+
+    def work(lease: execution.Lease) -> dict[str, Any]:
+        job_id, module_id = int(lease.manifest["job_id"]), int(lease.manifest["module_id"])
+        files: dict[str, bytes] = {}
+        hashes: dict[str, str] = {}
+
+        def url_for(key: str) -> str:
+            data = get_store().get(key)
+            sha = sha256_bytes(data)
+            name = sha[:32] + ".png"
+            files[name], hashes[key] = data, sha
+            return html_render.BG_PREFIX + name
+
+        db = app_db.SessionLocal()
+        try:
+            pinned, env = pinned_render(db, job_id), render_env()
+            if pinned is None or env is None:
+                raise AdoptionRejected("작업 판 고정 · 렌더 환경을 읽을 수 없다", code=INPUT_CHANGED)
+            cur = build_manifest(db, job_id, module_id, pinned, env)
+            if cur is None or fingerprint(cur) != lease.fingerprint:
+                raise AdoptionRejected("모듈 입력 · 판 · 렌더 환경이 고정 입력과 다르다", code=INPUT_CHANGED)
+            req = render_request(db, job_id, module_id, pinned, url_for)
+        finally:
+            db.close()
+        if req is None:
+            raise AdoptionRejected("모듈이 작업의 현재 결과 판에 없다", code=INPUT_CHANGED)
+        for img in req["images"]:  # 쓰는 파일 바이트 = 고정 입력의 sha256(저장소 내용이 바뀌었으면 그리지 않는다)
+            name = img["url"][len(html_render.BG_PREFIX):]
+            if sha256_bytes(files[name]) != img["sha256"]:
+                raise AdoptionRejected(f"이미지 칸 {img['imageSlotId']} 파일이 고정 입력과 다르다", code=INPUT_CHANGED)
+        res = html_render.render_aplus(req, files, _ready_expect(pinned, env))
+        if not res["rendered"]:
+            payload = failure_from_fe({"reason": "version-mismatch", "detail": "FE 판이 고정 값과 다르다: " + ", ".join(res["mismatch"])})
+            out = Envelope(outcome="failed", target_count=1, input_fingerprint=lease.fingerprint, payload=payload)
+        elif not (isinstance(res["response"], dict) and res["response"].get("ok") is True):
+            out = Envelope(outcome="failed", target_count=1, input_fingerprint=lease.fingerprint,
+                           payload=failure_from_fe(res["response"] if isinstance(res["response"], dict) else {}))
+        else:
+            out = Envelope(outcome="done", target_count=1, input_fingerprint=lease.fingerprint, impl_version=pinned["renderer_id"],
+                           payload={"response": res["response"], "scale": html_render.OUTPUT_SCALE})
+        return report(attempt_id, submit(lease, out))
+
+    return downstream._guard(attempt_id, work)
+
+
+def current_measure(db: Session, module_id: int) -> dict[str, Any] | None:
+    """모듈의 현재 측정 — 현재 시도가 done · 그 측정이 채택 가능 · 지금 다시 만든 고정 입력 지문이 시도 지문과 같을 때만(측정 시각 순서로 고르지 않는다)."""
+    row = db.execute(text(
+        "SELECT t.id AS task_id, t.status, t.input_fingerprint, r.job_id, mm.result, mm.complete, mm.adoptable, mm.measured_at "
+        "FROM job_async_task t LEFT JOIN aplus_module_measure mm ON mm.task_id = t.id "
+        "JOIN aplus_module m ON m.id = t.unit_id JOIN aplus_result r ON r.id = m.result_id "
+        "WHERE t.stage = :s AND t.unit_id = :m AND t.is_current AND r.job_id = t.job_id "
+        "ORDER BY t.parent_task_id DESC LIMIT 1"),  # 최근 실행의 현재 시도 하나 — 그 시도가 done 이 아니면 현재 측정 없음
+        {"s": STAGE, "m": module_id}).mappings().first()
+    if row is None or row["status"] != "done" or not row["adoptable"]:
+        return None
+    pinned, env = pinned_render(db, row["job_id"]), render_env()
+    if pinned is None or env is None:
+        return None
+    m = build_manifest(db, row["job_id"], module_id, pinned, env)
+    if m is None or fingerprint(m) != row["input_fingerprint"]:
+        return None
+    return dict(row)
+
+
+execution.register_handler(STAGE, AplusRenderHandler())

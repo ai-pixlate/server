@@ -50,17 +50,22 @@ STAGE_TASK = {
     "final_render": ("render", "job"),
 }
 # A+ 단계(A 결정 2026-12-02 · README 7.9 「A+ BE 실행 배치」): 하류 실행(N4) 안의 job 단위 · 내부 task_type 'aplus'(공개 TaskType 아님 —
-# 작업 상태 · JOB-08 분류에서 뺀다). 단계 이름은 AI-32 Stage(envelope). 실행 표 · DB 제약(0021)만 맞추고 dispatch(TASK_BY_STAGE) ·
-# progress 생성 · 활성화는 하지 않는다.
+# 작업 상태 · JOB-08 분류에서 뺀다). 단계 이름은 AI-32 Stage(envelope). 진행 판정 생성 · 워커는 app.flows.aplus_flow(12-03 ①) —
+# 다섯 단계 모두 한 태스크(run_aplus_stage · 큐 cpu)가 단계 이름으로 나눠 실행한다.
 APLUS_STAGES = ("aplus_label", "aplus_plan", "aplus_compress", "aplus_recheck", "aplus_cutout")
 APLUS_TASK_TYPE = "aplus"
 STAGE_TASK.update({s: (APLUS_TASK_TYPE, "job") for s in APLUS_STAGES})
+# A+ 모듈 측정(README 7.9 ② 「A+ 모듈 측정」 · A 결정 12-03 · 0025): 하류 실행 안 모듈 단위 · 같은 내부 task_type(공개 상태 · JOB-08 밖).
+# 모델 호출 단계(APLUS_STAGES)와 따로 둔다. 큐 작업 = app.tasks.run_aplus_render(큐 cpu — 원본 미리보기 · N6 렌더와 같은 서버 Chromium 워커).
+APLUS_RENDER_STAGE = "aplus_render"
+STAGE_TASK[APLUS_RENDER_STAGE] = (APLUS_TASK_TYPE, "aplus_module")
 STAGE_RUN_KIND = {
     "analyze": "analysis", "judge": "analysis",
     "label": "downstream", "logo": "downstream", "inpaint": "downstream", "style": "downstream",
     "translate": "downstream", "preview": "downstream", "text_check": "downstream", "translation_review": "downstream",
     "final_render": "final_render",
     **{s: "downstream" for s in APLUS_STAGES},
+    APLUS_RENDER_STAGE: "downstream",
 }
 CONTRACT_VERSION = "1"  # 인계 봉투 형식 버전(5.24 공통 인계 봉투의 BE 구현 1판)
 ADOPT_PENDING_OWNER = "adopt-pending"  # 원격 인계 등록 직후 BE 채택자가 인수하기 전의 소유자 표시
@@ -85,6 +90,8 @@ TASK_BY_STAGE = {
     "text_check": "app.tasks.run_text_check",
     "translation_review": "app.tasks.run_translation_review",
     "final_render": "app.tasks.run_render",
+    **{s: "app.tasks.run_aplus_stage" for s in APLUS_STAGES},  # A+ 생성 단계(app.flows.aplus_flow)
+    APLUS_RENDER_STAGE: "app.tasks.run_aplus_render",  # A+ 모듈 측정(app.flows.aplus_render.execute_render)
 }
 ADOPT_TASK = "app.tasks.run_adopt"
 
@@ -454,6 +461,8 @@ def automatic_retry_allowed(attempt: dict[str, Any], origin: str = "auto") -> bo
     if stage in ("translate", "translation_review"):
         return False
     if stage in APLUS_STAGES:  # A+ 모델 호출 단계 — 자동 · 복구 재계산 금지(translate 선례 · E7 · A 결정 2026-12-02). 수동 재시도는 구조상 가능
+        return False
+    if stage == APLUS_RENDER_STAGE:  # A+ 모듈 측정 — 워커 실패 · 만료 복구 정책 결정 대기(README 7.9 ②). 정해질 때까지 자동 · 복구 재실행 없음
         return False
     if stage == "analyze":
         return origin == "auto" and attempt.get("error_code") in {

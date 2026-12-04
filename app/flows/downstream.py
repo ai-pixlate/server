@@ -1156,7 +1156,18 @@ def progress(db: Session, run_id: int, section_id: int | None = None) -> list[in
             set_job_state(db, job["id"], status="failed", step="N4", ufs="failed")
         elif all_ready and not ids and job["status"] == "processing":
             # 처리 중일 때만 N5 로 — 처리 시간 초과(README 7.8 ⑤)로 오류가 된 작업은 늦게 끝난 결과로 다음 단계로 가지 않는다
-            set_job_state(db, job["id"], status="review", step="N5", ufs="reviewing")
+            from app.flows import aplus_flow
+
+            if aplus_flow.is_aplus_job(db, job["id"]):
+                # A+ 작업: 원본 경로 N4 가 끝난 자리에서 A+ 단계를 잇는다(README 7.9 ② 「A+ BE 실행 배치」) — 결과 판 모듈이 있어야 N5
+                new, verdict = aplus_flow.advance(db, run, job["id"])
+                ids.extend(new)
+                if verdict == "failed":
+                    set_job_state(db, job["id"], status="failed", step="N4", ufs="failed")
+                elif verdict == "N5":
+                    set_job_state(db, job["id"], status="review", step="N5", ufs="reviewing")
+            else:
+                set_job_state(db, job["id"], status="review", step="N5", ufs="reviewing")
     return ids
 
 
@@ -1458,8 +1469,8 @@ def job_retry_plan(db: Session, job_id: int, *, policy: dict[str, Any] | None = 
     atts = execution.current_attempts(db, run["id"])
     targets: dict[int, int] = {}
     for a in atts:
-        if a["status"] != "failed" or a["stage"] in execution.APLUS_STAGES:
-            continue  # A+ 단계는 JOB-08 분류 밖(내부 task_type · 수동 재시도 공개 경로는 계약 뒤 — A 결정 2026-12-02)
+        if a["status"] != "failed" or a["stage"] in execution.APLUS_STAGES or a["stage"] == execution.APLUS_RENDER_STAGE:
+            continue  # A+ 단계 · 모듈 측정은 JOB-08 분류 밖(내부 task_type · 수동 재시도 공개 경로는 계약 뒤 — A 결정 2026-12-02 · 12-03)
         decision, reason = _classify(db, run, a, pol)
         item = {"taskId": a["id"], "stage": a["stage"], "sectionId": a["unit_id"], "errorCode": a["error_code"], "reason": reason,
                 "retryCount": a["retry_count"], "maxRetry": a["max_retry"]}

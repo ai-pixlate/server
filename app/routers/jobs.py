@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app import idempotency
 from app.category_mapping import CategoryMappingConflict, resolve_internal_category
 from app.db import get_db
+from app import otc_monograph
 from app.job_access import ACTIVE_JOB_SQL, NOT_REMOVED_SQL, job_visible
 from app.sales_site import is_selectable as is_selectable_sales_site
 from app.sales_site import sales_site_check
@@ -39,6 +40,7 @@ class JobCreate(BaseModel):
     specType: str = Field(default="original", examples=["original"])
     channelSpecId: Optional[int] = None
     salesSite: Optional[str] = Field(default=None, examples=["amazon"])  # 판매 사이트 code · 생략 · null = 미선택
+    otcMonograph: Optional[str] = Field(default=None, examples=["M020"])  # OTC 종류 code · 생략 · null = 미선택(app.otc_monograph)
     categoryId: Optional[int] = None
     keywords: list[str] = Field(default_factory=list, examples=[["moisture", "cream"]])
     imageType: Optional[ImageContinuity] = None
@@ -56,6 +58,7 @@ class JobPatch(BaseModel):
     specType: Optional[SpecType] = None
     channelSpecId: Optional[int] = None
     salesSite: Optional[str] = None  # 생략 = 유지 · null = 선택 해제 · 값 = 확인 뒤 설정
+    otcMonograph: Optional[str] = None  # 생략 = 유지(분류 · 국가 변경 때 서버가 지울 수 있음) · null = 비움 · 값 = 확인 뒤 설정
     categoryId: Optional[int] = None
     keywords: Optional[list[str]] = None
     imageType: Optional[ImageContinuity] = None
@@ -84,7 +87,7 @@ def job_payload(db: Session, job_id: int, seller_id: int) -> Optional[dict[str, 
         text(
             "SELECT id, status, current_step, user_facing_status, product_name, product_code, "
             "brand_id, target_country, regulatory_class, target_lang, spec_type, "
-            "channel_spec_id, sales_site, display_category_id, internal_category, image_type, is_saved, "
+            "channel_spec_id, sales_site, otc_monograph_key, display_category_id, internal_category, image_type, is_saved, "
             "created_at, updated_at, current_analysis_task_id "
             f"FROM job WHERE id = :id AND seller_id = :s AND {NOT_REMOVED_SQL}"
         ),
@@ -99,6 +102,8 @@ def job_payload(db: Session, job_id: int, seller_id: int) -> Optional[dict[str, 
             {"id": job_id},
         ).mappings().all()
     ]
+    from app.flows import aplus_pin
+
     return {
         "id": r["id"],
         "status": r["status"],
@@ -115,6 +120,8 @@ def job_payload(db: Session, job_id: int, seller_id: int) -> Optional[dict[str, 
         "salesSite": r["sales_site"],
         # 현재 분석 실행의 채널 검사 요약(미적용이면 null — 항상 싣는다). 근거는 그 실행의 명시 기록뿐(app.sales_site)
         "salesSiteCheck": sales_site_check(db, r["current_analysis_task_id"]),
+        # OTC 종류 code(미선택 null — 항상 싣는다). 분석 시작 뒤에는 바꿀 수 없어(draft/N1 만 수정) 작업 값 = 그 실행의 검사 기준
+        "otcMonograph": r["otc_monograph_key"],
         "categoryId": r["display_category_id"],
         "internalCategory": r["internal_category"],
         "keywords": keywords,
@@ -122,6 +129,8 @@ def job_payload(db: Session, job_id: int, seller_id: int) -> Optional[dict[str, 
         "isSaved": r["is_saved"],
         "createdAt": r["created_at"].isoformat() if r["created_at"] else None,
         "updatedAt": r["updated_at"].isoformat() if r["updated_at"] else None,
+        # 판 고정(README 7.9 ① · 0025) — 다섯 값이 모두 고정됐을 때만. 원본 규격 · 분석 전 · 디자인 판 미고정은 null
+        "aplus": aplus_pin.public_pin(aplus_pin.job_pin(db, job_id)),
     }
 
 
@@ -189,6 +198,19 @@ def _sales_site(db: Session, code: Optional[str]) -> None:
     raise _validation_error("invalid salesSite", [{"loc": ["body", "salesSite"], "msg": "unknown or unavailable sales site"}])
 
 
+def _otc_monograph(db: Session, code: Optional[str], country: Optional[str], regulatory_class: Optional[str]) -> None:
+    """보낸 otcMonograph 확인(app.otc_monograph): 요청을 적용한 뒤의 규제 분류가 otc · combination 이고, 그 국가 선택지에 있는 code 만
+    받는다. 아니면 400 VALIDATION_ERROR(details.fields loc body.otcMonograph — details.reason 없음)이고 아무것도 바꾸지 않는다
+    (categoryId 거절과 같은 경로). msg 는 계약 값이 아니다. None(생략 · null = 미선택)은 조회하지 않는다."""
+    if code is None:
+        return
+    msg = otc_monograph.problem(db, code, country, regulatory_class)
+    if msg is None:
+        return
+    db.rollback()
+    raise _validation_error("invalid otcMonograph", [{"loc": ["body", "otcMonograph"], "msg": msg}])
+
+
 def _replace_keywords(db: Session, job_id: int, keywords: list[str]) -> None:
     db.execute(text("DELETE FROM job_keyword WHERE job_id = :j"), {"j": job_id})
     for i, kw in enumerate(keywords, start=1):
@@ -208,20 +230,24 @@ def _insert(db: Session, body: JobCreate, seller_id: int) -> tuple[int, dict[str
     internal_category = _category(db, body.categoryId)
     _channel_spec(db, body.channelSpecId, body.specType)
     _sales_site(db, body.salesSite)
+    _otc_monograph(db, body.otcMonograph, body.targetCountry, body.regulatoryClass)
     job_id = db.execute(
         text(
             "INSERT INTO job (seller_id, brand_id, product_name, product_code, "
             "target_country, regulatory_class, target_lang, spec_type, "
-            "channel_spec_id, sales_site, display_category_id, internal_category, image_type, user_facing_status) "
+            "channel_spec_id, sales_site, otc_monograph_key, otc_monograph_required, "
+            "display_category_id, internal_category, image_type, user_facing_status) "
             "VALUES (:s, :brand, :pname, :pcode, :country, :regclass, :lang, :spec, "
-            ":chspec, :site, :cat, :icat, :itype, 'draft') RETURNING id"
+            ":chspec, :site, :otc, :otcreq, :cat, :icat, :itype, 'draft') RETURNING id"
         ),
         {
             "s": seller_id, "brand": body.brandId, "pname": body.productName,
             "pcode": body.productCode, "country": body.targetCountry,
             "regclass": body.regulatoryClass, "lang": body.targetLanguage,
-            "spec": body.specType, "chspec": body.channelSpecId, "site": body.salesSite, "cat": body.categoryId,
-            "icat": internal_category, "itype": body.imageType,
+            "spec": body.specType, "chspec": body.channelSpecId, "site": body.salesSite,
+            # 신규 작업 표시: 종류 필수 스위치가 켜진 서버가 만든 작업만 true(app.otc_monograph — 기존 작업은 현행 동작)
+            "otc": body.otcMonograph, "otcreq": otc_monograph.required_for_new_jobs(),
+            "cat": body.categoryId, "icat": internal_category, "itype": body.imageType,
         },
     ).scalar_one()
     _replace_keywords(db, job_id, body.keywords)
@@ -352,7 +378,8 @@ def patch_job(
     """보낸 필드만 갱신한다(생략은 그대로, null 은 비움). draft/N1 에서만 허용, 아니면 409 INVALID_STATE.
     남의 작업·없는 작업은 404 NOT_FOUND. 검증 실패는 400 VALIDATION_ERROR 이고 아무것도 바꾸지 않는다."""
     job = db.execute(
-        text(f"SELECT id, status, current_step, spec_type FROM job WHERE id = :j AND seller_id = :s AND {NOT_REMOVED_SQL} FOR UPDATE"),
+        text("SELECT id, status, current_step, spec_type, target_country, regulatory_class, otc_monograph_key "
+             f"FROM job WHERE id = :j AND seller_id = :s AND {NOT_REMOVED_SQL} FOR UPDATE"),
         {"j": job_id, "s": seller_id},
     ).mappings().first()
     if job is None:
@@ -389,6 +416,17 @@ def patch_job(
         params["icat"] = _category(db, body.categoryId)
     if "salesSite" in sent:  # 보냈을 때만(생략 = 유지). 거절이면 위의 어떤 변경도 쓰지 않는다
         _sales_site(db, body.salesSite)
+    # OTC 종류(app.otc_monograph) — 기준은 이 요청을 적용한 뒤의 국가 · 규제 분류
+    country = body.targetCountry if "targetCountry" in sent else job["target_country"]
+    reg_class = body.regulatoryClass if "regulatoryClass" in sent else job["regulatory_class"]
+    if "otcMonograph" in sent:  # 보냈을 때만 확인 · 설정. 거절이면 위의 어떤 변경도 쓰지 않는다
+        _otc_monograph(db, body.otcMonograph, country, reg_class)
+        sets.append("otc_monograph_key = :otcMonograph")
+        params["otcMonograph"] = body.otcMonograph
+    elif job["otc_monograph_key"] is not None and (reg_class not in otc_monograph.OTC_CLASSES or country != job["target_country"]):
+        # 보내지 않았을 때 서버가 지우는 경우: OTC · 복합 → 화장품 · 잘 모름 · null(정본 JobPatch.regulatoryClass) ·
+        # 국가 변경(선택지가 국가별 — FE 12-03 동의). OTC ↔ 복합 사이 변경은 유지한다. 응답 Job.otcMonograph 에 반영된다
+        sets.append("otc_monograph_key = NULL")
     if "keywords" in sent:
         _replace_keywords(db, job_id, body.keywords)
     if sets or "keywords" in sent:

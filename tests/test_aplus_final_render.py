@@ -12,7 +12,8 @@ F3b 부분 결과 채택 · 공개 없음(산출물 목록 빈 배열 · images 
 F3c 분류된 코드(FE reason · 판 불일치 · 렌더 판 고정 없음)는 시도 기록 · 공개 task errorCode 에 그대로
 F3d 분류되지 않은 응답 · 예외 · 렌더 불가만 RENDER_UNEXPECTED (오류 분류 = 사용자 결정 12-04 — 새 코드 없음)
 F4 FE 판 불일치(APLUS_RENDER_VERSION_MISMATCH) · 촬영 크기 불일치(RENDER_UNEXPECTED) → 모듈 실패(산출물 0)
-F5 렌더 판 고정(디자인 · 렌더러)이 빈 작업 → 확정은 받고 N6 렌더 실패(INPUT_CHANGED · 산출물 0) → N5 복귀 가능
+F5 렌더 판 고정(디자인 · 렌더러)이 빈 작업 → 확정은 받고 N6 렌더 실패(INPUT_CHANGED · 산출물 0) → JOB-05 retryable=false ·
+   FIN-01 409 RETRY_NOT_ALLOWED(같은 고정 입력으로는 성공할 수 없음 — retry_block_reason) → N5 복귀 가능
 F5b 작업 판 고정 행 자체가 없음 → 확정 409 INVALID_STATE(reason 없음 — A7 필수 칸 판정 근거 없음) · 최종 렌더 시도 없음 · N5 그대로
    (A7 병합 뒤: 확정 시험은 `_confirm` 이 실제 판 고정(aplus_pin.pin_job)을 먼저 만든다 — `pinned` 픽스처는 렌더 판 값만 바꾼다)
 F6 내보내기 csv 행 수 = 포함 모듈 텍스트 슬롯 수 · baked/ = 포함 모듈 수 · images/ = 포함 모듈 이미지 칸 파일(파일 단위 PM 확정 12-04)
@@ -145,6 +146,7 @@ def test_one_module_failure_fails_attempt_without_deliverable_then_retry(mjob, p
     assert h["payload"]["done_modules"] == [e["m1"]]
     assert _state(e["job"]) == ("failed", "N6", "failed") and len(_finals(e["job"])) == 1  # 자동 재시도 없음(재시도 불가 기록)
     assert e["c"].post(f"/v1/jobs/{e['job']}/save").status_code == 409
+    assert _public_task(e, att["id"])["retryable"] is True  # JOB-05 = FIN-01 판정(같은 사례 — FE [다시 시도] 보임 · 202)
     html_render_session.aplus_response = None
     r = e["c"].post(f"/v1/jobs/{e['job']}/render")  # FIN-01 [다시 시도] — 같은 실행 · 누적 한도
     assert r.status_code == 202, r.text
@@ -279,6 +281,11 @@ def test_no_render_pin_confirm_accepted_then_n6_failure_and_return(mjob, env, ht
     assert att["input_manifest"]["pinned"] is None and all(x["input"] is None for x in att["input_manifest"]["modules"])
     assert (att["status"], att["error_code"]) == ("failed", "INPUT_CHANGED")  # A+ 측정 워커의 판 고정 없음과 같은 분류
     assert _captures(html_render_session) == [] and _deliv(e["job"]) == [] and _state(e["job"]) == ("failed", "N6", "failed")
+    # 같은 고정 입력(판 고정 없음)으로는 성공할 수 없다 → JOB-05 retryable=false(FE [다시 시도] 없음) · FIN-01 409 · 새 시도 · 횟수 없음
+    assert _public_task(e, att["id"])["retryable"] is False
+    r = e["c"].post(f"/v1/jobs/{e['job']}/render")
+    assert r.status_code == 409 and r.json()["error"]["code"] == "RETRY_NOT_ALLOWED", r.text
+    assert [(a["id"], a["retry_count"]) for a in _finals(e["job"])] == [(att["id"], 0)]
     from app import db as app_db
 
     db = app_db.SessionLocal()

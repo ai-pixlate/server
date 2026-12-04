@@ -4642,6 +4642,8 @@ paths:
         같은 실행의 재시도 시도(retry_count 누적·max_retry 한도, 초기화 없음). 진행 중 실행이 없고 최신 실행이 성공 종료(done) · 취소(cancelled)이거나 실행이 아직 없으면 새 최종 렌더 실행
         (저장 뒤 재렌더가 보통 이 경우). 최신 실행이 한도 소진으로 실패 종료(failed)됐으면 작업 상태(done 포함)와 무관하게 409 RETRY_NOT_ALLOWED(새 실행·시도 없음).
         현재 시도 고정 입력의 renderer 가 실행 렌더러와 다르거나 없으면 재시도하지 않고 409 RETRY_NOT_ALLOWED(새 시도·횟수 없음).
+        A+ 작업도 같다: 현재 시도 고정 입력에 판 고정(디자인 · 렌더러) 또는 렌더 환경이 없어 `INPUT_CHANGED` 로 실패했으면, 같은 입력으로는
+        성공할 수 없어 JOB-05 retryable=false · 이 엔드포인트와 JOB-06 은 409 RETRY_NOT_ALLOWED(새 시도·횟수 없음)다.
         **이미지 경계 이탈(PM 12-01 · 12-02 · 로컬 구현 · 미배포)**: 최종 렌더는 섹션마다 글자가 섹션 촬영 영역 밖으로 잘리는지, 원본별로 쌓은 최종
         이미지 밖으로 나가는지 판정한다(같으면 정상 · 허용 오차 0). 잘림이 있으면 그 시도는 failed · errorCode `IMAGE_BOUNDARY_EXCEEDED` ·
         JOB-05 retryable=false — 자동 재시도 없음, 같은 입력의 [다시 시도](이 엔드포인트 · JOB-06)는 409 RETRY_NOT_ALLOWED(새 시도·횟수 없음),

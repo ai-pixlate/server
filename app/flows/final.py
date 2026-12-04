@@ -660,6 +660,11 @@ class FinalRenderHandler:
         모두 이 한 곳을 본다(execution.retry_blocked). 렌더러 불일치가 먼저, 다음이 경계 이탈(같은 입력은 같은 그림)."""
         if mismatch := common.renderer_mismatch(att["input_manifest"]):
             return mismatch
+        m = json_value(att["input_manifest"])
+        if isinstance(m, dict) and m.get("kind") == APLUS_FINAL_KIND and (m.get("pinned") is None or m.get("env") is None):
+            # A+: 고정 입력에 판 고정(디자인 · 렌더러) · 렌더 환경이 없으면 실행은 언제나 INPUT_CHANGED 다(_execute_aplus_final) — 재시도는
+            # 같은 고정 입력을 다시 쓰므로 성공할 수 없다. JOB-05 retryable · FIN-01 · JOB-06 이 같은 판정을 보게 여기에 둔다.
+            return "A+ 판 고정(디자인 · 렌더러) 또는 렌더 환경이 고정 입력에 없다 — 같은 입력으로 다시 그려도 같은 결과다"
         if boundary.enforced() and att.get("error_code") == boundary.ERROR_CODE:
             return "이미지 경계 이탈 — 같은 입력으로 다시 그려도 같은 결과다(문구 · 배치 수정 필요)"
         return None

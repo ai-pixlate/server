@@ -2,7 +2,8 @@
 
 - 등록: 하류 실행 안 단계 · 내부 task_type `aplus` · unit `aplus_module`(unit_id = 모듈 id). 공개 TaskType 이 아니다 — `/tasks` · 집계 ·
   JOB-08 분류에 넣지 않고(status.py · downstream.job_retry_plan), 슬롯 저장 응답 `rerenderTaskId` 는 null 그대로다.
-  큐: `app.tasks.run_aplus_render`(큐 cpu — 원본 미리보기 · N6 렌더와 같은 서버 Chromium 워커 · FE 준비 전이면 시도를 잡지 않고 미룸).
+  큐: `app.tasks.run_aplus_render`(큐 cpu — 원본 미리보기 · N6 렌더와 같은 서버 Chromium 워커 · FE 준비 전이면 시도를 잡지 않고 미룸 — N4 자동 조판 시도만
+  예외로 미루지 않고 호출 실패로 끝낸다 · `execute_render`).
   FE 내부 렌더(`/internal/aplus-render` · `window.__pixlateAplusRender.render`)의 요청 만들기 · 응답 변환 · 측정 워커(`execute_render`)가
   이 모듈에 있다(아래 「FE 내부 렌더 연결」 · 「측정 워커」). 측정은 그림(PNG)을 저장하지 않는다 — 칸별 판정만 남긴다.
 - 고정 입력(지문): 판(규격 · 디자인 판과 sha256 · 렌더러 판) · 렌더 환경(bundleId · Chromium 판 · 캔버스 970×300 · 배율 1) ·
@@ -129,6 +130,18 @@ TYPESET_KIND = "aplus_module_typeset"
 
 def is_typeset(manifest: Any) -> bool:
     return isinstance(manifest, Mapping) and manifest.get("kind") == TYPESET_KIND
+
+
+def is_typeset_attempt(attempt_id: int) -> bool:
+    """작업 진입점(app.tasks.run_aplus_render)이 임대 전에 FE 미준비 처리를 정한다 — 조판 시도만 미루지 않는다(`execute_render`)."""
+    from app import db as app_db
+
+    db = app_db.SessionLocal()
+    try:
+        return db.execute(text("SELECT input_manifest ->> 'kind' FROM job_async_task WHERE id = :t"), {"t": attempt_id}).scalar() \
+            == TYPESET_KIND
+    finally:
+        db.close()
 
 
 def typeset_manifest(db: Session, job_id: int, module_id: int, pinned: Mapping[str, str], env: Mapping[str, Any],
@@ -464,12 +477,17 @@ def request_with_files(db: Session, job_id: int, module_id: int, pinned: Mapping
     return req, files
 
 
-def execute_render(attempt_id: int) -> dict[str, Any]:
+def execute_render(attempt_id: int, fe_not_ready: str | None = None) -> dict[str, Any]:
     """모듈 측정 하나: 고정 입력 재대조 → 이미지 파일(저장소 · sha256 대조)을 서버가 `render.local` 로 제공 → FE 준비 정보 · 디자인 바이트
     sha256 대조 → FE `window.__pixlateAplusRender.render` → 인계(성공 = {response, scale} · 모듈 실패 = `failure_from_fe`) → 같은 태스크 채택.
     FE 판이 고정 값과 다르면 렌더하지 않고 실패(`APLUS_RENDER_VERSION_MISMATCH` — FE reason `version-mismatch` 와 같은 이름 · API enum 아님).
     렌더할 수 없음(`RenderUnavailable` — 브라우저 · FE · 시간 초과)은 기존 실패 경로(`APLUS_RENDER_UNEXPECTED`)다. 자동 · 복구 재시도는
-    없다(`execution.automatic_retry_allowed` — 정책 결정 대기)."""
+    없다(`execution.automatic_retry_allowed` — 정책 결정 대기).
+
+    fe_not_ready(조판 시도만 — app.tasks.run_aplus_render): 임대 전 FE 내부 경로 준비 확인(기존 제한 시간)이 실패한 사유. 측정 시도와 달리
+    미루지 않고, 임대 · 고정 입력 재대조(판 고정 · 렌더 환경 · 입력 변경은 그 원인 그대로 실패)를 거친 뒤 하네스를 부르지 않고 그 모듈의
+    호출 실패(`call-failed` — 기존 모듈 실패 사유)로 인계한다 → 채택(작업 잠금 · 취소 · 현재 시도 재검사) → system 저장 없음 · 후속(적용 후
+    측정 시도 · 진행 판정). 중복 전달은 임대에서, 늦은 결과는 인계 등록에서 걸러진다(기존 실행 규칙)."""
     from app import db as app_db
     from app import html_render
     from app.execution import Envelope
@@ -493,6 +511,12 @@ def execute_render(attempt_id: int) -> dict[str, Any]:
                 req, files = request_with_files(db, job_id, module_id, pinned)
         finally:
             db.close()
+        if typeset and fe_not_ready is not None:  # FE 미준비 — 조판 성공 · 측정 통과 · 넘침 없음으로 남기지 않는다(사유만 내부 기록)
+            got = {"ok": False, "result": None, "reason": "call-failed",
+                   "detail": f"FE 내부 경로 준비 확인 실패(조판 전): {fe_not_ready}"[:500], "problems": None}
+            out = Envelope(outcome="done", target_count=1, input_fingerprint=lease.fingerprint, impl_version=pinned["renderer_id"],
+                           payload={"typeset": got})
+            return report(attempt_id, submit(lease, out))
         if typeset:  # DB 를 닫은 뒤 — 서버 Chromium 측정 · AI 조판 동안 잠금 없음
             got = _run_typeset(base, module, spec, _ready_expect(pinned, env), f"typeset:{attempt_id}")
             out = Envelope(outcome="done", target_count=1, input_fingerprint=lease.fingerprint, impl_version=pinned["renderer_id"],

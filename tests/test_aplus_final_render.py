@@ -5,6 +5,7 @@
 4 = 글 칸 1). CSV 헤더 8열 · 대표 줄 · 경로 · `;` · 파일명 규칙 = 합의(FE 12-04), 파일 단위 · 두 열 추가 = PM 확정 12-04.
 
 F1 확정 → 포함 모듈마다 산출물 1건(모듈 순서 · 970×300 · deliverable_section 없음 · usage_type 열 기본값) → 저장 대기 → 저장
+F1b FE A+ 경로 준비 전 → 최종 렌더는 기존대로 미룸(pending · 재시도 소모 없음) → 준비 뒤 같은 시도 완료
 F2 제외 모듈은 그리지도 산출물에도 넣지 않는다
 F3 모듈 하나 실패(FE 실패 응답) → 시도 실패(APLUS_RENDER_<reason>) · 산출물 0 · 인계 산출물 없음 · N6 오류 → FIN-01 재시도 성공
    (재시도 횟수 1 · 포함 모듈 전체 다시 그림)
@@ -110,6 +111,28 @@ def test_confirm_renders_each_include_module_into_deliverable(mjob, pinned, env,
               j=e["job"])[0]["n"] == 0
     assert _state(e["job"]) == ("review", "N6", "awaiting_save")
     assert e["c"].post(f"/v1/jobs/{e['job']}/save").status_code == 200
+
+
+# F1b
+def test_fe_not_ready_defers_aplus_final_render_unchanged(mjob, pinned, env, html_render_session):
+    """FE A+ 내부 경로 준비 전이면 N6 A+ 최종 렌더는 기존대로 미룬다(pending · 실패 · 재시도 소모 · 렌더 없음) — 준비 뒤 같은 시도가 끝난다.
+    N4 자동 조판 시도만 미루지 않는다(사용자 결정 12-04 — tests/test_aplus_flow.py F2g)."""
+    from app import tasks
+
+    e = mjob
+    _real_crop(e, env)
+    html_render_session.aplus_not_ready = "FE A+ 경로 응답 503(시험)"
+    _confirm(e, env)
+    (att,) = _finals(e["job"])
+    assert (att["status"], att["error_code"], att["retry_count"]) == ("pending", None, 0)
+    assert _rendered(html_render_session) == [] and _deliv(e["job"]) == []
+    assert _q("SELECT count(*) AS n FROM task_handoff WHERE task_id = :t", t=att["id"])[0]["n"] == 0
+    html_render_session.aplus_not_ready = None
+    tasks.run_render(att["id"])
+    env["q"].drain()
+    (done,) = _finals(e["job"])
+    assert (done["id"], done["status"], done["retry_count"]) == (att["id"], "done", 0)
+    assert _rendered(html_render_session) == [e["m1"], e["m4"]]
 
 
 # F2

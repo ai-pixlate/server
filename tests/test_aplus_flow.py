@@ -11,6 +11,10 @@ F2 배포 값(PIXLATE_APLUS_* 셋)으로 판 고정 → 결과 판 채택 때 �
    adjust_module) → 채택에서 system 저장 → 적용 후 측정 시도 → 측정 저장 → N5(적용 후 측정 결과는 기다리지 않는다)
 F2b 배포 값 일부만 → 디자인 판 null · 조판 · 측정 없음        F2c 조판 호출 실패 → 기본 배치 · 사유 기록 · N5
 F2d 조판 시도가 끝나기 전에는 N4(조판 전 N5 진입 없음)
+F2e 조판 대기 중 취소 → 실행 · 저장 · 후속 없음(FE 준비 · 미준비 둘 다)   F2f 조판 워커 유실 → 만료 · 기본 배치 · N5
+F2g FE 미준비 · 처리 시간 상한 0 → 조판 시도는 호출 실패로 끝남(기본 배치 · N5) · 일반 측정은 기존대로 미룸 · 중복 전달 무변화
+F2h FE 미준비 재전달(다른 워커 실행 중) · 만료 뒤 늦은 결과 → 저장 · 후속 중복 없음
+F2i 모듈 둘 중 한 모듈만 FE 미준비 → 그 모듈만 기본 배치
 F3 단계 실패 → N4 오류(자동 재시도 없음 · 뒤 단계 없음)      F4 결과 판 값 정책 없음 → 결과 판 없음 · N4 오류
 F4b A9 목록 밖 값 → 결과 판 없음 · N4 오류(영구 거절)
 F5 모듈 0(7칸 모두 빈 자리) → N4 오류(PM 4-2)              F6 원본 작업은 A+ 단계 없이 N5 · 판 고정 없음
@@ -43,9 +47,9 @@ STAGES = ["aplus_label", "aplus_plan", "aplus_compress", "aplus_recheck", "aplus
 
 
 class FakeAplus:
-    def __init__(self, *, fail: str | None = None, empty: bool = False):
+    def __init__(self, *, fail: str | None = None, empty: bool = False, second: bool = False):
         self.calls: list[tuple[str, dict]] = []
-        self.fail, self.empty = fail, empty
+        self.fail, self.empty, self.second = fail, empty, second  # second: 7번 자리에 7A 모듈 하나 더(누끼 없음 — 여러 모듈 시험)
 
     def run_step(self, step, *, identity, manifest, spec_raw, spec_sha256, inputs, recorder=None):
         assert sha256_bytes(spec_raw) == spec_sha256 == manifest["spec_sha256"]
@@ -72,6 +76,11 @@ class FakeAplus:
                 "template": "1A", "layout": "default", "headline": {"text": "Long original headline", "origin_block_keys": keys[:1]},
                 "body": {"text": "Body", "origin_block_keys": keys[1:2] or keys[:1]},
                 "image": {"section_key": sec, "bbox": {"x": 2, "y": 3, "w": 40, "h": 30}, "fit": "cover", "cutout": True}}}
+        if self.second:
+            slots[6] = {"slot": 7, "template": "7A", "why": "w", "module": {
+                "template": "7A", "layout": "default", "headline": {"text": "A rather long brand story", "origin_block_keys": keys[:1]},
+                "body": {"text": "Story", "origin_block_keys": keys[1:2] or keys[:1]},
+                "image": {"section_key": sec, "bbox": {"x": 2, "y": 3, "w": 40, "h": 30}, "fit": "cover", "cutout": False}}}
         self.plan_result = AplusPlan.model_validate({"status": "ok", "checked": CHECKED, "slots": slots})
         return h.AplusStageOutcome(outcome="completed", target_count=len(i["sections"]), result=self.plan_result)
 
@@ -328,8 +337,10 @@ def test_f2f_worker_lost_during_typeset_expires_to_base_layout_and_n5(env, fake,
     assert len(att) == 1 and att[0]["status"] == "done"  # 적용 후 측정은 만들어지고 돈다(N5 는 그 결과를 기다리지 않음)
 
 
-def test_f2e_cancel_during_typeset_saves_nothing(env, fake, monkeypatch, html_render_session):
-    """조판 시도 대기 중 작업 취소(JOB-04) → 늦게 도는 조판은 실행 · 저장 · 적용 후 측정 · N5 전이를 만들지 않는다."""
+@pytest.mark.parametrize("fe_ready", [True, False], ids=["fe-ready", "fe-not-ready"])
+def test_f2e_cancel_during_typeset_saves_nothing(env, fake, monkeypatch, html_render_session, fe_ready):
+    """조판 시도 대기 중 작업 취소(JOB-04) → 늦게 도는 조판은 실행 · 저장 · 적용 후 측정 · N5 전이를 만들지 않는다.
+    FE 미준비(조판 시도는 미루지 않고 실행 경로로 감)여도 취소가 먼저다 — 임대에서 걸러진다(미준비 사유로 덮지 않음)."""
     for n, v in PIN_ENV.items():
         monkeypatch.setenv(n, v)
     monkeypatch.setattr(html_render, "BUNDLE_ID", "fe-" + "a" * 40)
@@ -342,11 +353,135 @@ def test_f2e_cancel_during_typeset_saves_nothing(env, fake, monkeypatch, html_re
     assert ids["c"].delete(f"/v1/jobs/{ids['job']}").status_code in (200, 202, 204)
     from app import tasks
 
+    if not fe_ready:
+        html_render_session.aplus_not_ready = "FE A+ 경로 응답 503(시험)"
     out = tasks.run_aplus_render(ts[0]["id"])
     assert out.get("ran") is False, out
+    assert _q("SELECT count(*) AS n FROM task_handoff WHERE task_id = :t", t=ts[0]["id"])[0]["n"] == 0
     assert [c for c in html_render_session.calls if "measure" in c] == []
     assert _q("SELECT status FROM job WHERE id = :j", j=ids["job"])[0]["status"] == "cancelled"
     assert _measure_rows(ids["job"]) == [] and all(r["status"] == "cancelled" for r in _typeset_rows(ids["job"]))
+
+
+_NOT_READY = "FE A+ 경로 응답 503(시험)"
+
+
+def _pin_env(monkeypatch, html_render_session):
+    for n, v in PIN_ENV.items():
+        monkeypatch.setenv(n, v)
+    monkeypatch.setenv("PIXLATE_PROCESSING_TIMEOUT_S", "0")  # 처리 시간 상한 점검 안 함 — dev 현재 값(바꾸지 않은 설정)
+    monkeypatch.setattr(html_render, "BUNDLE_ID", "fe-" + "a" * 40)
+    html_render_session.aplus_measure = _fl_measure
+
+
+def _harness_aplus_calls(session):
+    """서버 Chromium A+ 하네스 호출(조판 측정 · 모듈 렌더) — 원본 미리보기 렌더는 빼고 센다."""
+    return [c for c in session.calls if "measure" in c or "aplus" in c]
+
+
+def _adjusted_by_module(job):
+    return {r["module_id"]: r["n"] for r in _q(
+        "SELECT m.id AS module_id, count(t.id) FILTER (WHERE t.layout_adjust IS NOT NULL) AS n FROM aplus_module m "
+        "JOIN aplus_result r ON r.id = m.result_id LEFT JOIN aplus_text_slot t ON t.module_id = m.id WHERE r.job_id = :j GROUP BY m.id",
+        j=job)}
+
+
+def _handoffs(attempt_id):
+    return _q("SELECT count(*) AS n FROM task_handoff WHERE task_id = :t", t=attempt_id)[0]["n"]
+
+
+def test_f2g_fe_not_ready_ends_typeset_as_call_failure_and_enters_n5(env, fake, monkeypatch, html_render_session):
+    """FE 내부 경로 준비 확인 실패 · 처리 시간 상한 0 → 조판 시도는 미루지 않고 기존 실행 경로(임대 · 재대조 · 채택)로 끝난다(사용자 결정 12-04):
+    호출 실패(`call-failed` · 미준비 사유는 내부 기록) · 하네스 호출 없음 · system 저장 없음(기본 배치) · 적용 후 측정 시도 · N5.
+    적용 후 측정 시도는 만들어지고 기존대로 미뤄진다(실패로 바꾸지 않음 — N5 는 그 결과를 기다리지 않는다).
+    복구 주기 · 조판 메시지 중복 전달은 실행 · 인계 · 후속을 더 만들지 않는다."""
+    from app import recovery, tasks
+
+    _pin_env(monkeypatch, html_render_session)
+    html_render_session.aplus_not_ready = _NOT_READY
+    ids = _to_n3(env)
+    _run(env, ids)
+    assert _step(ids) == ("review", "N5")  # 조판 시도가 끝나 N4 에 남지 않는다
+    ts = _typeset_rows(ids["job"])
+    assert len(ts) == 1 and ts[0]["status"] == "done"
+    rec = ts[0]["verify_result"]["typeset"]
+    assert rec["ok"] is False and rec["reason"] == "call-failed" and _NOT_READY in rec["detail"], rec
+    assert _harness_aplus_calls(html_render_session) == []
+    assert set(_adjusted_by_module(ids["job"]).values()) == {0}
+    att = _measure_rows(ids["job"])  # 적용 후 측정 시도는 만들어지고 기존대로 미뤄진다(측정 미룸 자체는 test_aplus_render_measure W5)
+    assert len(att) == 1 and (att[0]["status"], att[0]["error_code"]) == ("pending", None)
+    _q("UPDATE job_async_task SET last_dispatched_at = now() - interval '1 hour' WHERE job_id = :j AND status = 'pending'", j=ids["job"])
+    recovery.sweep()  # 상한 0 의 복구 주기 — 끝난 조판 시도는 다시 보내지 않는다
+    env["q"].drain()
+    assert tasks.run_aplus_render(ts[0]["id"]).get("ran") is False  # 조판 메시지 중복 전달
+    assert len(_typeset_rows(ids["job"])) == 1 and len(_measure_rows(ids["job"])) == 1 and _handoffs(ts[0]["id"]) == 1
+    assert _step(ids) == ("review", "N5") and _harness_aplus_calls(html_render_session) == []
+
+
+def test_f2h_fe_not_ready_redelivery_and_late_result_change_nothing(env, fake, monkeypatch, html_render_session):
+    """조판 시도를 먼저 잡은 워커가 도는 동안 FE 미준비 상태의 재전달 → 임대에서 걸러진다(호출 실패로 덮지 않음 · 인계 없음).
+    그 워커가 사라져 만료(LEASE_EXPIRED → 기본 배치 · N5)된 뒤 늦게 낸 성공 결과는 인계 등록에서 거절된다 — system 저장 · 적용 후
+    측정 시도 · 진행 판정이 다시 생기지 않는다."""
+    from app import execution, recovery, tasks
+    from app.execution import Envelope
+    from app.flows.common import submit
+
+    _pin_env(monkeypatch, html_render_session)
+    ids = _to_n3(env)
+    assert ids["c"].post(f"/v1/jobs/{ids['job']}/sections/proceed").status_code in (200, 202)
+    env["q"].drain(skip={"app.tasks.run_aplus_render"})
+    ts = _typeset_rows(ids["job"])
+    assert len(ts) == 1 and ts[0]["status"] == "pending"
+    slow = execution.acquire(ts[0]["id"], "slow-worker")
+    assert slow is not None
+    html_render_session.aplus_not_ready = _NOT_READY
+    assert tasks.run_aplus_render(ts[0]["id"]).get("ran") is False
+    assert _q("SELECT status FROM job_async_task WHERE id = :t", t=ts[0]["id"])[0]["status"] == "running" and _handoffs(ts[0]["id"]) == 0
+    assert _step(ids) == ("processing", "N4")
+    _q("UPDATE job_async_task SET lease_expires_at = now() - interval '1 second' WHERE id = :t", t=ts[0]["id"])
+    recovery.sweep()
+    env["q"].drain()
+    row = _q("SELECT status, error_code FROM job_async_task WHERE id = :t", t=ts[0]["id"])[0]
+    assert (row["status"], row["error_code"]) == ("failed", "LEASE_EXPIRED") and _step(ids) == ("review", "N5")
+    assert len(_measure_rows(ids["job"])) == 1
+    late = Envelope(outcome="done", target_count=1, input_fingerprint=slow.fingerprint, impl_version="r/1",
+                    payload={"typeset": {"ok": True, "result": {}, "reason": None, "detail": None, "problems": None}})
+    with pytest.raises(execution.LeaseLost):
+        submit(slow, late)
+    assert _handoffs(ts[0]["id"]) == 0 and set(_adjusted_by_module(ids["job"]).values()) == {0}
+    assert len(_typeset_rows(ids["job"])) == 1 and len(_measure_rows(ids["job"])) == 1 and _step(ids) == ("review", "N5")
+
+
+def test_f2i_fe_not_ready_for_one_module_keeps_only_that_module_on_base_layout(env, monkeypatch, html_render_session):
+    """모듈 둘(1A · 7A) — 첫 조판 시도 때만 FE 준비 확인 실패 → 그 모듈만 호출 실패 · system 없음(기본 배치), 다른 모듈은 조판 · 저장.
+    조판 시도는 모듈마다 하나 · 적용 후 측정 시도도 모듈마다 하나 · 두 조판이 다 끝난 뒤 N5."""
+    f = FakeAplus(second=True)
+    monkeypatch.setattr(aplus_flow, "adapter", lambda: f)
+    _pin_env(monkeypatch, html_render_session)
+    seen: list[int] = []
+
+    def ready():
+        seen.append(1)
+        return _NOT_READY if len(seen) == 1 else None
+
+    monkeypatch.setattr(html_render_session, "aplus_ready", ready)
+    ids = _to_n3(env)
+    _run(env, ids)
+    assert _step(ids) == ("review", "N5")
+    rows = _q("SELECT t.unit_id, t.status, h.verify_result FROM job_async_task t JOIN task_handoff h ON h.task_id = t.id AND h.state = 'adopted' "
+              "WHERE t.job_id = :j AND t.stage = 'aplus_render' AND t.input_manifest->>'kind' = 'aplus_module_typeset' ORDER BY t.id",
+              j=ids["job"])
+    assert len(rows) == 2 and {r["status"] for r in rows} == {"done"}
+    bad = [r for r in rows if r["verify_result"]["typeset"]["ok"] is False]
+    good = [r for r in rows if r["verify_result"]["typeset"]["ok"] is True]
+    assert len(bad) == 1 and len(good) == 1, rows
+    assert bad[0]["verify_result"]["typeset"]["reason"] == "call-failed" and _NOT_READY in bad[0]["verify_result"]["typeset"]["detail"]
+    adj = _adjusted_by_module(ids["job"])
+    fields = good[0]["verify_result"]["typeset"]["fields"]
+    assert adj[bad[0]["unit_id"]] == 0
+    assert adj[good[0]["unit_id"]] == sum(1 for x in fields.values() if x["system"]) >= 1, (adj, fields)
+    att = _measure_rows(ids["job"])
+    assert len(att) == 2 and {a["status"] for a in att} == {"done"}
 
 
 def test_f2b_partial_supply_pins_no_design(env, fake, monkeypatch):

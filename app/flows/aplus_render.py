@@ -13,7 +13,8 @@
   진행 중 시도는 취소(세대 +1) · 대체한다.
 - **결정 대기**(코드에서 정하지 않음): 워커 실패 · 만료 복구 · 사용자 재시도 정책 — 정해질 때까지 자동 재시도 · 복구 재계산 · 공개 수동
   재시도가 없다(`execution.automatic_retry_allowed` False · `after_failure` [] · JOB-08 제외). 실패는 실패로 남는다.
-- 이 모듈은 N5 진입 · 결과 판 저장 · 확정에 관여하지 않는다(A 12-03 B2 — 측정은 선행 조건이 아님). 응답 판이 고정 값과 다르면
+- 측정은 N5 진입 · 결과 판 저장 · 확정에 관여하지 않는다(A 12-03 B2 — 측정은 선행 조건이 아님). 같은 단계의 N4 자동 조판 시도(아래
+  「N4 자동 조판」)만 N5 진입 전에 끝나야 한다(`aplus_flow.advance`). 응답 판이 고정 값과 다르면
   「측정 결과 채택 불가」(행은 남되 adoptable 아님 · 결과 판은 그대로).
 - 전제: 작업 판 고정(0025 `job_aplus_pin`)의 디자인 · 렌더러 값이 비어 있으면(배포가 `PIXLATE_APLUS_DESIGN_VERSION` ·
   `PIXLATE_APLUS_DESIGN_SHA256` · `PIXLATE_APLUS_RENDERER_VERSION` 을 주지 않았을 때 — `aplus_pin`) `pinned_render` 가 None 이고 시도를 만들지 않는다.
@@ -112,6 +113,73 @@ def _current_attempt(db: Session, run_id: int, module_id: int, *, lock: bool) ->
     r = db.execute(text("SELECT * FROM job_async_task WHERE parent_task_id = :r AND stage = :s AND unit_id = :m AND is_current"
                         + (" FOR UPDATE" if lock else "")), {"r": run_id, "s": STAGE, "m": module_id}).mappings().first()
     return dict(r) if r else None
+
+
+# ── N4 자동 조판(결과 판 채택 → 기본 배치 측정 → AI 자동 조판 → system 저장 → 적용 후 측정 → N5 — 사용자 순서 12-04) ─────────────
+# 새 단계 · 표 · API 없이 이 측정 단계(`aplus_render` · 모듈 단위 · 큐 cpu · 같은 워커)를 쓴다. 고정 입력 종류(`kind`)만 다르다:
+# - 결과 판 채택 트랜잭션(`aplus_flow.AplusCutoutResultHandler`)이 모듈마다 조판 시도를 만든다(첫 측정 시도 대신 — 판 고정 · 렌더 환경이
+#   없으면 둘 다 만들지 않는다). 그 모듈에 이미 현재 시도가 있으면 만들지 않는다(결과 판을 만들 때 한 번만 — T5).
+# - 워커: DB 를 닫은 뒤 서버 Chromium 으로 FE 측정 함수를 부르며 AI `adjust_module` 을 돌린다(DB 잠금 없이). 결과는 인계로 보낸다.
+# - 채택(작업 잠금 아래 · 고정 입력 재대조 · 취소 · 현재 시도 · 권한 세대 — 기존 장치): 조판 성공이면 `save_systems`(저장점 — 실패면
+#   함께 롤백). 조판 실패(FE 모듈 실패 · 호출 실패 · AI 거절 등)는 그 모듈을 기본 배치로 두고 사유만 인계 기록에 남긴다(합의 — 재시도 없음).
+# - 끝나면(성공 · 실패 · 만료 모두) 적용 후 측정 시도(`request_measure`)를 만들고 진행 판정(`downstream.progress`)을 부른다. 진행 판정은
+#   조판 시도가 남아 있는 동안 N5 로 넘기지 않는다(`aplus_flow.advance`). 적용 후 측정 결과는 기다리지 않는다(측정은 N5 선행 조건 아님 — A 12-03 B2).
+TYPESET_KIND = "aplus_module_typeset"
+
+
+def is_typeset(manifest: Any) -> bool:
+    return isinstance(manifest, Mapping) and manifest.get("kind") == TYPESET_KIND
+
+
+def typeset_manifest(db: Session, job_id: int, module_id: int, pinned: Mapping[str, str], env: Mapping[str, Any],
+                     refs: Mapping[str, Any]) -> dict[str, Any] | None:
+    """조판 시도 고정 입력 = 측정 고정 입력 + 종류 + AI 모듈 원천(결과 판을 만든 7칸 구성 · 압축 인계 — 결과 판 채택 시도의 고정 값 그대로)."""
+    m = build_manifest(db, job_id, module_id, pinned, env)
+    if m is None:
+        return None
+    return {**m, "kind": TYPESET_KIND, "plan": refs.get("plan"), "compress": refs.get("compress")}
+
+
+def _expected_manifest(db: Session, job_id: int, module_id: int, pinned: Mapping[str, str], env: Mapping[str, Any],
+                       fixed: Any) -> dict[str, Any] | None:
+    """그 시도의 종류대로 지금 DB 값으로 다시 만든 고정 입력(채택 · 워커 재대조)."""
+    if is_typeset(fixed):
+        return typeset_manifest(db, job_id, module_id, pinned, env, fixed)
+    return build_manifest(db, job_id, module_id, pinned, env)
+
+
+def request_typeset(db: Session, job_id: int, module_id: int, refs: Mapping[str, Any]) -> int | None:
+    """결과 판 채택 때 모듈의 조판 시도(호출자 트랜잭션 · 커밋 · 전송은 호출자). 만들지 않으면 None: 판 고정의 디자인 · 렌더러 값 없음 ·
+    렌더 환경 없음 · 하류 실행 없음 · 모듈이 현재 결과 판에 없음 · 그 모듈에 이미 현재 시도가 있음(한 번만)."""
+    pinned, env = pinned_render(db, job_id), render_env()
+    if pinned is None or env is None:
+        return None
+    run = execution.active_run(db, job_id, "downstream")
+    if run is None:
+        return None
+    run = execution.lock_task(db, run["id"])
+    m = typeset_manifest(db, job_id, module_id, pinned, env, refs)
+    if m is None or _current_attempt(db, run["id"], module_id, lock=True) is not None:
+        return None
+    return execution.create_attempt(db, run=run, stage=STAGE, unit_id=module_id, manifest=m, target_count=1, max_retry=0,
+                                    count_retry=False)
+
+
+def module_base(db: Session, job_id: int, module_id: int, pinned: Mapping[str, str], env: Mapping[str, Any]) -> Any:
+    """FE 측정 요청의 모듈 고정부(`aplus_typeset_measure.ModuleBase`) — DB 저장값. 글 칸은 저장 문구 그대로 모두 싣는다(빈 칸 포함 —
+    FE 는 요청에 없는 칸을 모듈에 없는 칸으로 조립한다). 이미지 칸 경로(`images` — FE 추가 제안 · 결정 대기)는 싣지 않는다.
+    모듈이 그 작업의 현재 결과 판에 없으면 None."""
+    from app.flows.aplus_typeset_measure import ModuleBase
+
+    r = db.execute(text("SELECT m.id, m.result_id, m.position, m.template, m.layout, m.mode, m.mirror FROM aplus_module m "
+                        "JOIN aplus_result r ON r.id = m.result_id WHERE m.id = :m AND r.job_id = :j"),
+                   {"m": module_id, "j": job_id}).mappings().first()
+    if r is None:
+        return None
+    return ModuleBase(result_id=r["result_id"], module_id=r["id"], slot=r["position"], template=r["template"], layout=r["layout"],
+                      mode=r["mode"], mirror=r["mirror"], pinned=dict(pinned), bundle_id=env["bundle_id"],
+                      canvas=(am.CANVAS_WIDTH, am.CANVAS_HEIGHT),
+                      texts=tuple({"textSlotId": t["id"], "fieldPath": t["field_path"], "text": t["text"]} for t in _texts(db, module_id)))
 
 
 def request_measure(db: Session, job_id: int, module_id: int) -> int | None:
@@ -274,7 +342,7 @@ def recheck(db: Session, job: Mapping[str, Any], att: Mapping[str, Any]) -> dict
     pinned, env = pinned_render(db, int(job["id"])), render_env()
     if pinned is None or env is None:
         raise AdoptionRejected("작업 판 고정 · 렌더 환경을 읽을 수 없다", code=INPUT_CHANGED)
-    m = build_manifest(db, int(job["id"]), int(att["unit_id"]), pinned, env)
+    m = _expected_manifest(db, int(job["id"]), int(att["unit_id"]), pinned, env, json_value(att.get("input_manifest")))
     if m is None:
         raise AdoptionRejected("모듈이 작업의 현재 결과 판에 없다", code=INPUT_CHANGED)
     if fingerprint(m) != att["input_fingerprint"]:
@@ -294,6 +362,8 @@ class AplusRenderHandler:
                                 retryable=bool(p.get("retryable")))
         m = recheck(db, ctx.job, ctx.attempt)
         mid = int(ctx.attempt["unit_id"])
+        if is_typeset(json_value(ctx.attempt.get("input_manifest"))):
+            return _adopt_typeset(db, mid, json_value(h.get("payload")))
         texts, images = _texts(db, mid), _images(db, mid)
         payload = json_value(h.get("payload"))  # BE 내부 인계 본문: {"response": FE 성공 응답, "scale": 촬영 배율}
         try:
@@ -319,13 +389,48 @@ class AplusRenderHandler:
         return AdoptOutcome(status="done", verify_result={"complete": j.complete, "adoptable": j.adoptable})
 
     def after_done(self, db: Session, att: dict[str, Any]) -> list[int]:
+        if is_typeset(json_value(att.get("input_manifest"))):
+            return _after_typeset(db, att)
         return []  # N5 진입 · 확정과 엮지 않는다(측정은 선행 조건이 아님 — A 12-03 B2)
 
     def after_failure(self, db: Session, att: dict[str, Any], error_code: str, retryable: bool) -> list[int]:
+        if is_typeset(json_value(att.get("input_manifest"))):
+            return _after_typeset(db, att)  # 조판 실패 · 만료 — 그 모듈은 기본 배치(재시도 없음). 측정 시도 · 진행 판정은 성공과 같다
         return []  # 워커 실패 · 만료 복구 재시도 정책 = 결정 대기 — 실패는 실패로 남는다
 
     def retry_block_reason(self, att: dict[str, Any]) -> str | None:
+        if is_typeset(json_value(att.get("input_manifest"))):
+            return "A+ 자동 조판은 결과 판을 만들 때 한 번만 부른다"  # T5 — 같은 입력 재실행을 만들지 않는다
         return "A+ 모듈 측정 재시도 정책 결정 대기"  # 사용자 재시도 공개 경로 없음(JOB-08 제외) — 같은 입력 재실행을 만들지 않는다
+
+
+def _adopt_typeset(db: Session, module_id: int, payload: Any) -> AdoptOutcome:
+    """조판 시도 채택(작업 잠금 · 재대조 뒤 — AplusRenderHandler.adopt). 인계 본문 {"typeset": {ok, result, reason, detail, problems}}.
+    ok 면 AI 결과의 칸별 system 을 저장한다(`save_systems` — 저장 못 하면 영구 거절 · 저장점 롤백 · 기본 배치). ok 가 아니면 저장 없이
+    사유만 기록한다(그 모듈은 기본 배치 — 합의). 기록은 인계 verify_result(서버 내부 — 공개 값 아님)."""
+    from app.flows import aplus_typeset
+
+    t = payload.get("typeset") if isinstance(payload, dict) else None
+    if not isinstance(t, dict) or not isinstance(t.get("ok"), bool):
+        raise AdoptionRejected("조판 인계 구조 오류(영구 거절): typeset.ok 가 없다")
+    if not t["ok"]:
+        return AdoptOutcome(status="done", verify_result={"typeset": {
+            "ok": False, "reason": str(t.get("reason") or "")[:200], "detail": str(t.get("detail") or "")[:500],
+            "problems": t.get("problems") if isinstance(t.get("problems"), dict) else None}})
+    try:
+        outcomes = aplus_typeset.save_systems(db, module_id, t.get("result") or {})
+    except (ValueError, TypeError, KeyError, AttributeError) as e:
+        raise AdoptionRejected(f"조판 결과를 저장할 수 없다(영구 거절): {e.__class__.__name__}: {e}"[:2000]) from e
+    return AdoptOutcome(status="done", verify_result={"typeset": {
+        "ok": True, "fields": {p: {"status": o.status, "reason": o.reason, "system": o.system is not None} for p, o in outcomes.items()}}})
+
+
+def _after_typeset(db: Session, att: Mapping[str, Any]) -> list[int]:
+    """조판 시도가 끝난 뒤(성공 · 실패 · 만료): 적용 후 측정 시도 + 진행 판정(남은 조판 시도가 없으면 N5)."""
+    from app.flows import downstream
+
+    ids = [x for x in (request_measure(db, int(att["job_id"]), int(att["unit_id"])),) if x is not None]
+    return ids + downstream.progress(db, att["parent_task_id"])
 
 
 # ── 측정 워커(큐 cpu · `app.tasks.run_aplus_render` — 원본 미리보기 · N6 렌더와 같은 서버 Chromium 경로) ─────────────────────────
@@ -373,17 +478,26 @@ def execute_render(attempt_id: int) -> dict[str, Any]:
 
     def work(lease: execution.Lease) -> dict[str, Any]:
         job_id, module_id = int(lease.manifest["job_id"]), int(lease.manifest["module_id"])
+        typeset = is_typeset(lease.manifest)
         db = app_db.SessionLocal()
         try:
             pinned, env = pinned_render(db, job_id), render_env()
             if pinned is None or env is None:
                 raise AdoptionRejected("작업 판 고정 · 렌더 환경을 읽을 수 없다", code=INPUT_CHANGED)
-            cur = build_manifest(db, job_id, module_id, pinned, env)
+            cur = _expected_manifest(db, job_id, module_id, pinned, env, lease.manifest)
             if cur is None or fingerprint(cur) != lease.fingerprint:
                 raise AdoptionRejected("모듈 입력 · 판 · 렌더 환경이 고정 입력과 다르다", code=INPUT_CHANGED)
-            req, files = request_with_files(db, job_id, module_id, pinned)
+            if typeset:
+                base, module, spec = _typeset_inputs(db, lease.run_id, job_id, module_id, lease.manifest, pinned, env)
+            else:
+                req, files = request_with_files(db, job_id, module_id, pinned)
         finally:
             db.close()
+        if typeset:  # DB 를 닫은 뒤 — 서버 Chromium 측정 · AI 조판 동안 잠금 없음
+            got = _run_typeset(base, module, spec, _ready_expect(pinned, env), f"typeset:{attempt_id}")
+            out = Envelope(outcome="done", target_count=1, input_fingerprint=lease.fingerprint, impl_version=pinned["renderer_id"],
+                           payload={"typeset": got})
+            return report(attempt_id, submit(lease, out))
         res = html_render.render_aplus(req, files, _ready_expect(pinned, env))
         if not res["rendered"]:
             payload = failure_from_fe({"reason": "version-mismatch", "detail": "FE 판이 고정 값과 다르다: " + ", ".join(res["mismatch"])})
@@ -397,6 +511,47 @@ def execute_render(attempt_id: int) -> dict[str, Any]:
         return report(attempt_id, submit(lease, out))
 
     return downstream._guard(attempt_id, work)
+
+
+def _typeset_inputs(db: Session, run_id: int, job_id: int, module_id: int, fixed: Mapping[str, Any], pinned: Mapping[str, str],
+                    env: Mapping[str, Any]) -> tuple[Any, Any, Any]:
+    """조판 입력(워커 — DB 안): 모듈 고정부(저장값) · AI 모듈(결과 판을 만든 원천 — 압축 결과가 완료면 압축, 아니면 7칸 구성:
+    `aplus_stage.AplusResultHandler._parse` 와 같은 규칙) · 작업에 고정된 규격. 원천 인계가 고정 값과 다르면 입력 변경(AdoptionRejected)."""
+    from app import aplus_adapters
+    from app.flows import aplus_flow, aplus_pin
+    from pipeline.types import AplusCompressResult, AplusPlan
+
+    base = module_base(db, job_id, module_id, pinned, env)
+    if base is None:
+        raise AdoptionRejected("모듈이 작업의 현재 결과 판에 없다", code=INPUT_CHANGED)
+    plan_r = aplus_flow._report_of(db, run_id, job_id, "plan", fixed.get("plan"))
+    source: Any = AplusPlan.model_validate(aplus_adapters.aplus_result_from_report(plan_r))
+    if fixed.get("compress") is not None:
+        comp_r = aplus_flow._report_of(db, run_id, job_id, "compress", fixed["compress"])
+        if comp_r.outcome == "completed":
+            source = AplusCompressResult.model_validate(aplus_adapters.aplus_result_from_report(comp_r))
+    mods = [sp.module for sp in (source.slots or []) if sp.slot == base.slot and sp.module is not None]
+    if len(mods) != 1:
+        raise AdoptionRejected(f"결과 판 원천에 구성 자리 {base.slot} 모듈이 없다", code=INPUT_CHANGED)
+    pin = aplus_pin.job_pin(db, job_id)
+    return base, mods[0], aplus_pin.load_pinned_spec(pin["raw"], pin["spec_sha256"])
+
+
+def _run_typeset(base: Any, module: Any, spec: Any, expect: Mapping[str, str], key_prefix: str) -> dict[str, Any]:
+    """모듈 하나 조판(`aplus_typeset_measure.typeset_module`) — FE 측정 함수는 서버 Chromium(`html_render.measure_aplus`). 인계 본문 모양으로 돌려준다.
+    FE 판이 고정 값과 다르면 그 모듈의 FE 모듈 실패(`version-mismatch` — 내부 렌더 · N6 와 같은 이름)로 기록한다."""
+    from app import ai_adapters, html_render
+    from app.flows import aplus_typeset_measure as tm
+
+    def call(req: dict[str, Any]) -> Any:
+        res = html_render.measure_aplus(req, dict(expect))
+        if not res["measured"]:
+            raise tm.ModuleMeasureFailed("version-mismatch", "FE 판이 고정 값과 다르다: " + ", ".join(res["mismatch"]))
+        return res["response"]
+
+    r = tm.typeset_module(base, module, call, spec, ai_adapters._load_cfg(), key_prefix=key_prefix)
+    return {"ok": r.ok, "result": json.loads(json.dumps(r.result, ensure_ascii=False)) if r.result is not None else None,
+            "reason": r.reason, "detail": r.detail, "problems": dict(r.problems) if r.problems else None}
 
 
 def current_measure(db: Session, module_id: int) -> dict[str, Any] | None:

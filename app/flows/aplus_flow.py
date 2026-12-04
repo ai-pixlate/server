@@ -7,8 +7,9 @@
    누끼는 7칸 구성 뒤이고 압축과 순서가 무관하다(정본) — 결과 판 채택을 한 태스크에 두려고 마지막에 둔다.
 3. 각 단계는 EC2 신뢰 워커(`execute_aplus` — 제출 → 같은 태스크 채택)로 돈다. 큐 `cpu`(새 큐 없음).
 4. 마지막 `aplus_cutout` 태스크: 누끼 → 이미지 칸 준비(크롭 · 누끼 파일 업로드 — `aplus_images.prepare_images`) → 같은 인계 채택에서
-   누끼 보고 채택 + 결과 판 채택(`AplusResultHandler` — 텍스트 · 이미지 칸 한 트랜잭션) + 모듈 첫 측정 시도 생성(`aplus_render.request_measure`).
-5. 모든 단계가 끝나면 `advance` 판정: 결과 판의 모듈이 1개 이상이면 N5, 아니면(섹션 없음 · 결과 판 없음 · 모듈 0) N4 오류(PM 11-27 4-2).
+   누끼 보고 채택 + 결과 판 채택(`AplusResultHandler` — 텍스트 · 이미지 칸 한 트랜잭션) + 모듈별 자동 조판 시도 생성(`aplus_render.request_typeset`).
+5. 모든 단계가 끝나면 `advance` 판정: 결과 판의 모듈이 1개 이상이고 끝나지 않은 조판 시도가 없으면 N5, 모듈이 없으면(섹션 없음 · 결과 판
+   없음 · 모듈 0) N4 오류(PM 11-27 4-2). 조판 시도가 끝나면(채택 · 실패 · 만료) 그 후속이 진행 판정을 다시 부른다.
    단계 실패는 N4 오류다(자동 · 복구 재계산 없음 — `execution.automatic_retry_allowed`).
 
 대체 경로는 그 단계의 결과로 처리한다(실패 뒤 재시도가 아님): 누끼 실패 · 런타임 부재 → 크롭, 압축 호출 실패 → 1차 번역(재검사는
@@ -19,8 +20,10 @@
 결과 판 채택은 저장한 값이 이 목록 안인지 다시 보고, 밖이면 영구 거절한다(저장점 롤백 — 결과 판 없음 · N4 오류). `RESULT_VALUES` 가 None 이면
 (시험에서만) 결과 판 채택을 거절한다. A+ 채널은 비활성으로 심어져 있어(0021) 운영에서 A+ 작업이 만들어지지 않는다.
 
-첫 측정과 N5 진입(A 12-03 B2): 측정은 결과 판 저장 · N5 진입의 선행 조건이 아니다 — 첫 측정 시도는 결과 판 채택 때 만들어 큐(cpu ·
-`app.tasks.run_aplus_render`)로 보내고 N5 안에서 진행한다(판 고정의 디자인 · 렌더러 값이 없으면 시도 없이 N5).
+자동 조판 · 측정과 N5 진입(사용자 순서 12-04 — 결과 판 채택 → 기본 배치 측정 → AI 자동 조판 → system 저장 → 적용 후 측정 → N5):
+조판 시도(`aplus_render` 단계 · 고정 입력 종류 `aplus_module_typeset`)는 결과 판 채택 때 만들어 큐(cpu · `app.tasks.run_aplus_render`)로
+보낸다. 조판이 끝나야 N5 로 넘긴다(조판 실패는 그 모듈 기본 배치 — 막지 않음). 적용 후 측정 시도는 조판 채택 · 실패 후속이 만들고, 그 결과는
+기다리지 않는다(측정은 N5 선행 조건이 아님 — A 12-03 B2). 판 고정의 디자인 · 렌더러 값 · 렌더 환경이 없으면 조판 · 측정 시도 없이 N5.
 """
 from __future__ import annotations
 
@@ -101,6 +104,11 @@ def advance(db: Session, run: dict[str, Any], job_id: int) -> tuple[list[int], s
             return [], "failed"
     n = db.execute(text("SELECT count(*) FROM aplus_module m JOIN aplus_result r ON r.id = m.result_id WHERE r.job_id = :j"),
                    {"j": job_id}).scalar_one()
+    if n > 0 and db.execute(text(
+            "SELECT 1 FROM job_async_task WHERE parent_task_id = :r AND stage = :s AND is_current AND status IN ('pending', 'running') "
+            "AND input_manifest->>'kind' = :k LIMIT 1"),
+            {"r": run["id"], "s": execution.APLUS_RENDER_STAGE, "k": "aplus_module_typeset"}).first():
+        return [], None  # 자동 조판이 끝나지 않은 모듈이 있다 — 조판 전에 N5 로 넘기지 않는다(끝나면 그 채택 · 실패 후속이 다시 판정)
     return [], ("N5" if n > 0 else "failed")
 
 
@@ -471,9 +479,13 @@ class AplusCutoutResultHandler(AplusStepHandler):
         check_result_values(db, res.verify_result["aplus_result_id"])  # A9 값 목록 밖이면 영구 거절(결과 판 롤백)
         mods = db.execute(text("SELECT id FROM aplus_module WHERE result_id = :r ORDER BY position"),
                           {"r": res.verify_result["aplus_result_id"]}).scalars().all()
-        measures = [x for x in (aplus_render.request_measure(db, job_id, mid) for mid in mods) if x is not None]
-        return AdoptOutcome(status="done", verify_result={"cutout": out.verify_result, **res.verify_result, "measures": len(measures)},
-                            dispatch=measures)
+        # N4 자동 조판(사용자 순서 12-04): 모듈마다 조판 시도(기본 배치 측정 → AI 조판 → 채택에서 system 저장 → 적용 후 측정 시도).
+        # 판 고정의 디자인 · 렌더러 값 · 렌더 환경이 없으면 만들지 않는다 — 그때는 조판도 측정도 없이 N5(기존과 같다)
+        fixed = json_value(ctx.attempt["input_manifest"])
+        refs = {"plan": fixed.get("plan"), "compress": fixed.get("compress")}
+        typesets = [x for x in (aplus_render.request_typeset(db, job_id, mid, refs) for mid in mods) if x is not None]
+        return AdoptOutcome(status="done", verify_result={"cutout": out.verify_result, **res.verify_result, "typesets": len(typesets)},
+                            dispatch=typesets)
 
 
 def _register() -> None:

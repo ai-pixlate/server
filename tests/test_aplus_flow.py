@@ -7,8 +7,10 @@
 F1 A+ 작업: 판 고정(규격 바이트) · 단계 순서 · 단계 입력(포함 섹션 · 구성 재료 블록 · 규제 행 · 재검사 출처 · 지운 섹션 이미지) ·
    섹션 라벨 → Section.category · 결과 판 + 이미지 칸 · A9 값(ok · compressed · no_material) · N5 · 판 값 배포 없음 → Job.aplus null ·
    측정 시도 없음
-F2 배포 값(PIXLATE_APLUS_* 셋)으로 판 고정 → 결과 판 채택 때 모듈 첫 측정 시도 → cpu 큐 run_aplus_render → 측정 저장(N5 는 측정을
-   기다리지 않는다)                                             F2b 배포 값 일부만 → 디자인 판 null · 측정 없음
+F2 배포 값(PIXLATE_APLUS_* 셋)으로 판 고정 → 결과 판 채택 때 모듈 조판 시도 → cpu 큐 run_aplus_render(FE 측정 대역 · 실제 AI
+   adjust_module) → 채택에서 system 저장 → 적용 후 측정 시도 → 측정 저장 → N5(적용 후 측정 결과는 기다리지 않는다)
+F2b 배포 값 일부만 → 디자인 판 null · 조판 · 측정 없음        F2c 조판 호출 실패 → 기본 배치 · 사유 기록 · N5
+F2d 조판 시도가 끝나기 전에는 N4(조판 전 N5 진입 없음)
 F3 단계 실패 → N4 오류(자동 재시도 없음 · 뒤 단계 없음)      F4 결과 판 값 정책 없음 → 결과 판 없음 · N4 오류
 F4b A9 목록 밖 값 → 결과 판 없음 · N4 오류(영구 거절)
 F5 모듈 0(7칸 모두 빈 자리) → N4 오류(PM 4-2)              F6 원본 작업은 A+ 단계 없이 N5 · 판 고정 없음
@@ -188,19 +190,66 @@ def test_f1_aplus_job_runs_stages_to_n5(env, fake):
     assert _q("SELECT count(*) AS n FROM job_async_task WHERE job_id = :j AND stage = 'aplus_render'", j=job)[0]["n"] == 0
 
 
-def test_f2_supplied_pin_measures_module_on_cpu(env, fake, monkeypatch, html_render_session):
+# ── N4 자동 조판 대역(FE 측정 함수 흉내 — 한 줄 · 글자 폭 = 글자 크기 × 배율 × 0.55, 렌더 문구가 있으면 그 문구로 잰다) ──────────────
+# 측정 알고리즘이 아니라 흐름(조판 시도 → 채택 저장 → 적용 후 측정 → N5)이 이어지는지 보기 위한 것이다. 1A 모듈(FakeAplus.plan) 기준.
+_FL_BOX = {"headline": {"x": 40, "y": 60, "w": 200, "h": 44}, "body": {"x": 40, "y": 120, "w": 400, "h": 60}}
+_FL_PHOTO = {"x": 560, "y": 0, "w": 410, "h": 300}
+
+
+def _fl_measure(req):
+    from tests.test_aplus_typeset_measure import B_STYLE, H_STYLE, _measured, _resp
+
+    out = []
+    for t in req["texts"]:
+        tr, path = t["trial"] or {}, t["fieldPath"]
+        box = tr.get("box") or _FL_BOX[path]
+        style = tr.get("style") or (H_STYLE if path == "headline" else B_STYLE)
+        txt = tr.get("renderText", t["text"])
+        right = box["x"] + len(txt) * style["fontSizePx"] * style["fontScale"] * 0.55
+        over = right > box["x"] + box["w"]
+        x = _measured(path, t["textSlotId"], box, style, txt, overflow={"right": over, "any": over})
+        x["measure"]["ink"]["right"] = right
+        out.append(x)
+    return _resp(req["requestKey"], out, graphics=[{"kind": "photo", "id": "image", "box": dict(_FL_PHOTO)}])
+
+
+def _typeset_rows(job):
+    return _q("SELECT t.id, t.status, t.is_current, h.verify_result FROM job_async_task t LEFT JOIN task_handoff h ON h.task_id = t.id "
+              "AND h.state = 'adopted' WHERE t.job_id = :j AND t.stage = 'aplus_render' AND t.input_manifest->>'kind' = 'aplus_module_typeset' "
+              "ORDER BY t.id", j=job)
+
+
+def _measure_rows(job):
+    return _q("SELECT id, status, is_current, dispatch_count, unit_type, error_code FROM job_async_task WHERE job_id = :j "
+              "AND stage = 'aplus_render' AND input_manifest->>'kind' = 'aplus_module_measure' ORDER BY id", j=job)
+
+
+def test_f2_supplied_pin_typesets_then_measures_module_on_cpu(env, fake, monkeypatch, html_render_session):
+    """결과 판 채택 → 조판 시도(기본 배치 측정 → AI 조판 → 채택에서 system 저장) → 적용 후 측정 시도 → N5(사용자 순서 12-04)."""
     for n, v in PIN_ENV.items():
         monkeypatch.setenv(n, v)
     monkeypatch.setattr(html_render, "BUNDLE_ID", "fe-" + "a" * 40)
+    html_render_session.aplus_measure = _fl_measure
     ids = _to_n3(env)
     pin = _q("SELECT design_version, design_sha256, renderer_version FROM job_aplus_pin WHERE job_id = :j", j=ids["job"])
     assert pin == [{"design_version": "d/1", "design_sha256": "d" * 64, "renderer_version": "r/1"}]
     sent = _run(env, ids)
-    assert _step(ids) == ("review", "N5")  # 측정은 N5 진입 조건이 아니다(A 12-03 B2)
-    att = _q("SELECT id, status, dispatch_count, unit_type, error_code FROM job_async_task WHERE job_id = :j AND stage = 'aplus_render'",
-             j=ids["job"])
-    assert len(att) == 1 and att[0]["status"] == "done" and att[0]["dispatch_count"] == 1 and att[0]["unit_type"] == "aplus_module"
-    assert sum(1 for n, _ in sent if n == "app.tasks.run_aplus_render") == 1
+    assert _step(ids) == ("review", "N5")
+    ts = _typeset_rows(ids["job"])
+    assert len(ts) == 1 and ts[0]["status"] == "done" and not ts[0]["is_current"]  # 적용 후 측정 시도가 대체했다
+    rec = ts[0]["verify_result"]["typeset"]
+    assert rec["ok"] is True and set(rec["fields"]) == {"headline", "body"}, rec
+    saved = {r["field_path"]: r["la"] for r in _q(
+        "SELECT t.field_path, t.layout_adjust->'system' AS la FROM aplus_text_slot t JOIN aplus_module m ON m.id = t.module_id "
+        "JOIN aplus_result r ON r.id = m.result_id WHERE r.job_id = :j", j=ids["job"])}
+    for path, f in rec["fields"].items():  # 저장 원천 = AI system(있는 칸만) — 셀러 값은 없다(생성 단계)
+        assert (saved[path] is not None) == f["system"], (path, f, saved)
+    assert rec["fields"]["headline"]["status"] != "not_needed"  # 대역에서 headline 은 기본 상자에서 넘친다
+    measures = [c["measure"] for c in html_render_session.calls if "measure" in c]
+    assert measures and measures[0]["requestKey"].endswith(":base") and all(m["moduleId"] == measures[0]["moduleId"] for m in measures)
+    att = _measure_rows(ids["job"])
+    assert len(att) == 1 and att[0]["status"] == "done" and att[0]["is_current"] and att[0]["unit_type"] == "aplus_module"
+    assert sum(1 for n, _ in sent if n == "app.tasks.run_aplus_render") == 2  # 조판 · 적용 후 측정
     call = [c for c in html_render_session.calls if "aplus" in c][0]
     assert call["expect"] == {"aplusDesignVersion": "d/1", "aplusDesignSha256": "d" * 64, "aplusRendererVersion": "r/1",
                               "aplusBundleId": "fe-" + "a" * 40}
@@ -210,6 +259,64 @@ def test_f2_supplied_pin_measures_module_on_cpu(env, fake, monkeypatch, html_ren
     assert len(mm) == 1 and mm[0]["complete"] and mm[0]["adoptable"], mm
     pub = ids["c"].get(f"/v1/jobs/{ids['job']}").json()["aplus"]
     assert pub["designVersion"] == "d/1" and pub["rendererVersion"] == "r/1" and len(pub["specSha256"]) == 64
+
+
+def test_f2c_typeset_call_failure_keeps_base_layout_and_enters_n5(env, fake, monkeypatch, html_render_session):
+    """FE 측정 함수 없음(호출 실패) → 그 모듈은 기본 배치 · 사유만 기록 · 재시도 없음 · 적용 후 측정 · N5(합의된 실패 처리)."""
+    for n, v in PIN_ENV.items():
+        monkeypatch.setenv(n, v)
+    monkeypatch.setattr(html_render, "BUNDLE_ID", "fe-" + "a" * 40)
+    ids = _to_n3(env)
+    _run(env, ids)
+    assert _step(ids) == ("review", "N5")
+    ts = _typeset_rows(ids["job"])
+    assert len(ts) == 1 and ts[0]["status"] == "done"
+    assert ts[0]["verify_result"]["typeset"]["ok"] is False and ts[0]["verify_result"]["typeset"]["reason"] == "call-failed"
+    assert _q("SELECT count(*) AS n FROM aplus_text_slot t JOIN aplus_module m ON m.id = t.module_id JOIN aplus_result r ON r.id = m.result_id "
+              "WHERE r.job_id = :j AND t.layout_adjust IS NOT NULL", j=ids["job"])[0]["n"] == 0
+    att = _measure_rows(ids["job"])
+    assert len(att) == 1 and att[0]["status"] == "done"
+
+
+def test_f2d_n5_waits_for_typeset(env, fake, monkeypatch, html_render_session):
+    """조판 시도가 끝나기 전에는 N5 로 넘기지 않는다(조판 전 N5 진입 없음). 끝나면 그 후속이 진행 판정을 다시 부른다."""
+    for n, v in PIN_ENV.items():
+        monkeypatch.setenv(n, v)
+    monkeypatch.setattr(html_render, "BUNDLE_ID", "fe-" + "a" * 40)
+    html_render_session.aplus_measure = _fl_measure
+    ids = _to_n3(env)
+    assert ids["c"].post(f"/v1/jobs/{ids['job']}/sections/proceed").status_code in (200, 202)
+    env["q"].drain(skip={"app.tasks.run_aplus_render"})
+    assert _step(ids) == ("processing", "N4")
+    ts = _typeset_rows(ids["job"])
+    assert len(ts) == 1 and ts[0]["status"] == "pending" and _measure_rows(ids["job"]) == []
+    from app import tasks
+
+    tasks.run_aplus_render(ts[0]["id"])  # 건너뛴(버린) 조판 메시지를 지금 실행 — 채택 후속이 적용 후 측정 · 진행 판정을 만든다
+    env["q"].drain()
+    assert _step(ids) == ("review", "N5")
+    assert [r["status"] for r in _typeset_rows(ids["job"])] == ["done"] and len(_measure_rows(ids["job"])) == 1
+
+
+def test_f2e_cancel_during_typeset_saves_nothing(env, fake, monkeypatch, html_render_session):
+    """조판 시도 대기 중 작업 취소(JOB-04) → 늦게 도는 조판은 실행 · 저장 · 적용 후 측정 · N5 전이를 만들지 않는다."""
+    for n, v in PIN_ENV.items():
+        monkeypatch.setenv(n, v)
+    monkeypatch.setattr(html_render, "BUNDLE_ID", "fe-" + "a" * 40)
+    html_render_session.aplus_measure = _fl_measure
+    ids = _to_n3(env)
+    assert ids["c"].post(f"/v1/jobs/{ids['job']}/sections/proceed").status_code in (200, 202)
+    env["q"].drain(skip={"app.tasks.run_aplus_render"})
+    ts = _typeset_rows(ids["job"])
+    assert len(ts) == 1 and ts[0]["status"] == "pending"
+    assert ids["c"].delete(f"/v1/jobs/{ids['job']}").status_code in (200, 202, 204)
+    from app import tasks
+
+    out = tasks.run_aplus_render(ts[0]["id"])
+    assert out.get("ran") is False, out
+    assert [c for c in html_render_session.calls if "measure" in c] == []
+    assert _q("SELECT status FROM job WHERE id = :j", j=ids["job"])[0]["status"] == "cancelled"
+    assert _measure_rows(ids["job"]) == [] and all(r["status"] == "cancelled" for r in _typeset_rows(ids["job"]))
 
 
 def test_f2b_partial_supply_pins_no_design(env, fake, monkeypatch):

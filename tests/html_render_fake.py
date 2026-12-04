@@ -117,6 +117,25 @@ class FakeSession:
             self.calls[-1]["shot"] = True  # 촬영함(성공 응답 뒤에만)
         return out
 
+    # N4 자동 조판 측정(`measure_aplus` — FE `__pixlateAplusMeasure.measure` 대역). `aplus_measure` = 함수(req) → FE 측정 응답.
+    # 없으면 RenderUnavailable(그 FE 판에 측정 함수 없음 — 실제 세션과 같은 예외). 근사 측정이 아니라 시험이 응답을 정한다.
+    aplus_measure: Any = None
+
+    def measure_aplus(self, req: dict[str, Any], expect: dict[str, str]) -> dict[str, Any]:
+        import copy
+
+        from app.html_render import RenderUnavailable
+
+        self.calls.append({"measure": copy.deepcopy(req), "expect": dict(expect)})
+        if self.fail_with is not None:
+            raise self.fail_with
+        if self.aplus_mismatch:
+            return {"measured": False, "mismatch": list(self.aplus_mismatch), "identity": {}, "design_sha256": None}
+        if self.aplus_measure is None:
+            raise RenderUnavailable("대역: 이 FE 판에 A+ 조판 측정 함수가 없다")
+        return {"measured": True, "response": self.aplus_measure(req), "identity": dict(expect),
+                "design_sha256": expect["aplusDesignSha256"], "fonts": {}}
+
     def reset(self) -> None:
         pass
 

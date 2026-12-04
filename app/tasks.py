@@ -12,6 +12,7 @@
 | run_translate | cpu | ⑧ |
 | run_preview | cpu | ⑨ 초기 미리보기(섹션별) |
 | run_text_check | cpu | ⑧ 번역문 규칙 검사(섹션별, 모델 호출 없음) |
+| run_translation_review | cpu | ⑧ 번역문 LLM 규제 판정(섹션별, 주입된 모델만 — 연결 전에는 실행 없이 실패) |
 | run_render | cpu | N6 최종 렌더 |
 | run_adopt | adopt | 원격 인계 검증·채택(모델 · 렌더 없음 — 전용 워커) |
 
@@ -102,6 +103,13 @@ def run_text_check(attempt_id: int) -> dict:
     from app.flows.text_check import execute_text_check
 
     return execute_text_check(attempt_id)
+
+
+@celery_app.task(name="app.tasks.run_translation_review")
+def run_translation_review(attempt_id: int) -> dict:
+    from app.llm_review import execute
+
+    return execute(attempt_id)
 
 
 @celery_app.task(name="app.tasks.run_render")

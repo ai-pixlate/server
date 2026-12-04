@@ -345,7 +345,7 @@ def _auto_cancel(stats: dict[str, Any]) -> None:
 def _purge_archived(stats: dict[str, Any]) -> None:
     from app.flows.cancel import purge_storage
 
-    """감시 기간(PIXLATE_PURGE_WINDOW_H) 안의 취소 작업만 다시 지운다. 지우지 못한 작업은 purge_failed_jobs 로 세고(성공으로 세지 않음)
+    """감시 기간(PIXLATE_PURGE_WINDOW_H) 안의 취소 작업과 보관함 카드 삭제(LIB-02) 작업만 다시 지운다. 지우지 못한 작업은 purge_failed_jobs 로 세고(성공으로 세지 않음)
     다음 주기에 다시 시도한다. 기간 마지막 1시간에도 실패하면 기간 뒤에는 재삭제가 없음을 오류 로그로 남긴다(운영자 처리)."""
     h = purge_window_h()
     for r in _rows("SELECT id, updated_at < now() - make_interval(hours => :last) AS closing FROM job "
@@ -355,6 +355,22 @@ def _purge_archived(stats: dict[str, Any]) -> None:
             stats["purge_failed_jobs"] += 1
             if r["closing"]:
                 log.error("취소 작업 콘텐츠 재삭제 감시 기간 종료 임박 — 남은 실패 %s건, 기간 뒤 자동 재삭제 없음 job=%s", res["failed"], r["id"])
+        else:
+            stats["purged_jobs"] += 1
+    # 보관함 카드 삭제(LIB-02) — status 는 done 그대로라 위 조건에 들어오지 않는다. 정리 완료가 기록되지 않은(content_purged_at NULL)
+    # 삭제 작업을 삭제 시각 기준 같은 감시 기간 안에서 다시 정리한다 — 작업 접두사 + 기록해 둔 접두사 밖 옛 키(content_purge_keys).
+    # 다른 작업 · 공유 대상(브랜드 로고)이 참조하는 파일만 남기고, 남긴 것이 있으면 미완료로 둔다(app.flows.library_delete.resume_purge)
+    from app.flows import library_delete
+
+    for r in _rows("SELECT id, content_removed_at < now() - make_interval(hours => :last) AS closing FROM job "
+                   "WHERE content_removed_reason = 'deleted' AND content_purged_at IS NULL "
+                   "AND content_removed_at >= now() - make_interval(hours => :h)", h=h, last=max(h - 1, 0)):
+        res = library_delete.repurge(r["id"])
+        if not res["done"]:
+            stats["purge_failed_jobs"] += 1
+            if r["closing"]:
+                log.error("카드 삭제 작업 재정리 감시 기간 종료 임박 — 실패 %s · 보호 %s, 기간 뒤 자동 재정리 없음(content_purged_at NULL 로 남음) job=%s",
+                          res["failed"], res["protected"], r["id"])
         else:
             stats["purged_jobs"] += 1
 

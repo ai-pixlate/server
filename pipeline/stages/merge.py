@@ -19,6 +19,11 @@
   `merge.num_o`: `Line.text` · `source_ko`에서 숫자 덩어리 안의 영문 o/O를 0으로 바꾼다(전각 변환 뒤, 2026-10-26 채택).
   원시 영역(`regions[].text` 등)은 어느 경우에도 바꾸지 않는다.
 
+- 저신뢰 영역(사용자 결정 2026-12-03, pipeline.md 7.1절): 텍스트가 있어도 인식 신뢰도 `score`가 `inpaint.score_min`(⑥과
+  같은 키) 미만인 영역은 빈 텍스트 영역과 똑같이 다룬다 — 병합에 참여하지 않고 단독 블록이 되며, 높이 통계 · LLM 입력에서
+  빠지고 gutter 계산에는 참여한다. 그 줄 · 블록의 `Line.text` · `source_ko`는 빈 문자열이다(원시 영역의 text · score는 보존).
+  하류는 기존 빈 블록 규칙(④ 생략 · ⑥ 보호 · ⑧ · ⑨ 제외)을 따른다. `inpaint.score_min = 0`이면 저신뢰 영역이 없다.
+
 - llm_assist 최종 504 대체(사용자 결정 2026-11-30, open-questions #37 · pipeline.md 7.2절): Gemini 응답 HTTP 504가 재요청
   한도(#170, 최초 포함 2회)까지 모두 실패하면 그 섹션은 이미 만든 heuristic_v2 결과를 그대로 쓰고 `fallbacks`에 기록한다.
   응답 검증 실패 · 설정 · API 키 · 입력 · 인증 · 다른 HTTP 오류 · 연결 시간 초과는 대체하지 않고 지금처럼 전파한다.
@@ -145,18 +150,30 @@ def validate_config(cfg: dict[str, Any]) -> None:
     errors = [msg for ok, msg in rules if not ok]
     if errors:
         raise ValueError("잘못된 [merge] 설정: " + "; ".join(errors))
+    ip = cfg.get("inpaint")
+    sm = ip.get("score_min") if isinstance(ip, dict) else None
+    if isinstance(sm, bool) or not isinstance(sm, (int, float)) or not math.isfinite(sm) or not 0 <= sm <= 1:
+        raise ValueError(f"잘못된 ③ 저신뢰 기준: inpaint.score_min={sm!r} — 0~1 실수여야 한다(③이 같은 키를 쓴다)")
 
 
 # ---------------------------------------------------------------------------
 # 입력 분류 · 정렬
 # ---------------------------------------------------------------------------
-def region_kind(r: OcrRegion) -> str:
-    """'zero'(폭 또는 높이 0) · 'empty'(text.strip() == "") · 'text'. 둘 다면 크기 0이 우선."""
+def region_kind(r: OcrRegion, score_min: float = 0.0) -> str:
+    """'zero'(폭 또는 높이 0) · 'empty'(text.strip() == "") · 'low'(텍스트가 있고 score < score_min) · 'text'.
+    겹치면 이 순서로 앞의 것이 우선이다. score_min은 `inpaint.score_min`(⑥ 삭제 기준과 같은 값, 사용자 결정 2026-12-03)."""
     if r.bbox.w == 0 or r.bbox.h == 0:
         return "zero"
     if r.text.strip() == "":
         return "empty"
+    if r.score < score_min:
+        return "low"
     return "text"
+
+
+def text_score_min(cfg: dict[str, Any]) -> float:
+    """저신뢰 영역 기준 = ⑥ `inpaint.score_min`(같은 키를 쓴다, 사용자 결정 2026-12-03). 값 검사는 validate_config."""
+    return cfg["inpaint"]["score_min"]
 
 
 def _region_order(r: OcrRegion) -> tuple[int, int, str]:
@@ -551,9 +568,9 @@ def _heuristic(
     if len(keys) != len(set(keys)):
         raise ValueError(f"{section.section_key}: 섹션 안에서 region_key가 중복된다")
 
-    kinds = {r.region_key: region_kind(r) for r in ocr.regions}
+    kinds = {r.region_key: region_kind(r, text_score_min(cfg)) for r in ocr.regions}
     text_regions = [r for r in ocr.regions if kinds[r.region_key] == "text"]
-    gutter_regions = [r for r in ocr.regions if kinds[r.region_key] in ("text", "empty")]
+    gutter_regions = [r for r in ocr.regions if kinds[r.region_key] in ("text", "empty", "low")]
     gutters = find_gutters(gutter_regions, section.width, m) if m["gutter"] else []
 
     layout: _Layout | None = None
@@ -564,7 +581,7 @@ def _heuristic(
         layout = _Layout(n_regions=len(bases), cuts=_cut_list(tree), row_bases=bases, leaf_group=column_groups(tree))
     else:
         groups = group_blocks(group_lines(text_regions, m, gutters), m)
-        groups += [[_Line([r])] for r in ocr.regions if kinds[r.region_key] != "text"]  # 빈 텍스트 · 크기 0 단독 블록
+        groups += [[_Line([r])] for r in ocr.regions if kinds[r.region_key] != "text"]  # 빈 텍스트 · 저신뢰 · 크기 0 단독 블록
         groups.sort(key=_block_order)
 
     stats = height_stats([r.bbox.h for r in text_regions], m)
@@ -576,7 +593,8 @@ def _heuristic(
         lines: list[Line] = []
         for ln in g:
             n_line += 1
-            text = ln.text
+            # 저신뢰 영역은 단독 줄이다 — 원문에 넣지 않는다(원시 영역의 text는 보존)
+            text = "" if all(kinds[r.region_key] == "low" for r in ln.regions) else ln.text
             if m["fullwidth"]:
                 half = to_halfwidth(text)
                 if half != text:
@@ -783,8 +801,9 @@ def default_assistant(cfg: dict[str, Any]) -> GeminiMergeAssistant:
 
 
 def _sendable(b: TextBlock) -> bool:
-    """텍스트가 있고 크기 0이 아닌 휴리스틱 블록만 LLM에 보낸다(빈 텍스트 · 크기 0 단독 블록은 보존)."""
-    return all(region_kind(r) == "text" for ln in b.source_lines for r in ln.regions)
+    """텍스트가 있고 크기 0이 아닌 휴리스틱 블록만 LLM에 보낸다(빈 텍스트 · 저신뢰 · 크기 0 단독 블록은 보존).
+    저신뢰 단독 블록은 원문이 빈 문자열이라 원문으로 가른다 — 기준값 없이 휴리스틱 결과만으로 정해진다."""
+    return bool(b.source_ko.strip()) and all(region_kind(r) == "text" for ln in b.source_lines for r in ln.regions)
 
 
 def build_payload(
@@ -880,7 +899,8 @@ def assemble(
         out.sort(key=order)
     else:
         assert m is not None
-        stats = _section_stats([r for b in heur.blocks for ln in b.source_lines for r in ln.regions], m)
+        # 높이 통계는 _heuristic과 같은 대상 — 보낸 블록의 영역 = 텍스트 영역(저신뢰 · 빈 텍스트 · 크기 0 제외)
+        stats = _section_stats([r for b in heur.blocks if _sendable(b) for ln in b.source_lines for r in ln.regions], m)
         splits: list[dict[str, Any]] = []
         interleaved: list[list[str]] = []
         # (멤버, LLM 역할 또는 None, 분리 기록의 조각 항목). None = 칸 묶음을 넘은 묶음의 조각

@@ -200,17 +200,23 @@ def seed_dictionary(conn, *, with_local: bool = True, regulatory: bool = True) -
         rows.append(("LC-01", "local", "US", "common", "원료 원산지", ["국내산"], None, "needs_fix", "needs_fix", None, "현지 맥락 확인"))
         rows += [(f"LC-0{i}", "local", "US", "common", f"합성 항목 {i}", [f"합성패턴{i}"], None, "irrelevant", "irrelevant", None,
                   f"합성 안내 {i}") for i in range(2, 9)]
+    # 0020 이후: cosmetic · otc 규제 행은 OTC 종류 열쇠가 필수(ck_expr_dict_monograph_key). 분석 묶음은 이 열을 싣지 않는다.
+    keyed = conn.execute(text(
+        "SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() "
+        "AND table_name = 'expression_dictionary' AND column_name = 'monograph_key'")).first() is not None
+    key_col, key_val = (", monograph_key", ", :mk") if keyed else ("", "")
     for ext, dt, c, rc, src, vko, fen, vs, svs, alt, reason in rows:
         did = conn.execute(
             text(
                 "INSERT INTO expression_dictionary (external_id, source_expression, variant_ko, forbidden_en, target_country, "
                 "regulatory_class, dict_type, verdict_status, source_verdict_status, alternative_expression, reason, confirmed_date, "
-                "exclusion_context, keep_context) VALUES (:e, :s, CAST(:v AS jsonb), CAST(:f AS jsonb), :c, :rc, :dt, :vs, :svs, "
-                ":alt, :r, DATE '2026-09-30', :ec, :kc) RETURNING id"
+                f"exclusion_context, keep_context{key_col}) VALUES (:e, :s, CAST(:v AS jsonb), CAST(:f AS jsonb), :c, :rc, :dt, :vs, "
+                f":svs, :alt, :r, DATE '2026-09-30', :ec, :kc{key_val}) RETURNING id"
             ),
             {"e": ext, "s": src, "v": json.dumps(vko, ensure_ascii=False), "f": json.dumps(fen) if fen is not None else None,
              "c": c, "rc": rc, "dt": dt, "vs": vs, "svs": svs, "alt": alt, "r": reason,
-             "ec": "제외 맥락" if dt == "local" else None, "kc": "유지 맥락" if dt == "local" else None},
+             "ec": "제외 맥락" if dt == "local" else None, "kc": "유지 맥락" if dt == "local" else None,
+             "mk": {"cosmetic": "M006", "otc": "M020"}.get(rc) if dt == "regulatory" else None},
         ).scalar_one()
         if dt == "regulatory":
             conn.execute(

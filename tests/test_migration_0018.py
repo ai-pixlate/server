@@ -31,6 +31,18 @@ def _mig():
     return mod
 
 
+def _head_guard() -> str:
+    """head(0021) 의 트리거 정의 — 0018 정의에서 하류 실행 허용 단계에 A+ 단계(aplus_*)만 더한 것(0021 실행 배치 · A 결정 12-02)."""
+    path = ROOT / "migrations" / "versions" / "0021_aplus_channel_seed.py"
+    spec = importlib.util.spec_from_file_location("_m0021_test", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    g21 = mod._exec_defs(True)[2]
+    g18 = _mig().guard_0018()
+    assert g21.replace(", " + mod._APLUS_IN[1:-1], "") == g18  # A+ 단계 목록 말고는 0018 정의 그대로
+    return g21
+
+
 def _body(create_sql: str) -> str:
     """CREATE FUNCTION … AS $$ 본문 $$ 의 본문(pg_proc.prosrc 와 비교)."""
     return create_sql.split("$$", 2)[1]
@@ -87,9 +99,9 @@ def test_head_function_is_0015_definition_with_only_the_terminal_condition_chang
     assert g18.replace(m.NEW_TERMINAL, m.OLD_TERMINAL) == g15  # 그 한 조건 말고는 0015 정의 그대로
     assert "'text_check', 'translation_review'" in g18  # 0015 가 더한 검사 단계 규칙 유지
     with db.connect() as c:
-        # head 는 0019(임베딩 표 — 트리거를 바꾸지 않음)이므로 head 의 함수 = 0018 정의
-        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0019"
-        assert _prosrc(c) == _body(g18)
+        # head 는 0023 — 0019 · 0020 · 0022 · 0023 은 트리거를 바꾸지 않고, 0021 은 하류 허용 단계에 A+ 단계만 더한다(종료 조건은 0018 그대로)
+        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0023"
+        assert _prosrc(c) == _body(_head_guard()) and m.NEW_TERMINAL in _head_guard()
 
 
 @pytest.mark.parametrize("copies", [0, 2])
@@ -199,8 +211,8 @@ def test_downgrade_restores_0015_function_only_then_upgrade_again(db):
     finally:
         command.upgrade(alembic_config(), "head")
     with db.connect() as c:
-        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0019"  # head(0019 는 트리거를 바꾸지 않음)
-        assert _prosrc(c) == _body(m.guard_0018())
+        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0023"  # head(0021 은 하류 허용 단계에 A+ 만 더함 · 0022 · 0023 은 트리거 무관)
+        assert _prosrc(c) == _body(_head_guard())
     with db.begin() as c:
         _reopen_sql(c, reopened)  # 다시 허용
         assert c.execute(text("SELECT status FROM job_async_task WHERE id = :r"), {"r": reopened}).scalar() == "running"

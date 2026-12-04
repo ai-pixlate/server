@@ -3,11 +3,13 @@
 MST-01(국가)·MST-02(언어)는 실제 DB(master_country·master_language)에서 조회한다.
 나머지(MST-03~07)는 아직 mock 응답.
 """
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.sales_site import selectable_sites
+from app.security import get_current_seller
 
 router = APIRouter(tags=["Master"])
 
@@ -74,8 +76,22 @@ def channel_specs(db: Session = Depends(get_db)):
     return [{"id": r["id"], "code": r["code"], "name": r["name"], "specType": r["spec_type"]} for r in rows]
 
 
+@router.get("/master/sales-sites", summary="판매 사이트 목록 (DB · masterSalesSites)")
+def sales_sites(db: Session = Depends(get_db), seller_id: int = Depends(get_current_seller)):
+    """계약 `SalesSite` 배열 — 활성이고 채널 규칙 행이 있는 사이트만(F-CH-12). 고를 사이트가 없으면 빈 배열.
+    작업 salesSite 검증과 같은 기준(app.sales_site)이다. 규격 목록(MST-05)과 다른 축.
+    인증은 정본(masterSalesSites 401)대로 로그인 필요 — 다른 마스터 경로의 현행 무인증은 이 경로에서 바꾸지 않는다(기존 사안)."""
+    return selectable_sites(db)
+
+
 @router.get("/master/channel-specs/{spec_id}/upload-guide", summary="API-MST-06 규격 종속 업로드 안내 (DB)")
 def upload_guide(spec_id: int, db: Session = Depends(get_db)):
+    # 없는 channelSpecId = 404 NOT_FOUND(masterUploadGuide · README 7.9 ① — details.reason 은 정하지 않았다).
+    # 비활성 채널의 응답 · 응답 키(UploadGuide 와 현행 키 불일치) · recommendedCount 기본값은 미합의(7.9 ③ O7)라 그대로 둔다.
+    exists = 0 < spec_id <= 2**63 - 1 and db.execute(
+        text("SELECT 1 FROM channel_spec WHERE id = :id"), {"id": spec_id}).first() is not None
+    if not exists:
+        raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": "channel spec not found"})
     modules = db.execute(
         text(
             "SELECT module_name, usage_type, char_limit, recommended_count "

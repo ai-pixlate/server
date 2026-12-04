@@ -248,9 +248,14 @@ def test_bundle_rejects_channel_with_unavailable_and_unknown_or_duplicate_items(
         check_bundle(b, target_country="US", types=types)
 
 
-def test_operating_type_map_has_no_channel_items_yet(base_req):
-    """운영 대응표에 채널 항목을 넣기 전에는 채널 행을 받지 않는다 — 유형 코드 없이 판정하지 않는다."""
-    assert bundle_mod.load_type_map().channel == ()
+def test_operating_channel_type_map_is_separate_and_rejects_unknown_items(base_req):
+    """운영 채널 대응표는 별도 파일(content_types_channel.json)에만 있다 — 본 대응표 파일 · 지문은 채널과 무관하다(A 결정 12-02).
+    대응표에 없는 채널 항목(합성 CH-901 · 902)은 받지 않는다 — 유형 코드 없이 판정하지 않는다."""
+    tm = bundle_mod.load_type_map()
+    assert [t.external_id for t in tm.channel] == ["CH-01", "CH-02", "CH-04", "CH-06"]
+    assert tm.channel_sha256 is not None and tm.channel_version
+    main = bundle_mod.load_type_map(channel_path=None)
+    assert main.channel == () and (main.version, main.sha256) == (tm.version, tm.sha256)
     rep = judgment.run_judgment({**base_req, "bundle": channel_bundle()}, ex.config(), llm=ScriptedJudge())
     assert rep.outcome == "failed" and rep.failure.kind == "bundle_invalid" and "대응표에 없다" in rep.failure.message
 

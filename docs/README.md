@@ -134,7 +134,9 @@ npx @redocly/cli@1 lint docs/openapi.yaml
 ## 6. 미확정(TODO) 요약
 스펙 내 `TODO` 주석으로 표시된 미확정 항목:
 - **Error code 전체 15종** — 근거(회신문 종합 1-C-5) 확정 시 `Error.code`를 enum으로 고정.
-- **🔵12월 스텁**: JOB-01 · INP-02 · LIB-02 · LIB-03 · ADM-01~07 — 상세 Request/Response 12월 확정. (AUTH-06 소셜 로그인은 2차에 계약 확정 — 7.1)
+- **🔵12월 스텁**: INP-02 · LIB-03 · ADM-01~07 — 상세 Request/Response 12월 확정. (AUTH-06 소셜 로그인은 2차에 계약 확정 — 7.1)
+  JOB-01(`GET /jobs`)은 H0 최근 작업으로 계약 기록(PM 11-30 · 12-02 · FE 12-02 확인 — openapi `jobList` · `RecentJob`). 마지막으로 바뀐 때 = `COALESCE(job.last_changed_at, job.created_at)`(0022 열 — 단계 이동 · 블록 수정, 기록 없는 옛 작업은 조회 때 생성 시각 · 일괄 갱신 없음 — PM 12-02) — 7.8 ④ 의 `last_activity_at`(자동 취소 기산점)과 다른 값이다. 브랜드 목록(BRD-01) 순서도 이 값으로 서버가 정한다(M0 · M2 · H0). H0 · 브랜드 집계는 취소 · 카드 삭제 작업을 뺀다.
+  LIB-02(`DELETE /library/{jobId}` — 보관함 카드 삭제)는 계약 기록(PM 12-02 · A 결정 12-02 · FE 동의 12-03 · 로컬 구현 · 미배포 — openapi `libraryDelete`). FE 동의 범위: 삭제 성공 · 이미 삭제한 본인 카드 재요청 = 204, 삭제 작업의 다른 접근 경로 = 404, 여러 장은 카드별 순차 요청(동시 1개), 204 만 성공 집계 · 404 는 목록 재조회로 정합 · 네트워크 · 5xx 실패는 미완료 카드만 재시도, 끝나면 보관함 · 최근 작업 · 브랜드 목록 재조회, 이미 받은 서명 링크의 남은 유효시간은 수용 · 새 다운로드는 404 로 차단. 이 동의는 복수 다운로드 · 부분 ZIP 계약까지 확정한 것이 아니다. 결과물 파일과 그 참조만 지우고(예외: A+ 결과 판 `aplus_result` — 모듈 · 텍스트 슬롯 CASCADE · 셀러 문구 · 번역문이 있어 함께 지운다, A 결정 12-02) 작업 행 · `status=done` 은 남기며, 소실 사유를 `job.content_removed_reason='deleted'` · `content_removed_at`(0022)에 기록한다(취소의 정본은 지금처럼 `status='cancelled'` — 이 칸에 쓰지 않음). 삭제한 작업은 셀러에게 없는 작업이라 `/jobs/{jobId}` 아래 모든 경로가 404 다. 204 = 삭제 상태 · 정리 재개 근거 기록까지이고, 저장소 파일 정리는 응답 뒤에도 이어질 수 있다. 정리 재개 근거는 같은 0022 의 `job.content_purge_keys`(참조 행을 지운 뒤에도 다시 지울 작업 접두사 밖 옛 키 목록 — 접두사 아래는 작업 id 로 다시 찾음)와 `job.content_purged_at`(정리 완료 확인 시각 · NULL = 미완료)이다. 복구 점검이 미완료인 삭제 작업을 7.8 ④ 의 취소 작업과 같은 감시 기간(`PIXLATE_PURGE_WINDOW_H`, 삭제 시각 기준)으로 다시 정리한다 — 커밋 뒤 프로세스가 멈춰도 같다. 다른 작업 · 공유 대상(브랜드 로고)이 참조하는 **그 파일만** 남기고(같은 접두사의 나머지는 지운다) 감사 detail 에 개수만 남기며, 남긴 파일이 있으면 정리 완료로 세지 않는다.
 - **📌조건부**: JOB-08 `resume` — PM 확정 후 계약 채움. (`PATCH /jobs/{jobId}` 는 jobPatch 로 확정·구현됨) → 11-27: PM 정책 확정 · FE 계약 동의로 N4 작업 단위 재시도 계약을 채웠다(7.8 ⑤ 「N4 [다시 시도]」) → 11-28: 응답 세부 FE 합의로 **미확정(TODO) 항목에서 빠졌다**(스펙의 `TODO` 제거). 공개 경로 · JOB-05 연결은 로컬 구현(feature/job-auto-cancel · #157 미병합) · 미배포. 개수 집계(📌 · 미합산)만 그대로 둔다.
 - **verify 노드 분리**(N2 판정 vs N4 규제검증) — 오케스트레이션 §15-1 미결(스펙엔 영향 없음).
 
@@ -177,6 +179,8 @@ npx @redocly/cli@1 lint docs/openapi.yaml
 | 미저장 번역문 확인창 | PM | confirmReview | 화면 | — |
 | 필수 확인 = `translation_failed`, `mandatory_term_unapplied` 제외, 블록·코드 단위 한 번 확인 | PRD F-CFM-09·PM 재확인 11-04 | ConfirmRequest | 현행 | — |
 | `translation_failed` 확인 기준 `taskId`(선택 필드) | FE 11-04 | `ConfirmRequest.acknowledgedWarnings[].taskId`·`ReviewSignal.taskId`·예시 `acknowledgeTranslationFailed` | 구현 완료·서버 배포 대기(생략 = 기존 판정, 명시적 null = 422) | `feature/confirm-ack-task-id` |
+| LLM 규제 판정 공개 상태 · 신호 — 블록 `llmCheck`(규칙 `check`와 같은 모양 · 다섯 값 · 독립, 확정을 막지 않음), 같은 `prohibited_expression` 신호(블록 × `itemKey`)의 LLM 축 `judgment` · `undeterminedReason` · `judgmentReason`(LLM 판단 이유) · `unverifiedConditions`(따로 표시). `reason` = 규칙 사전 사유(덮어쓰지 않음) · `regulationVerdict` = 판정 당시 고정 사전값 · 축마다 최신(settled)일 때만 · 두 축 모두 최신이고 같은 고정 묶음일 때만 한 신호로 결합 · 최신 규칙 신호는 LLM 진행 · 실패와 관계없이 유지 · 실패 표시는 서버가 지정한 검사 대상 블록에만 · 근거 · 문맥 부족은 「검사하지 못했습니다」(진행 중과 구분, 확정 영구 차단 없음). 진행 중 버튼 비활성은 FE 화면 정책(서버 확정 409 · 확인 이력 없음) | FE 12-03 · PM 12-02 · AI-11 · 12 · 12-1 · 30 · 31 · 사용자 결정 12-02 | `TextBlock.llmCheck` · `ReviewSignal` LLM 축 · confirmReview 「LLM 규제 판정 연결」 | 구현 완료·서버 배포 대기(기본 꺼짐 — 실제 모델 연결 · 운영 활성화 전에는 `llmCheck: null`) | 미커밋(브랜치 미정) |
+| LLM 검사 실패 · 재시도 · 오류 코드 · 미등록(BE 결정 12-03 · 사용자 지시) — **재시도**: 자동 재실행 · 만료 복구 재계산 없음(E7), 사용자 수동 재시도도 없음(검사 작업 `verify`는 재시도 API 대상이 아니다 — 기존 `task_type ∈ {translate, render}` 그대로, `maxRetry: 0` · `retryable: false`). 같은 입력의 최종 실패는 그대로이고 의미 입력이 바뀔 때(번역문 수정 · 섹션 복원 · 확정 화면 복귀) 새로 검사한다. failed는 확정을 막지 않으므로 재시도 경로를 두지 않는다. **오류 코드**(`/tasks` `errorCode`, 새 공개 필드 없음): AI 실패 보고 = `TRANSLATION_REVIEW_{KIND}`(AI 실패 분류 `failure.kind` 대문자 — 예: `MODEL_CALL_FAILED` · `RESPONSE_INVALID` · `INPUT_INVALID` · `BUNDLE_INVALID`, 규칙 검사 `TEXT_CHECK_{KIND}`와 같은 방식), 실행 때 요청 조립 불가 = `AI_ADAPTER_UNAVAILABLE`, 워커에 API 키 없음 = `TRANSLATION_REVIEW_CONFIG_INVALID`(AI `config_invalid` — 호출 없음), 요청 객체 저장 실패 = `CHECK_REQUEST_STORE_FAILED`, 요청 객체 유실 · 훼손 · 읽기 실패 = `CHECK_REQUEST_MISSING` · `CHECK_REQUEST_HASH_MISMATCH` · `CHECK_REQUEST_READ_FAILED`, 보고 무결성 = `CHECK_RESULT_INCOMPLETE` · `CHECK_RESULT_INVALID`, 채택 거절(그 입력의 결과 아님 — 상태 판정에서 시도 없음으로 봄) = `INPUT_CHANGED` · `CHECK_KEY_UNAVAILABLE`, 고정 묶음 인계 없음 = `INPUT_MISSING`, 예상 밖 예외 = `TRANSLATION_REVIEW_UNEXPECTED`(기존 `{STAGE}_UNEXPECTED` 규칙) — 규칙 검사 `CHECK_*`는 같은 뜻으로 쓴다. 모두 「⚠ 검사하지 못했습니다」(failed)이고 FE는 코드로 화면을 나누지 않는다. **미등록**: in_progress 로 남기지 않는다 — 키 계산 불가 · 요청 조립 실패는 시도 없이 failed(`inputKey` null), 요청 지문 계산 불가는 시도 없이 failed(현재 키), 요청 객체 저장 실패는 실행하지 않은 시도(`CHECK_REQUEST_STORE_FAILED`)로 failed. 어느 것도 완료 · 검사 불필요로 세지 않고 신호를 내지 않으며, N4→N5 는 기다리지 않는다 | 사용자 지시 12-03(7.1 수동 재시도 · 7.2 오류 코드 · 7.3 미등록 닫기) · E7 · PM 11-10 | `TextBlock.llmCheck` · `/tasks` | 구현 완료·서버 배포 대기(기본 꺼짐) | 미커밋(브랜치 미정) |
 | 확인 기록 감사 로그 — 대상은 확정 요청의 필수 확인(`translation_failed`)뿐. 12월 규칙 · LLM 경고와 검사 실패 확인은 FE 화면에서만 하며 서버 기록 대상이 아니다(PM 12-02) | PM C3 · PM 12-02 | ConfirmRequest | 계약 확정·서버 구현 대기(대상·action 이름·revision 의미 미정) | 미정 |
 | 섹션 실행 실패 출력 — 인페인팅 실패 = 원본 위 번역문, 이전 성공 이미지가 있는 N5 재렌더 실패 = N6에서 확정 번역문으로 다시 렌더 | PM 11-04 | confirmReview 「섹션 실행 실패의 출력」 | 현행 | — |
 | 표시 결과 없이 렌더 시도가 실패한 섹션의 N5 원본 표시(화면 표시 조건 — N4 렌더 실패 판별이 아니다. N4 판별·N6 출력은 P14·P15) | PM 11-04·FE(client PR #44) | confirmReview 「섹션 실행 실패의 출력」·reviewPreview 「표시 결과가 없을 때」 | 화면 | — |
@@ -224,7 +228,7 @@ npx @redocly/cli@1 lint docs/openapi.yaml
 - `translation_failed` `taskId` 필수화 시점 — 2차 공개안은 선택 필드.
 
 필드 미확정
-- ~~조건부 규제 판정 구분 필드~~ — 정해짐(12-01): 규칙 신호 `ReviewSignal.regulationVerdict`(`regulated` · `conditional`, FE 11-27 동의 이름 · AI-30) — 7.1 「규칙 규제 신호」 행. LLM 신호의 구분 · 칩은 LLM 연결 때.
+- ~~조건부 규제 판정 구분 필드~~ — 정해짐(12-01): 규칙 신호 `ReviewSignal.regulationVerdict`(`regulated` · `conditional`, FE 11-27 동의 이름 · AI-30) — 7.1 「규칙 규제 신호」 행. LLM 축도 같은 필드(판정 당시 고정 사전값)를 쓴다 — 7.1 「LLM 규제 판정 공개 상태 · 신호」(FE 12-03).
 - `displayTop`과 제외를 반영한 출력 위치의 분리(필드 추가 또는 의미 변경).
 - N3 단일 배열 응답.
 - `consentId` 필드와 `POST /consents`의 제거 여부.
@@ -268,7 +272,7 @@ FE 구현 (계약은 11-06 확정, 구현은 미완료)
 - N6 최종 경계 판정 검증 인수조건(a~e)·관련 N6 오류 화면. (서버 Chromium 실렌더 · 글꼴 조합 검증은 대역 시험과 별도로 남음.) (N6 [중단]→N5 복귀는 3차에 JOB-07 N6 확장으로 반영 — 합의(FE 11-29)·구현 완료·서버 배포 대기, 7.8)
 - ~~검사 최종 실패·미해결 규제 경고의 확정 때 필수 확인(`check_failed` 신호·`inputKey` 확인 기준)~~ — 당시 계획(이력). 현재(PM 12-02): 규칙 · LLM 경고와 검사 실패의 12월 확인은 FE 화면에서만 한다 — 새 신호 코드(`check_failed`) · 서버 확인 이력 · 확정 409 확장은 없고, `translation_failed` 필수 확인 계약과 서버 실행 · 채택 기록은 그대로다.
 - 실행 실패 섹션 확인(`acknowledgedSections`).
-- 번역문 LLM 규제 판정(F-TRN-03).
+- 번역문 LLM 규제 판정(F-TRN-03) — 공개 상태 · 신호 계약은 명세에 올렸다(FE 12-03 · 7.1 「LLM 규제 판정 공개 상태 · 신호」). BE 연결은 실제 모델 경로(Gemini · 기존 설정값)까지 했다(대역 시험만 — 유료 호출 실측 전). 유료 호출 실측 · 운영 활성화는 남았다.
 - 시스템 자동 조정(F-TRN-04)·`systemAdjust`·시스템 조정이 있을 때 셀러가 명시한 기본값 보존.
 - OTC 종류 필수 선택(도입 뒤 임시 M020 새 적용 종료).
 
@@ -529,3 +533,171 @@ FE 타입 재생성이 필요한 것은 `isExcluded`·`retryAction`·`TextBlock.
 - **D2 — 기존 GET 두 경로**(`GET …/exports/{artifactId}/download` · `GET …/export/download`)**는 아직 그대로**(상태를 바꾸지 않고 저장 대기에서도 링크를 준다). 순서: 서버 POST 추가 → FE 전환 → 연동 확인 → GET 을 완료(`done · N6`) 작업에서만 허용 — **GET 제한은 후속 PR · 두 번째 배포 이미지**이고 그 오류 값은 합의 전이다. GET 우회가 남는 동안(또는 합의된 대책 전) 24시간 자동 취소는 켜지 않는다(`0`).
 - **구버전 탭:** GET 제한 뒤 이미 열린 옛 화면은 저장 대기 다운로드에서 실패 문구를 보인다 — 팀 사용자에게 새로고침 뒤 다시 내려받도록 안내한다(PM 11-25).
 - 작업 이벤트(완료 · 계기 첫 다운로드)는 이벤트 목록(⑦) 확정 뒤 — 이 절과 분리.
+
+### 7.9 A+ 템플릿(규격 변경 · 아마존 A+) — 합의된 원칙 · 미정 목록
+
+[A+ · 합의(AI 11-26 · 11-27 · FE 11-26 · PM 11-27 · FE 12-01 D1~D6) · 채널 · 업로드 안내 = 계약 확정·서버 구현 대기 · 결과 조회 · 텍스트 슬롯 저장 = 명세 반영(12-01)·구현 완료·서버 배포 대기]
+AI 단계 코드(`pipeline/aplus/` — 라벨 · 7칸 구성 · 누끼 · 압축 · 압축 뒤 규칙 검사)는 develop에 들어 있지만 「개발용 v1 — 운영 계약 아님」(`docs/ai/aplus.md`)이고, 서버 연결 · FE 화면은 없다.
+이 절은 AI · FE · PM과 **합의된 것만** 원칙으로 적고, 경로 · 필드 이름 · 오류 사유처럼 합의되지 않은 것은 ③ 미정 목록에 둔다. 명세(`openapi.yaml`)에는 ①만 실었다.
+FE는 「세부 필드 · 오류 코드는 OpenAPI 확정 뒤 반영」(FE 11-26)이므로 ③의 `BE 제안 — FE 확인 요청`은 확정이 아니다. 「미합의」 항목은 코드에서 정하지 않는다.
+
+#### ① 명세에 실은 것 — 계약 확정·서버 구현 대기
+
+| 항목 | 내용 | 명세 위치 | 근거 |
+|---|---|---|---|
+| 채널 식별 | A+ 채널 `code` = `amazon_us_aplus`(`spec.json`의 `site` 값). FE는 숫자 id가 아니라 `code`로 알아본다. `site`라고 모두 A+가 아니다 | `SpecType` · `ChannelSpec.code` · masterChannelSpecs | AI 11-26(이 값 밖의 채널 코드 없음 · BE 안에 맞춤) · FE 11-26 A6 |
+| 선택 요청 | `specType: site` + `channelSpecId`(POST · PATCH /jobs). 지원하지 않는 규격은 화면에서 고를 수 없다 | JobCreate · JobPatch | FE 11-26 A6 |
+| 채널 검증 | 생성 · 수정(보냈을 때): 채널 있음 · 활성 · `specType` 일치. 최초 분석: `site`면 채널 있음 · 활성 · `site`. 거절 = 400 `VALIDATION_ERROR` · `details.fields` `loc: [body, channelSpecId]` · 새 `error.code` · `details.reason` 없음 · FE는 `loc`으로 처리(`msg`로 분기하지 않음). A+ 작업의 채널 오류를 원본 경로 · 다른 규격으로 바꿔 진행하지 않는다 | `channelSpecId` · analyzeStart | AI 11-26 · FE 11-26 A6 |
+| 업로드 안내 | A+ 채널 응답의 빈 모듈 목록 = 「안내 없음」(「제한 없음」 아님). FE는 기준이 정해지기 전까지 임의의 제한값을 표시하지 않는다. 없는 `channelSpecId` = 404 | masterUploadGuide | FE 11-26 A7 |
+| 규격 데이터 위치 | 가이드 상한 · 템플릿 14개 정의는 `spec.json` 단독, DB 미적재 | masterUploadGuide | AI 확정(BE 동의) |
+| 결과 조회 | `GET /jobs/{jobId}/aplus` — 최상위 `resultId` · `omittedPositions` · `modules[]` / 모듈 `moduleId` · `position` · `displayOrder` · `state` · `bucket` · `revision` · `template` · `layout` · `mode` · `mirror` · `texts[]` · `images[]` · `render` / 텍스트 슬롯 `textSlotId` · `field` · `itemIndex` · `fieldPath` · `order` · `text` · `textOrigin` · `sourceBlockIds` · `revision` · `edited` · `layoutAdjust` · `check` · `signals[]`. 유형명 필드 없음(FE가 `spec.json` `slots[position].name_ko`) | aplusGet · `AplusResult` · `AplusModule` · `AplusTextSlot` | FE 12-01 D3 · 확정 12-01(유형명) |
+| 표시 순서 | 모듈: `displayOrder` = 만든 모듈만 `position` 오름차순 1부터(Module 번호) · 제외한 모듈도 응답에 남고 번호 그대로 · 생략 자리는 `omittedPositions`. 슬롯: `order` 1부터 · 기본 순서 `label` → `headline` → `subheadline` → `body` → 반복 항목 `title` · `body`. 두 경우 모두 배열 순서도 같다 | `AplusModule.displayOrder` · `AplusTextSlot.order` | FE 12-01 D1 · D2 |
+| 결과 판 없음 | 200 + `resultId: null` · `modules: []` · `omittedPositions: []`(원본 규격 · 구성 채택 전 · 구성 실패) | aplusGet | FE 12-01 D4 |
+| 슬롯 저장 | `PATCH /jobs/{jobId}/aplus/text-slots/{textSlotId}` — 요청 `{ text, revision, layoutAdjust }`(바꾼 필드만) · 응답 `{ textSlot, rerenderTaskId }` · 대상은 `textSlotId`로만(본문의 `fieldPath` 등 → 422). `revision`만 보낸 요청(바꿀 필드 없음) → 422. 처리 순서 · 멱등 · 409 는 블록 PATCH 「저장 공통」 그대로 | aplusTextSlotPatch · `AplusTextSlotPatch` | FE 12-01 D5 · FE 11-26 v3 · 422 = FE 동의 12-02 |
+| 모듈 제외 | `PATCH /jobs/{jobId}/aplus/modules/{moduleId}` — 요청 `{ action: exclude \| restore, revision }`(둘 다 필수 · 정의되지 않은 키 422) · 선택 `Idempotency-Key` · 응답 = 갱신된 모듈 전체(aplusGet `modules[]` 한 항목과 같은 모양). `moduleId` = 정수(int64 — 서버 발급 `aplus_module.id`). 모듈에 `bucket`(`include` \| `exclude`) · `revision`을 더한다. **처리 순서 = sectionPatch 1~7 그대로**: 형식 422 → 작업 소유 404 → 작업 잠금(대기 한도 초과 503) → N5 검수 중이 아니면 409 `INVALID_STATE` `job_not_editable` → 멱등(같은 키 · 같은 요청 = 최초 응답 · `Idempotent-Replayed: true`, 다른 요청 409 `DUPLICATE` `idempotency_key_reused`) → 현재 결과 판의 모듈이 아니면 404 → revision이 다르면 409 `REVISION_CONFLICT` · `details.current` = 최신 모듈 전체(**같은 상태 요청이어도 revision 검사가 먼저**) → 이미 같은 상태(제외인데 제외 · 포함인데 복원)면 200 변경 없음(revision 그대로 · 멱등 기록 대상) → 적용(bucket 변경 · revision +1 한 번 · 멱등 기록과 한 트랜잭션). 같은 요청 = 작업 · `moduleId` · `action` · `revision`. **revision**: 모듈 revision과 슬롯 revision은 독립이다 — 슬롯 저장은 모듈 revision을, 모듈 제외 · 복원은 슬롯 revision을 바꾸지 않는다. 모듈 revision은 실제 bucket 변경에만 +1(0부터). **보존**: 제외 · 복원은 bucket과 모듈 revision만 바꾼다 — id · `position` · `displayOrder`(제외 모듈도 번호 유지) · `state` · 문구 · `edited` · `layoutAdjust` · 이미지 · 배치값은 그대로, 제외 모듈도 조회 목록에 남는다. bucket은 렌더 상태 · `state`와 분리되고, 만들지 않은 자리(`omittedPositions`)와 다르다. 원본 섹션 · 블록 상태에 영향이 없고 검사 · 렌더를 등록하지 않는다. 제외 모듈의 슬롯 저장은 막지 않는다. 마지막 포함 모듈의 제외도 200이다. **확정**: 결과 판이 있고 포함 모듈이 0개면 confirmReview 409 `ALL_SECTIONS_EXCLUDED`(기존 코드 재사용 — 전 섹션 제외 판정 바로 뒤 · A+ 화면에는 섹션 제외가 없다 ③ P2). **지문**: 모듈 렌더 지문(모듈 `render`의 입력 지문 — 미연결)에는 bucket을 넣지 않는다 — 제외 · 복원만으로 바뀌지 않는다. 최종 포함 구성 지문 = 포함 모듈의 `displayOrder` 차례 `moduleId`와 각 모듈 렌더 지문 — 최종 렌더 · 산출물 최신성에 쓰는 별개 값이다(미연결). 복원한 모듈의 렌더 재사용은 입력 · 고정 판 · 글꼴 등 기존 최신성 조건을 통과할 때만이다 | aplusModulePatch · `AplusModulePatch` · `AplusModule.bucket` · `AplusModule.revision` | FE 12-03(구조 동의 — FE 75d30f9) · 세부 BE 확정 12-03 |
+| 슬롯 배치 | 블록 배치와 같은 의미(생략 · null · 안쪽 null) · 좌표 = 모듈 캔버스 970×300 px(왼쪽 위 0,0). 서버는 템플릿 기본 글 영역을 모르므로 기본 영역과 같은 상자를 null로 바꾸지 않는다. **범위 검사**: 요청을 기존 값과 합성한 최종 셀러 상자(부분 `layoutAdjust` — 예 `fontScale`만 — 포함)가 캔버스 밖이면 보정 없이 400 `VALIDATION_ERROR`(`loc: [body, layoutAdjust, box]`). `box`는 좌표 넷을 모두 보낸다(일부만 → 422 — 부분 `layoutAdjust`와 다르다). 셀러 상자가 없으면(해제 · 처음부터 없음) 적용 상자는 작업에 고정된 규격 · 디자인 판의 기본 글 영역이고 서버는 그 값을 모르므로 검사하지 않는다. 상자 범위 검사와 글자 ink 넘침 판정은 별개다 | `AplusLayoutAdjustPatch` · `AplusLayoutBox` | FE 12-01 D6 · 좌표계 FE 12-01 · 범위 400 · 합성 상자 = FE 동의 12-02 |
+| 사용자수정 표시 | FE는 슬롯 `edited`로 표시하고 `sourceBlockIds`로 원문 블록을 잇는다. A+ 슬롯 저장은 원본 블록의 `blockStatus` · `trans1` · revision을 바꾸지 않는다. 지금 `edited`는 문구가 실제로 바뀐 저장에서 `true`가 되고 배치만 바뀐 저장에서는 바뀌지 않는다 — `edited`는 실제 문구 수정 이력이라 한 번 `true`가 되면 원래 문구로 되돌리거나 배치를 해제해도 `true`다(③ A12) | `AplusTextSlot.edited` · `sourceBlockIds` | FE 12-02 · 12-03 |
+| 판 고정 | 작업 응답 `aplus: { specVersion, specSha256, designVersion, designSha256, rendererVersion } \| null` — A+ 작업의 최초 분석 시작 때 고정 · 이후 불변 · 분석 전 · 원본 규격은 null. 호환 디자인 판이 없으면 다른 판으로 대체하지 않는다 | `Job.aplus` · `AplusPinnedVersions` | FE 12-02(구조 · 분석 시작 고정) — 서버 구현 전 · 이전 판 보관 · 선택 경로는 ④ |
+| C-1 배치 해제 의미(전환 대기) | 생략 = 유지 · `null` / 안쪽 null = 해제 → 자동 조정값이 있으면 그 값, 없으면 기본값 · `fontScale` 1.0 · 기본 상자 명시 = 셀러 값으로 보존 · 블록과 A+ 슬롯이 **동시에** 전환 · 기존 데이터 일괄 보정 없음. **운영 의미는 아직 바뀌지 않았다** — 전환 시점은 FE · BE가 함께 정한다(그 전까지 현행 `fontScale` 1.0 → null). 블록 쪽 명세(`LayoutAdjust` · blockPatch 「블록 배치」) 문구는 전환 때 함께 고친다 | aplusTextSlotPatch 「배치」 | FE · AI · BE 동의 12-01(FE 원문 미수령) |
+
+#### ② 합의된 원칙 — 명세 스키마에는 아직 없다
+
+이름이 적힌 것은 합의 문서에 그 이름으로 나온 것뿐이다(FE 11-26 회신의 `resultId` · `moduleId` · `textSlotId` · `imageSlotId` · `position` · `fieldPath` · `sourceBlockIds` · `trans1` · `inputKey` · `inputFingerprint` · `specVersion` · `specSha256` · `modules` · `texts` · `images`). 그 밖의 필드 이름 · 형식은 ③.
+
+- **구조**
+  - 모듈 ⊃ 슬롯 — 슬롯은 모듈 안의 이미지 한 장 또는 텍스트 한 필드(PRD 용어집). A+ 결과는 모듈 배열(`modules`), 모듈마다 텍스트 슬롯(`texts`) · 이미지 슬롯(`images`) 배열이다. 기존 섹션 · 블록 응답은 바꾸지 않고 A+ 전용으로 더한다(FE A4).
+  - 1~7 모듈 구성 자리(`position`)와 텍스트 슬롯 경로(`fieldPath` — 예 `headline` · `items[2].title`)는 표시 · 매핑용이며 식별자가 아니다(FE 11-26 v3). 템플릿 식별자(`1A`~`7B`)는 AI 규격 그대로 쓴다(FE A4).
+  - `resultId`(결과 판) · `moduleId` · `textSlotId` · `imageSlotId`는 서버가 발급한다(FE v3). 반복 항목의 순서가 바뀌어도 잘못된 슬롯을 고치지 않도록 이 id로 지목한다(FE A5).
+  - 재구성(새 AI 실행 결과 채택) 뒤 이전 식별자로 온 수정 요청은 거절한다(FE v3) — 상태 코드 · 사유는 ③ A4.
+  - 좌우 반전이 바뀌어도 같은 슬롯의 식별자와 원문 대응은 유지한다(FE v3 요구 · BE 초안과 같음).
+  - 텍스트 슬롯 표시 순서 기본안: `label` → `headline` → `subheadline` → `body` → 반복 항목의 `title` · `body`. 실제 템플릿 구조에 따라 템플릿별로 정할 수 있게 둔다(FE v3) — 템플릿별 예외 목록은 미합의.
+  - 채울 블록이 없는 모듈은 만들지 않는다 — 모듈 수는 가변이다(PRD F-CH-10).
+- **편집 · 저장**
+  - 편집 · 저장 · 재검사 · 배치 조정의 단위 = 텍스트 슬롯(FE v3 · A5 · PRD F-CFM-01 · 02 · 15). 모듈의 여러 텍스트 필드를 한 입력으로 합치지 않는다(FE A5).
+  - 한 텍스트 슬롯에 원문 블록이 여럿 들어갈 수 있고 `sourceBlockIds`(원문 블록 id)로 잇는다(FE A4 · v3).
+  - 슬롯마다 revision을 두고 충돌을 처리한다(FE v3) — 요청 · 응답 모양은 ③ A2.
+  - 텍스트 슬롯 수정은 원문 블록의 1차 번역(`trans1`)을 바꾸지 않는다. 수정한 슬롯에 든 원문 블록은 모두 사용자수정으로 표시한다(FE v3 · A5 · PRD F-CFM-02a) — 표시 위치 · 의미 · 필요한 정보는 ③ A12(합의 — FE 12-02 · 12-03), 원본 블록의 번역 처리 상태는 바꾸지 않는다.
+  - 슬롯 문구를 비운 채 저장하는 것은 허용하고, 그 상태의 확정은 막는다(PM 11-27 A-1) — 거절 응답은 ③ A7.
+  - 필수 슬롯이 빠진 모듈은 자동으로 빼지 않고 N5에 보인다 — 셀러가 채우거나 그 모듈을 제외한다(PM 11-27 4-1) — 제외 API는 ① 「모듈 제외」.
+  - 결과 모듈이 0개면 N5로 보내지 않고 안내 · [다시 시도] · [중단]이 있는 오류 화면을 보인다 — 완료할 수 없다(PM 11-27 4-2).
+- **검사 · 렌더**
+  - 검사 `inputKey`와 렌더 `inputFingerprint`는 다른 값이다. 이미지 URL은 렌더 지문에 넣지 않는다(FE v3).
+  - N5 브라우저와 서버 Chromium이 같은 A+ 렌더러를 쓰고, 넘침 · 겹침 · 이미지 경계 판정의 정본은 서버다(FE A2 · v3).
+  - A+의 「이미지 경계」 = 모듈 캔버스(970×300), 확정 차단은 원본 규격과 같은 정책(PM 11-27 A-2) — 판정 필드 이름은 ③ A8.
+- **이미지 슬롯**: 서버가 원본 크롭 또는 누끼 이미지를 만들어 URL로 주고, FE는 템플릿 사진 칸에 `contain` · `cover`로 맞춘다. 누끼가 실패하면 원본 크롭을 쓰며 차단 오류가 아니다(FE A3 · PRD F-CH-11).
+- **규격 버전**: `spec.json` 원본 바이트를 FE 번들에 넣고(정렬 · 공백 변경 없음) 작업의 `specVersion` · `specSha256`과 대조한다. 맞지 않으면 다른 버전으로 대체하지 않고 안내한다. 진행 중 작업의 규격 버전은 바꾸지 않는다(FE A1 · v3). 지금 `spec.json`은 「개발용 v1」이다 — 운영 판은 ③ I5.
+- **섹션 라벨**: A+ 섹션 내용 주 라벨은 기존 `Section.category`에 싣는다(열 추가 없음 — AI 11-26이 BE 안 수용). 상품 카테고리(`categoryId` · `internalCategory`)와 다른 값이다. FE는 화면에 표시할 계획이 없고 내부 템플릿 선택 데이터로만 쓴다(FE A6). 설명 문안 · `null` 구분은 ③ O8.
+- **AI 단계 확정(#158 협의 — AI · BE, ②는 PM 2026-11-24 결정)**: ① 규격 = `spec.json` 단독 · DB 미적재 ② 압축 실패(한도 미달) 때 1차 번역 사용 ③ 제외 섹션은 문구 · 사진 · 라벨 어디에도 쓰지 않는다 ④ 1A 영문 브랜드명이 없으면 `label`을 비우고 만들어 내지 않는다 ⑤ `errors` · `flags` · 모델 · 구조 실패 구분 유지 ⑥ 2차 번역(`trans_2`)은 블록과 일대일이 아니다
+  ⑦ 7칸 구성 입력(문구 재료)에서 **번역 실패 · 공백 · 제품 라벨 · 로고 블록은 서버가 넣지 않는다**(AI-19 — AI 확인 2026-12-01) — 기준은 ⑨ 렌더 대상과 같다(라벨 · 로고 · 판정 전 · 빈 원문 · 번역 없음 · 공백 번역 제외, 포함 섹션만)
+  ⑧ 압축 대상 기준 `over_ratio` = 1.5 확정(AI-37 — AI 확인 2026-12-01 · 잠정값 아님 — FE 통합 검증만 남음).
+- **압축 · 압축 뒤 규칙 검사의 공급 · 저장 · 인계 방향(AI 11-27 — 이견 없음)**: 서버가 번역 · 번역문 검사와 같은 고정 사전 묶음에서 작업의 적용 규제 분류로 고른 규제 행을 공급한다(재검사는 바뀐 칸의 출처 원문 · 규제 행 · 적용 용어도).
+  공급 실패는 서버가 기록하고 그 단계를 부르지 않는다 — 빈 목록 공급(0건)과 섞지 않는다. 단계 상태와 칸 상태를 나눠 저장하고, 운영 id 연결은 서버 저장 쪽에서만 한다(AI 입력 내용은 바꾸지 않는다).
+  재검사에는 출처 원문이 모두 있어야 하고 압축 결과를 그대로 넘긴다. 출처 블록이 1개가 아닌 바뀐 칸은 입력 오류로 거절하며 부분 검사는 하지 않는다. `Stage` 이름 · 실패 대응은 이 합의에 들지 않는다(③ I1).
+- **A+ BE 실행 배치 [A 결정 2026-12-02]**(정본 `docs/ai/aplus.md` 실행 순서 · ③ I1 · P5 · be-handoff E7 과 실행 코드를 대조해 정함 — **활성화 · 큐 보내기 연결 전**):
+  - 등록 위치: 새 실행 종류를 만들지 않고 **하류 실행(N4) 안의 job 단위 단계**로 둔다. 단계 이름은 AI-32 `Stage`(`aplus_label` · `aplus_plan` · `aplus_compress` · `aplus_recheck` · `aplus_cutout`) 그대로다. 내부 `task_type` 은 `aplus` 하나이고, 공개 `TaskType` 이 아니므로 작업 상태(`/tasks` · 집계)와 JOB-08 분류에 넣지 않는다. A+ 작업에서만 원본 경로 N4 마지막 단계가 끝난 뒤 진행 판정이 `aplus_label` 을 만든다(이 연결은 활성화 단계 — 아직 없음).
+  - 순서(정본): `aplus_label` → `aplus_plan` → `aplus_compress` → `aplus_recheck`. `aplus_cutout` 은 `aplus_plan` 뒤이고 압축과 순서가 무관하다. 마지막에 결과 판을 채택한다(작업당 하나).
+  - 대체 경로는 「실패 뒤 재시도」가 아니라 그 단계의 결과로 처리한다: 누끼 실패 · 런타임 부재 → 크롭으로 진행, 압축 호출 실패 → 1차 번역 사용, 공급 실패 → 단계를 부르지 않고 기록.
+  - 큐: 새 큐 없이 `cpu`(모델 호출 단계는 번역 · 판정과 같은 쪽). 누끼 워커 위치(③ I4)는 미결이라 지금은 누끼도 `cpu` 이고, 런타임이 없으면 위 크롭 대체를 따른다.
+  - 채택 경로: EC2 신뢰 워커 경로(제출 → 바이트 고정 → 같은 태스크 안에서 채택)만 쓴다. 원격 채택(`run_adopt` — 인페인트 전용 검증 전제)은 쓰지 않는다.
+  - 재시도: `aplus_*` 는 자동 재시도 허용에서 빠진다 — **자동 · 복구 재계산 금지**(번역 선례 · E7). 재시도 한도는 0 으로 두지 않고 기본값을 유지한다. 수동 재시도는 구조상 가능하나 공개 경로(JOB-06 · JOB-08 · P5 [다시 시도])는 `TaskType` · O4 · A9 · P5 계약 뒤 연결한다(지금 없음).
+  - DB(0021): 단계 값 · 단계 ↔ `task_type` 대응(`aplus` · job 단위) · 하류 실행 허용 단계 트리거를 0015 방식으로 바꾼다. 0021 은 FE 모듈 제외 회신 뒤 `revision` 열과 함께 한 번에 고정한다.
+  - 활성화 전 확인(기록만): 하류 처리 시간 상한에 A+ 시간이 들어가는지 · JOB-08 에서 A+ 시도가 `unknown_stage` 로 새지 않는지 · 모듈 `state` 등 공개 값과 `APLUS_*` 오류 노출은 정본 확정 뒤.
+
+#### ③ 미정 목록
+
+상태: `미합의`(결정 · 자료 대기) · `BE 제안 — FE 확인 요청`(BE 안을 냈고 FE 확인 전). 둘 다 확정이 아니며 코드에서 정하지 않는다.
+
+| # | 항목 | 상태 | 상대 |
+|---|---|---|---|
+| A1 | ~~A+ 결과 조회 응답의 필드 · 형식~~ → **합의(FE 12-01 D1 ~ D4) · ①로 옮김**. 남은 것은 A9 · A11 | 해소(12-01) | — |
+| A2 | ~~저장 요청 · 응답의 경로 · 필드~~ → **합의(FE 12-01 D5) · ①로 옮김**. 남은 것은 A4 · A10 | 해소(12-01) | — |
+| A3 | ~~캔버스 범위 400~~ → **합의(FE 12-02)**: 보정 없이 400 · 부분 `layoutAdjust`는 합성한 최종 상자로 검사 · ①로 옮김. 최종 셀러 상자 검증은 구현. 남은 것: 해제 뒤 템플릿 기본 상자 검증 — **미구현**(고정 판의 기본값을 해석하는 경로가 서버에 없음 — 추정하지 않는다) | 400 · 422 해소(12-02) · 기본 상자 검증 미구현 | BE · FE |
+| A4 | 이전 결과 판 식별자로 온 수정의 거절 — 409 `INVALID_STATE` + 새 사유(가칭) · FE는 A+ 결과를 다시 조회 / 없는 · 남의 슬롯 404 `NOT_FOUND` + 새 사유(가칭 — 리소스 종류) | BE 제안 — FE 확인 요청 | FE |
+| A5 | ~~결과 판이 없는 작업의 조회 응답~~ → **합의(FE 12-01 D4): 200 + `resultId: null` · `modules: []` · `omittedPositions: []`** · ①로 옮김 | 해소(12-01) | — |
+| A6 | ~~셀러의 모듈 제외 · 되돌리기 API 모양(4-1 후속)~~ → **FE 12-03 구조 동의 · 세부 BE 확정 · ①「모듈 제외」로 옮김** | 해소(12-03) | — |
+| A7 | 빈 필수 슬롯 확정 거절의 응답(A-1 후속) — 확정 409 `INVALID_STATE` + 새 사유(가칭) + 대상 텍스트 슬롯 id 목록 | BE 제안 — FE 확인 요청 | FE |
+| A8 | A+ 이미지 경계 · 겹침 · 넘침 판정 필드 이름 · 판정 상태 | 미합의 — 원본 규격 판정 필드 이름이 정해진 뒤 같은 이름으로 | BE · FE · AI |
+| A9 | 값 목록: 모듈 `state` · `omittedPositions[].reason` · 슬롯 `textOrigin`(11-30 예시 값 `ok` · `no_material` · `composed`는 확정 값이 아니다 — 필드는 D3로 합의, 값은 미합의). `state`는 PM 11-27 4-1(오류 모듈)과 함께 정한다 — 셀러 모듈 제외는 `state`가 아니라 `bucket`(① 「모듈 제외」 · 12-03), `textOrigin`은 I7과 함께 정한다 | 미합의 | FE · AI · PM |
+| A10 | ~~`revision`만 보낸 요청~~ → **합의(FE 12-02): 422** · ①로 옮김 | 해소(12-02) | — |
+| A12 | 출처 블록의 A+ 「사용자수정」 표시(② — FE v3 · PRD F-CFM-02a)의 위치 · 의미 · 필요한 정보. 원본 블록 `blockStatus`는 표시가 아니라 **번역 처리 상태**다(자동 번역 채택이 덮지 않음 · 번역 실패 재시도 대상 · `translation_failed` 신호 · 확정 확인 집합에 쓰임). 그래서 A+ 슬롯 저장은 원본 블록을 바꾸지 않는다 — 이전 작업 트리 구현이 `edited`로 바꿔 번역 실패 경고 소멸 · 확인 없는 확정 통과(409 → 200) · 재시도 대상 누락을 일으킨 결함은 고쳤다(12-01 · `tests/test_aplus_source_block_regression.py`) | **표시 수단 합의(FE 12-02 — 슬롯 `edited` + `sourceBlockIds` · ①)** · **`edited` 의미 합의(FE 12-03)**: 실제 문구 수정 이력 · 원본 블록 무변경(지금 동작 그대로: 한 번 `true`가 되면 되돌려도 `true` · 배치 저장은 바꾸지 않음) | FE |
+| A11 | 모듈 `images[]` 항목 필드(11-30 예시: `imageSlotId` · `url` · `sha256` · `width` · `height` · `aiFit` · `appliedFit` · `cutout` — BE 안) · 모듈 `render` 구조(11-30 예시: `inputFingerprint` · `attempt` · `result` · `isCurrent`). 이미지 슬롯 생성(크롭 · 누끼 — AI)과 모듈 판정 렌더 연결(아래 M) 뒤 정한다. 그 전까지 서버는 `images: []` · `render: null` | 미합의 | FE · AI · BE |
+| M | A+ 조판 측정 · 자동 조정(FE 12-01 계약안 `7679bd9` — D1~D6 동의에 들지 않음): ① 측정 호출 · 응답 형식(M1 — 측정 불가 칸 상태 `excluded`/`unsupported`(BE 제안 `unsupported`) · 빈 문구 `empty` · ID 처리(서버 발급 id 무변환)) ② 판정 상자(M3 · vcenter-group · flow 의 판정 상자 ≠ AI `box`) ③ 적용값 구조 `base` · `system` · `layoutAdjust` · `applied` · `renderText` · `userText`(M4 — 추가 제안) ④ 개별 글자 대체 글꼴 고정 · 기록 방식 ⑤ 측정 호출 경로 · `bundleId` 대조. **AI 답(12-02)**: 측정 실패(`measure_failed`)는 보존하고 정상 · 넘침 없음 · 조정 성공으로 취급하지 않는다(AI-17). 알약(pill)도 지금 자동 조정 규칙을 적용하고, 사진 · 장식은 장애물로 둔다 — 알약 전용 예외 · 임의 제외 없음(AI-18). **AI-16 답(12-02)**: 셀러가 문구를 고친 뒤 자동 조정을 다시 실행하지 않는다. 상자 위치 · 크기 · 배율은 유지하고 지난 `lineBreakApplied` 적용만 해제한다. 셀러가 넣은 줄바꿈은 보존한다(슬롯 저장에 반영). 판정 상자 · flow 묶음 재측정(AI-15 · 실측 예시 반영 변경안)은 AI 검토 중 | 미합의 — FE 회신 전(①) · AI 검토(② — 판정 상자 · flow 재측정) · AI-16 해소 · BE 결정(④ ⑤) · AI-17 · 18 답 | FE · AI · BE |
+| S | A+ 슬롯 검사 기준 — 결합 · 공백 정리 뒤 출처 블록 검사를 슬롯 검사로 인정하는지(S2) · ~~A+ 에 LLM 판정을 돌리는지~~ → **AI 답(12-02 · AI-14)**: A+ 는 지금처럼 규칙 검사만 쓴다(LLM 판정 없음) · 검사 단위(S3). 「규칙 검사만」은 슬롯 검사를 생략하는 근거가 아니다 — 수정 슬롯의 출처 0개 · 1개 · 복수별 규칙 검사 경로(I8) · 검사 유효성(AI-13)은 미답이고, PM 이 정한 라벨 검사(P3)와 원본 블록 상태 보존(A12)은 그대로다. 신호 모양 · 이름은 원본과 같다(FE 동의 12-01 — `ReviewSignal` 공유). 정해지기 전 슬롯 `check` = null · `signals` = [] | 부분 해소(LLM 미사용) · 나머지 미합의 | AI · PM |
+| P1 | 재진행으로 구성이 바뀔 때 사용자 수정 텍스트 슬롯 보존 — **PM 12-02(A3)**: N5 수정 뒤 A+ 전체를 다시 구성하는 경로가 있는지 코드로 확인하고 없으면 새로 만들지 않는다. 확인 결과(12-02): 서버에 A+ 결과 판을 만드는 코드 자체가 없다(`aplus_result`를 쓰는 곳 = 시험뿐) → 재구성 경로 없음 · 만들지 않음 | 해소(이번 범위 재구성 없음) | — |
+| P2 | N5 섹션 제외 · 되돌리기의 A+ 영향 — **PM 12-02(A4)**: A+ 화면에는 모듈 제외만 둔다. 섹션 제외 · 단계 되돌리기는 A+ 화면에 더하지 않는다 | 해소 · 모듈 제외 API 는 ① 「모듈 제외」 | FE |
+| P3 | 블록 출처 없는 `label` 슬롯 — **PM 12-02(A5)**: 라벨도 수정할 수 있고 영어 규제 검사 대상이다. 한국어 원문이 없는 라벨의 강제 용어 검사는 의도적인 비대상(검사 실패가 아니다). 1A 브랜드명은 그 작업 브랜드의 영문명에서 가져온다(원본 입력 제외 규칙의 원본 라벨 · 로고 블록과 다른 것) | 해소 · 검사 계약은 ③ S | AI · BE |
+| P4 | 압축 뒤 규칙 검사의 실패 · 부분 검사 · 근거/문맥 부족 표시 — **PM 12-02(A1)**: 원본 규격과 같은 정책. 확정 때 확인은 FE에서만(새 서버 확정 차단 없음) | 해소 | FE |
+| P5 | 진행 보류 · 구성 실패 화면 — **PM 12-02(A2)**: [다시 시도] 버튼은 재시도 가능(`retryable`)한 실패에만 | 해소 · 실패 값 · 상태는 생성 단계 인계(AI-32) 뒤 | BE · FE |
+| P6 | A+ 산출물 형태 — **PM 12-02(A6)**: `images/` · `baked/` · `content.csv` · 원본과 같은 다운로드 · 보관함 흐름 · HTML 제외. 남은 것: 템플릿별 이미지 슬롯 치수 · 개수, `baked` 출력 단위, CSV 「모듈 칸 하나」 매핑, 파일명 · 열 이름(정하지 않음). **AI 답(12-02 · AI-36⑤)**: 다운로드 변환에 쓸 이미지 슬롯 치수는 AI 규격 파일을 기다리지 않고 **BE–FE 렌더 정보 계약 과제**로 바꾼다(FE 확인 초안 · 미발송). 반복 영역(M3 · M4)의 작은 표시 영역을 다운로드 목표 치수로 해석하지 않는다. 6A 대응 의미 · 2B · 3B · 5A 산출 규격은 이 답으로 해소되지 않았다(AI 의미 확인이 먼저) — 불완전한 패키지 제공을 기본 동작으로 정하지 않는다 | 방향 결정 · 세부 미정 | BE · FE · AI |
+| P8 | A+ 작업의 섹션 이미지 — **PM 12-02(A7)**: N5 번역 전 화면과 이미지 칸 재료로 유지 | 해소 | — |
+| P9 | 모듈 판정 없음 · 재렌더 중 확정 — **PM 12-02(A8)**: 재렌더 중 확정 버튼 비활성 · 재렌더 실패로 판정 없음이면 확정 허용 — FE 동작. 새 서버 409 를 만들지 않는다 | 해소 | FE |
+| V | 판 고정의 재현 — 작업에 고정한 이전 규격(`spec.json`) · 디자인 JSON · A+ 렌더러를 실제로 다시 쓰는 보관 · 선택 경로(다섯 문자열 저장만으로는 재현되지 않는다). BE 제안(FE 확인 전): 규격 바이트는 고정 때 서버가 판 · 해시 열쇠로 보관, 디자인 · 렌더러는 FE 번들이 옛 판을 유지하고 서버는 sha256 · identity 대조만 — FE 번들 유지는 FE 책임으로 확정되지 않았다. 대체 판으로 그리지 않음은 FE 동의 12-02. **역할(AI 답 12-02 · AI-40)**: AI = 규격 변경 내용 · 판 · 해시 공유 / FE = 디자인 호환 확인 · 호환 목록 / BE = 활성화 순서 관리. 남은 것: 옛 디자인 보관 방식 · 활성 판 조회 방법 · 실제 호환 검증 | 역할 해소 · 보관 · 조회 · 검증 미결 | BE · FE · AI |
+| A13 | 모듈 `render.attempt` 상태값 · 이미지 URL 만료 뒤 재조회 방식(presigned 5분 · 「만료되면 이 조회를 다시 부른다」 원칙 합의 — 응답 필드 · 갱신 계기는 미정) | 미결 | FE · BE |
+| P7 | N1 채널 노출 범위 · 화면 문구 | 미합의 | PM |
+| I1 | 라벨 · 7칸 구성 · 누끼 · 압축 · 재검사 단계의 `Stage` 이름 · 어댑터 판 · `StageReport` 대응 · 대상 0의 `outcome` — **AI 답(12-02 · AI-32)**: 단계 이름 `aplus_label` · `aplus_plan` · `aplus_compress` · `aplus_recheck` · `aplus_cutout` · 기존 StageReport · 실패 분류 재사용 · 대상 0 = skipped `no_targets`. 누끼는 사진별 실패와 런타임 · 가중치 부재 모두 누끼 재시도를 기다리지 않고 크롭으로 진행한다(실패 종류 · 대체 사실 보존 · 크롭도 못 만들면 별도 실패 · 실환경 검증은 면제 아님). 세부 실패 매핑은 AI 검토 중 | 이름 · 방향 해소 · 세부 매핑 검토 | AI |
+| I2 | 고정 묶음의 채널 정책 행(`channel`) · `channel_unavailable`의 A+ 처리 — **AI 답(12-02 · AI-33)**: A+ 압축 · 재검사는 규제 행만 쓰고 채널 정책 행은 추가하지 않는다. 이 답은 N1 채널 선택 검증 범위(O6)를 승인한 답이 아니다 | 해소(채널 행 미사용) | AI |
+| I3 | 재검사 용어 목록의 범위(AI-34) — **AI 답(12-02)**: 바뀐 칸의 출처 블록별로 그 블록의 채택 번역 시도에 고정된 용어만 공급한다. 같은 용어 ID 의 내용이 충돌하면 입력 오류다 | 해소 | AI |
+| I4 | 누끼 운영 실행 위치 · 의존성(`rembg` · `onnxruntime` · 가중치) 반영 — **AI 답(12-02 · AI-35)**: 기존 자료는 개발 PC CPU 측정뿐이다. 「AI 운영 결과 대기」를 내리고 **BE 가 Linux 측정 계획을 준비**한다(첫 측정 = 실제 후보 환경 단일 실행의 자원 · 결과 확인 · CUDA · 동시 실행은 쓸 계획이 있을 때 추가). AI 는 측정 조건 · 결과 해석에 협조한다. 개발 PC 수치를 운영 용량 보장으로 쓰지 않고, 이 답만으로 증설 · 새 워커 · CUDA 전환 · 유료 자원을 정하지 않는다 | BE 측정 계획(문서) · 실측 전 | BE · AI |
+| I5 | 운영 규격(`spec.json` 운영 판) · 결과에 규격 해시 싣기 · 모듈 표시명 · `layout` 목록(AI-36 ①~④) — **AI 답(12-02)**: 지금 쓰는 템플릿 · 한도 · `layout` · 표시명을 담은 판을 정확한 판 · 해시로 고정하고 요청 해시를 대조한다. 출처 URL · baked 업로드 가능 여부는 이번 운영 판 연결의 선행조건이 아니다(기존 메타데이터 작업은 지우거나 되돌리지 않음). **운영 사용 판 고정**과 **아마존 공식 검증 완료**는 따로 기록한다 — 이 답은 앞의 것만이다 | 운영 판 고정 방향 해소 · 아마존 공식 검증 별도 | AI |
+| I6 | ~~운영 `over_ratio`~~ → **1.5 확정**(AI-37 — AI 확인 2026-12-01 · ② ⑧). 남은 것: FE 통합 검증(실제 렌더에서 압축 대상 · 결과 확인) | AI 확정 · FE 통합 검증 남음 | FE |
+| I7 | 최초 문구 출처(1차 조합 / 압축) · 재검사 칸 상태를 공개 슬롯 필드에 옮기는 방식 — **AI 답(12-02 · AI-38)**: 채택된 압축 결과만 `compressed`, 나머지는 `composed`. `complete=false` 는 검사 상태 failed 로 두고 범위 부족 사유를 보존한다(AI 단계 실행 실패와 섞지 않음). 내부 처리는 이 값으로 한다 — 공개 필드 값 목록(A9)은 BE–FE 계약으로 맞춘다 | 내부 해소 · 공개 값 BE–FE | AI · FE |
+| I8 | 셀러가 슬롯 문구를 고친 뒤의 검사 경로(출처 0개 · 1개 · 복수) — **AI 답(12-02 · AI-13)**: 출처 블록 검사는 참고 신호이며 슬롯 자체를 settled 로 만들지 않는다. 바뀌지 않은 모든 칸을 재검사하는 범위는 추가하지 않는다. 다중 출처의 원문별 용어 선택 · 슬롯 영어 문구 대조 방식은 AI 검토 중(원문을 이어 붙이지 않음) | 방향 해소 · 다중 출처 대조 검토 | AI · FE |
+| O1 | 스와치 색(5A) · 이미지 정렬 · 초점 | 미합의 | AI → FE |
+| O2 | 규격 버전 동시 지원 수 · 종료 정책 | 미합의 | FE · BE |
+| O3 | ~~텍스트 슬롯 `fontScale` 1.0 → `null` 정규화~~ → **합의(FE 12-01 D6): 블록과 같은 규칙**(현행 1.0 → null, C-1 전환 때 블록과 함께 정규화 없음) · ①로 옮김. 남은 것은 C-1 전환 시점(FE · BE) | 해소(12-01) · 전환 시점 미정 | FE · BE |
+| O4 | `/tasks` `unitType`의 모듈 값 · 모듈 재판정 시도 종류 | 미합의 | BE |
+| O5 | N2 오류 [다시 시도]에 채널 조건을 적용하는지(지금은 최초 분석만 — 채널이 비활성인 동안 막히는 구현 없음). `msg`는 계약 값이 아니고(FE는 `loc`으로 처리) · 거절 때 멱등 키는 `categoryId` 거절의 기존 규칙(키 해제)을 따른다 · 여러 조건이 함께 틀릴 때는 카테고리 조건 뒤(FE는 `loc`으로 처리) | 미합의(N2 재시도 적용만) | BE · FE |
+| O6 | A+가 아닌 `site` 채널(`coupang`)의 분석 시작 처리 · 검증 도입 전에 저장된 작업 영향 · FE 규격 목록에 `coupang` 노출 여부. **정정(12-01)**: ①의 채널 검증(생성 · 수정 400 · 최초 분석 400)은 명세 문구가 채널을 가리지 않아 서버 코드가 `coupang` 등 모든 채널에 적용한다 — 활성 · `site` 일치면 지금처럼 통과, 없는 · 비활성 · 규격 불일치 채널과 채널 없는 `site` 작업의 최초 분석은 새로 400. 이 범위(모든 채널 적용)는 FE 동의(12-03)로 확정했다 — 기존 비활성 규격 작업의 N1 최초 분석 · 중단 뒤 재시작은 기존 400(`body.channelSpecId`) · 조회 · 저장값 보존 · N2 재시도 · N4 resume 유지 | FE 동의(12-03) — 남은 것: 기존 저장 작업에서 400 필드 표시 운영 검증(BE — dev · 운영 데이터 미조회) | BE · FE · AI |
+| O7 | `UploadGuide` 스키마와 현행 서버 응답 키(`modules` · `recommendedCount` · `format` · `maxSizeMb` 등) 불일치 | 미합의 | BE · FE |
+| O8 | `Section.category` 설명 문안 · 원본 규격 · 미판정 · 무효화의 `null` 구분 방법 | 미합의 | BE · FE |
+
+#### ④ 서버 상태 (`feature/aplus-channel-contract` — 구현 완료·서버 배포 대기)
+
+- **채널 검증 · 분석 시작 조건 · 업로드 안내 404**(①): 구현 완료. 생성 · 수정 검증은 `categoryId` 거절과 같은 경로(같은 요청의 다른 필드 · 멱등 키 처리 포함)다.
+  분석 시작 조건은 최초 분석(N1)에만, 카테고리 조건 뒤에 둔다 — 미합의 ③ O5(N2 [다시 시도] 적용)가 정해지면 맞춘다.
+  `specType`만 바꿀 때는 ①(채널 검증은 `channelSpecId`를 보냈을 때)대로 저장된 `channelSpecId`를 다시 확인하지 않는다 — `site` 조합은 최초 분석에서 다시 확인한다.
+  `coupang`(A+ 아닌 `site`)은 활성이면 지금처럼 시작한다(③ O6 — FE 동의 12-03).
+- **A+ 채널 시드**: 마이그레이션 `0021`이 `amazon_us_aplus`(`site`)를 **비활성**으로 넣는다(이미 같은 code 행이 있으면 넣지 않음 · 둘 이상이면 멈춤 ·
+  IDENTITY 순번을 가장 큰 id 뒤로 맞춤 · 작업이 가리키면 downgrade 멈춤). 같은 `0021`이 A+ 저장 표도 만든다(결과 판 행이 있으면 downgrade 멈춤). 표시 이름은 계약 값이 아니다(③ P7). 비활성 시드의 내부 `name` 값 `아마존 A+`는 A 채택(12-02)이다. 활성화 때 보여 줄 표시 이름은 미결이며 따로 관리한다(판매 사이트 이름과도 별개).
+  활성화는 서버 A+ 처리 경로가 준비된 뒤 별도로 한다.
+- **결과 조회 · 텍스트 슬롯 저장(①, FE 12-01 D1 ~ D6)**: 라우터(`app/routers/aplus.py`) · 저장 표(마이그레이션 `0021` ② — 결과 판 · 모듈 · 텍스트 슬롯,
+  `displayOrder` · `order` 는 저장하지 않고 조회 때 계산) · 계약 시험이 있다 — 구현 완료·서버 배포 대기. 결과 판을 만드는 경로(N4 A+ 구성 · 압축 · 재검사)가 없어
+  운영 데이터로는 늘 「결과 판 없음」 응답이다. 슬롯 저장은 슬롯 검사 등록 · 모듈 재판정 렌더를 하지 않는다(③ S · O4 · A11) — `check` null · `rerenderTaskId` null.
+  캔버스 밖 최종 상자 400 · `revision`만 보낸 요청 422 는 FE 동의(12-02)대로 동작한다. **해제 뒤 템플릿 기본 상자 검증은 미구현**이다(③ A3 — 고정 판의 기본값을
+  해석하는 경로가 서버에 없다). 이것은 아래 「결과 판 생성 경로 미연결」과 별개다. 판 고정(`Job.aplus`)은 명세만 있고 서버 구현 전이다.
+  슬롯 저장은 원본 블록을 바꾸지 않는다(번역 실패 경고 · 확인 없는 확정 409 · 재시도 대상 · 재시도 채택 회귀 시험). 출처 블록의 A+ 「사용자수정」 표시는 미구현(③ A12).
+- **A+ 구성 입력 고르기**(② ⑦ — AI-19): `app/flows/aplus_input.py` 의 함수와 시험만 있다 — 작업 흐름(N4 A+ 단계)에는 연결하지 않았다(A+ 단계 인계 AI-32 답 전).
+- **A+ 생성 준비 함수**(작업 흐름 미연결 · 시험만): 결과 판 저장 변환(`app/flows/aplus_result.py` — 값 이름 미정 필드 `state` · `textOrigin` · 생략 `reason`은 호출자가 넘김) ·
+  규격 판 고정 준비(`app/flows/aplus_pin.py` — 판 · sha256 · 원본 바이트 · 저장 자리 없음) · 자동 조판 측정 어댑터(`app/flows/aplus_typeset.py` — 실제 측정 호출 · `system` 저장 없음).
+  결과 판은 작업당 하나(이미 있으면 저장 함수가 멈춤 — 저장 불변식이며, 같은 실행의 재처리 · 중복 전달은 실행 구조[인계 등록 멱등 · 채택 상태 · 채택 한 트랜잭션]가 막는다).
+  조판 어댑터는 AI 칸 상태(조정 불필요 · 해소 · 넘침 남음 · 측정 실패)와 실패 정보를 그대로 보존한다(서버 내부 · 공개 값 아님) — 실제 `adjust_module`(develop) 연결은 가짜 측정기 시험으로만 확인.
+- **A+ 단계 인계 · 슬롯 검사(12-02 AI 답 반영 · 작업 트리 · 운영 흐름 미연결)**: `pipeline/handoff/aplus.py` — 단계 `aplus_*` 의 StageReport
+  (규격 해시 대조 · 기존 실패 분류 · 대상 0 skipped · 누끼 실패와 런타임 부재 → 크롭 진행 · 일반 크롭은 글자 지운 섹션 우선). `pipeline/aplus/slot_check.py` —
+  슬롯 영어 문구 전체 규칙 검사(출처 원문 블록별 · 출처별 고정 용어만 · 라벨 강제 용어 비대상). 결과 판 칸 출처 `compressed`/`composed` · 검사 상태
+  매핑(AI-38)은 `app/flows/aplus_result.py` 내부 값이다. 슬롯 문구 수정 시 지난 자동 줄바꿈 해제(AI-16)는 슬롯 저장에 들어갔다. 워커 · 채택 · 슬롯 검사 등록 · 저장 표는 아직이다.
+- **미구현**: AI 단계 결과 인계(결과 판 생성) · 이미지 슬롯 · 서버 A+ 렌더(FE 내부 A+ 렌더 경로 연결 · A+ 글꼴) · 모듈 판정 렌더 · 진행 판정 · 빈 필수 슬롯 확정 차단 · A+ 최종 렌더 · 산출물(③ A4 · A7 ~ A11 · M · S · P · I 결정 대기).
+  AI 넘침 조판 자동 조정(`pipeline/aplus/typeset.py` · `aplus-typeset/2` — PR #172)도 연결하지 않았다: FE 렌더러의 측정 결과(칸 상자 하나 · 줄 정보 없음)와
+  배치 조정 입력(`layoutAdjust`는 `null`만)이 그 함수의 측정 · 시도 형식과 다르고, 조정값을 렌더에 적용하는지가 정해지지 않았다(`docs/ai/open-questions.md` #97).
+
+### 7.10 판매 사이트 저장 · 채널 검사 상태 (PRD v3.6.4 F-CH-12 · F-LOC-03 · F-SEC-06 · PL-18 · 3차) — **저장 계약 확정(FE 12-01) · 검사 상태 계약 확정(FE 12-03) · 서버 구현(로컬) · 미배포**
+
+> BE 안(11-30)에 FE 가 5문항 모두 동의했다(12-01). FE 는 기존 서버의 `salesSite` 속성 **부재**(미지원)와 지원 서버의 `null`(미선택)을 구분하고, 미지원 서버에는 이 필드를 보내지 않는다 — 실제 사용 시점은 BE 배포와 맞춘다. 목록은 조회 실패 · 빈 목록 · 정상 목록을 FE 가 다른 상태로 처리한다.
+
+- **PM 결정(FE 전달 · 11-30):** 판매 사이트는 `channelSpecId`(규격)와 따로 저장한다 · 원본 규격에서도 고를 수 있다 · **12월 판매 사이트는 아마존만** · 미선택 확인 모달과 「다음부터 보지 않기」는 FE 처리(서버 필드 없음) · 규격 사이트와 판매 사이트 불일치 모달은 PM 결정으로 보류(서버 거절 · 경고 필드 없음).
+- **목록:** `GET /master/sales-sites`(`masterSalesSites`) → `[{ code, name }]`. 로그인 필요(없으면 401 — 다른 마스터 경로의 현행 무인증과 다르다). 활성이고 채널 규칙 행이 있는 사이트만. 아마존 = `amazon`(표현 사전 `site_key` 와 같은 값 — 변환 없음). 규격 code(`amazon_us_aplus` 등)는 재사용하지 않는다.
+- **작업 필드:** `salesSite: string | null` — `JobCreate`(생략 · null = 미선택) · `JobPatch`(생략 = 유지 · null = 해제 · 값 = 확인 뒤 설정) · `Job`(항상 내보냄 · `AbortResponse.job` 포함). 없는 · 비활성 code 는 400 `VALIDATION_ERROR` · `loc: [body, salesSite]`(categoryId 와 같은 경로). `specType` · `channelSpecId` 와의 불일치는 서버가 거절하지 않는다.
+- **채널 규칙 검사 상태 · 표시(계약 확정 — FE 12-03 동의 · 서버 구현(로컬) · 미배포):** 아래 계약은 확정이다. 서버는 채널 결과 수신 · 내부 저장과 공개 필드(`salesSiteCheck` · `channelCheck`) 변환을 로컬 구현했다. 공급 스위치 `PIXLATE_CHANNEL_SUPPLY` 는 기본 꺼짐(`deploy/pixlate.env.example`)이라 켜기 전에 시작한 실행의 결과에서는 두 필드가 `null` 이다.
+  - 근거(BE): 두 필드는 **현재 분석 실행의 명시 기록**으로만 만든다 — 실행 scope 의 검사 연결 표시 · 고정 판매 사이트, 분석 채택 기록의 채널 사전 상태, 섹션 판정 기록의 채널 상태. 지금 DB 의 사전 행 · 판정 행 유무로 추정하지 않고, 기록이 없거나 맞지 않으면 `null`.
+  - 결과 기준(FE 동의(12-03)): 두 필드는 **현재 공개된 분석 결과**에 속한 검사 상태다(섹션 목록과 같은 기준). 최초 분석이 끝나기 전에는 공개된 결과가 없어 `null` · 재분석 중에는 직전 완료 결과의 상태를 유지 · 새 분석이 완료돼 공개 결과가 교체되면 두 필드도 새 실행 기준으로 바뀐다(공급을 끈 새 실행이 완료되면 이전 `checked` 는 남지 않고 `null`). 새 분석의 진행 여부는 JOB-05 로 판단한다. 「공급 꺼짐 = `null`」은 현재 환경변수 값이 아니라 그 결과를 만든 실행의 기록 기준이다.
+  - 의미(AI 확인 — `docs/ai/contract.md` 4.7): 채널 호출 · 응답 실패 = 제외 권고 · 사전 조회 실패 = 검사 불가(그것만으로 제외하지 않음) · 검사 실패 ≠ 정책 위반(실패 섹션에 `channel_policy` 판정 행 없음).
+  - 상태 네 가지: 미선택 / 미검사(사전 조회 실패) / 검사함(위반이면 `channel_policy` 판정 행) / 검사 실패.
+  - 작업 단위 `Job.salesSiteCheck`(`SalesSiteCheck { status: not_selected | unavailable | checked, salesSite, failedSectionCount }` 또는 `null`) · 섹션 단위 `Section.channelCheck`(`completed | failed | not_checked | null` — 대표 제외 사유와 독립 · 섹션 수정으로 바뀌지 않음).
+  - 제외 사유 `auto_channel_failed` 추가 · 대표 사유 우선순위 규제 > 채널 위반 > 채널 검사 실패 > 현지 검사 실패 > 현지. 되살리면 `restored_by_user`.
+  - 표시(FE 12-03): 작업 `unavailable` = N3 검사 기준 영역에 「사이트 규칙 검사를 하지 못했습니다」 · 섹션 `failed` = N3 카드와 선택 섹션 상세에 「채널 판정 실패(자동)」 · 대표 사유가 규제여도 채널 검사 실패는 따로 표시 · 진행 중은 기존 작업 진행 상태(JOB-05).
+  - 출처 구분: 위 필드 구조 · 표시 · 우선순위는 **FE 동의(12-03)**. 「검사 연결 전에는 판매 사이트 선택만으로 `checked` · `completed` 를 표시하지 않는다」는 FE 요청(12-03). 위 결과 기준과 아래 `null` 표현 · 속성 생략 처리는 BE 가 구체화한 호환 규칙을 **FE 가 동의(12-03)** 한 것이다(속성 없음 = 서버 미지원 · `null` = 현재 공개 검사 결과 없음 · `not_selected` · `unavailable` · `checked` 구분 · 재분석 중 직전 완료 결과 유지와 진행은 JOB-05 · 고정 판매 사이트가 현재 선택값과 다르면 이전 사이트 결과로 표시 · 섹션 제외 · 복원으로 검사 상태와 실패 수가 바뀌지 않음). 아래 근거 · 구현 제약은 BE 내부 기준이다.
+  - **채우지 않는 규칙(FE 요청 · 동의(12-03)):** 판매 사이트를 골랐다는 이유만으로 `checked` · `completed` 를 만들지 않는다. 검사 미연결(공급 스위치가 꺼진 채 시작한 실행 — 실행 기록 기준) · 최초 분석 완료 전 · 이 계약 이전 실행은 `salesSiteCheck = null` · `channelCheck = null`(성공으로 채우지 않음). 판정 행이 없다는 사실만으로 상태를 추정하지 않는다.
+  - **호환(FE 동의(12-03)):** 두 필드를 모르는 이전 서버 응답에는 속성이 없다 — 속성 없음 = 서버 미지원으로 보고 채널 검사 상태를 표시하지 않는 것을 권고한다(`salesSite` 의 부재/null 구분과 같은 방식). 지원 서버는 두 속성을 항상 싣고 미적용이면 `null` 이다.
+  - **구현 제약(BE):** `not_selected` 를 내기 위한 「검사 연결 + 미선택」 실행 표시는 판매 사이트 미선택 실행의 묶음 · 직렬화 · 지문을 바꾸지 않는 곳에 둔다 — 실행 scope 에만 두고 해시 대상 manifest 에는 넣지 않는다.
+  - 남은 것(이번 확정과 별개): AI 확인 3개(채널 `content_type` 이름 · identity 키 · 규칙 판 표기 — `docs/ai/open-questions.md` #102) · 실제 사슬 통합 검증 · 배포. 공급 스위치는 배포 뒤에 켠다.
+- **서버(로컬 · 미배포):** 마이그레이션 0023(`sales_site(code PK, name, is_active)` 표 · `amazon` / `Amazon` 1행 — FE 동의는 code 와 응답 모양까지이고 표시 이름 `Amazon` 은 **미확정**(PM) · `job.sales_site` → `sales_site(code)`, 기존 작업 NULL). 목록과 작업 값 검증은 같은 기준(`app/sales_site.py`)이다 — 목록에 안 보이는 code 는 저장하지 않는다. 아마존은 표현 사전에 `site_key = amazon` 채널 행이 있을 때만 보인다.
+- 오퍼레이션 수: 현재 스펙(7.9 A+ 반영 뒤) 67 → 68(`masterSalesSites`, 인벤토리 밖 추가 — 4절 표는 3.4.x 집계 그대로).

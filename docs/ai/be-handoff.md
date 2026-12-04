@@ -269,13 +269,14 @@ FE는 PATCH의 사용자 조정 객체에 편집한 필드만 넣는다(본문�
 
 ### 6.10 글자 굵기 측정 연결 — 미연결(2026-11-26, `open-questions.md` #101)
 
-⑦이 블록마다 굵기 `font_weight`(100 · 300 · 500 · 700 · 900 또는 NULL)를 낸다(결과 스키마 3, 규칙은 `pipeline.md` 7.7절). **지금은 운영 렌더에 반영되지 않는다** — 아래 세 가지가 연결돼야 측정 굵기로 그려진다. 연결 전에는 굵기가 지금과 같다(역할 굵기 400 · 600).
+⑦이 블록마다 굵기 `font_weight`(100 · 300 · 500 · 700 · 900 또는 NULL)를 낸다(결과 스키마 3, 규칙은 `pipeline.md` 7.7절). 아래 네 가지가 모두 연결돼야 측정 굵기로 그려진다. 서버 렌더 글꼴만으로는 연결되지 않는다 — 채택 · 저장과 FE 조판이 연결되기 전에는 역할 굵기(400 · 600)로 그려진다. 항목별 구현 상태는 `status.md` 1절 ⑦ 행이 소유한다.
 
-| 연결할 것 | 지금 | 필요한 것 | 담당 |
-|---|---|---|---|
-| 측정 굵기 저장 | `StyleHandler`가 ⑦ 결과에서 4키(`font_color` · `bg_color` · `est_font_px` · `align`)만 `text_block.style`에 저장한다 | `font_weight`를 `text_block.style`의 선택 키로 함께 저장한다(BE 동의 2026-11-30). 키가 없는 기존 4키 데이터는 지금처럼 역할 굵기로 그린다. `resolve_block`은 `style`에 `font_weight`가 있으면 읽고, 없는 기존 저장값도 그대로 받는다 | BE |
-| 설정 자료의 글꼴 등록 | **등록함(2026-11-30, `role-style@2026-11-30.1`)** — `style_defaults.json`의 `fonts.faces`에 일곱 굵기(100 · 300 · 400 · 500 · 600 · 700 · 900)가 있다 | — `resolve_block`은 `style`에 `font_weight`가 있으면 그 굵기를 낸다 | AI |
-| 렌더 글꼴 | 서버 HTML 렌더의 고정 글꼴(`app/html_render.py` `FONT_FILES`)과 FE 조판이 400 · 600만 쓴다 | Thin · Light · Medium · Bold · Black 추가(BE · FE와 합의, 담당 구분은 BE가 다시 확인 2026-11-30, 일정 미정) | BE · FE |
+| 연결할 것 | 역할 · 연결 요건 | 담당 |
+|---|---|---|
+| 측정 굵기 채택 · 저장 | ⑦ 결과의 `font_weight`를 `text_block.style`의 선택 키로 채택 · 저장한다(BE 동의 2026-11-30). 키가 없는 기존 4키(`font_color` · `bg_color` · `est_font_px` · `align`) 데이터는 역할 굵기로 그린다. `resolve_block`은 `style`에 `font_weight`가 있으면 읽고, 없는 기존 저장값도 그대로 받는다 | BE |
+| 설정 자료의 글꼴 등록 | `style_defaults.json`의 `fonts.faces`에 일곱 굵기(100 · 300 · 400 · 500 · 600 · 700 · 900)를 둔다. `resolve_block`은 `style`에 `font_weight`가 있으면 그 굵기를 낸다 | AI |
+| 서버 렌더 글꼴 | 서버 HTML 렌더의 고정 글꼴(`app/html_render.py` `FONT_FILES`)이 일곱 굵기를 Pretendard v1.3.9 web woff2로 SHA-256 대조해 내준다. 200 · 800은 목록 밖이라 막는다. 고정 글꼴이 바뀌면 렌더 규칙판(`RULE_VERSION`)을 올린다 | BE |
+| FE 조판 글꼴 | FE 조판이 서버 고정본과 같은 파일(같은 SHA-256)로 일곱 굵기를 그린다(BE · FE와 합의, 담당 구분은 BE가 다시 확인 2026-11-30) | FE |
 
 - **화면 결과와 입력 지문은 따로 본다**(BE 요청 2026-11-30). `font_weight`를 저장하기 시작해도 설정 자료에 그 굵기 글꼴이 없으면 그려지는 굵기는 같다. 그러나 렌더 입력 지문은 블록 `style` 전체의 해시(`style_sha256`, `app/flows/downstream.py` `_render_inputs`)를 담으므로 키가 더해진 블록은 지문이 바뀐다. AI 설정 자료의 글꼴 등록(2026-11-30)은 설정 · 글꼴 해시(`app/typeset.py` `style_inputs`)를 바꿔, 배포 뒤 모든 렌더 입력 지문이 이전과 달라진다 — 진행 중이던 미리보기는 새 입력으로 다시 그려진다. BE가 `font_weight`를 저장하기 전에는 그려지는 굵기가 같다. BE가 저장을 켜면 측정 굵기가 렌더 입력으로 나가므로, 그 전에 BE · FE 렌더 글꼴(Thin · Light · Medium · Bold · Black)이 있어야 한다 — 없으면 브라우저가 가까운 굵기나 합성 굵기로 그릴 수 있다. [사용자 결정 2026-11-30]
 
@@ -339,8 +340,8 @@ python -m pipeline.run ocr --split pipeline/samples/synthetic_01/expected/split.
 ### 8.3 채택
 
 - 현재 시도·lease·실행 세대·job 잠금·취소/확정 보호와 `validate_report`의 고정 요청 검증을 유지한다. 현재 의미 입력은 별도 `check.inputKey`로 대조하며 모두 통과할 때 보고 전체를 채택한다. 불일치 시 부분 채택하지 않는다. 거절만으로 새 시도를 등록하지 않으며 별도 등록에는 유효 시도·lease·활성 검사·미완료/미취소 조건을 적용한다. [BE–AI §2.3]
-- 채택 시 자기 producer의 `compliance_flags` 항목만 교체한다(`translation_validation` · `glossary_validation` / `translation_llm_review`). 다른 producer 항목 · 번역문 · 사용자 수정문은 건드리지 않는다. flag의 `external_id` · `glossary_id`는 DB id로 변환한다.
-- LLM 판정 전체(no_risk 포함) · 검사 범위 · `supplied_items`(근거 인용문 원문) · 입력 지문은 채택 인계 payload와 `audit_log.detail`에 보존한다.
+- 채택 시 자기 producer의 `compliance_flags` 항목만 교체한다(`translation_validation` · `glossary_validation` / `translation_llm_review`). 다른 producer 항목 · 번역문 · 사용자 수정문은 건드리지 않는다. flag의 `external_id` · `glossary_id`는 DB id로 변환한다. `translation_llm_review` 항목은 DB id(`dictionary_id`)와 함께 요청 당시 `external_id`와 공급 스냅샷의 `dictionary_verdict_status`를 보존한다(현재 사전 행으로 덮어쓰지 않음 — `contract.md` 7.1 BE 저장 형식, 사용자 결정 2026-12-02).
+- LLM 판정 전체(no_risk 포함) · 검사 범위 · `supplied_items`(근거 인용문 원문) · 입력 지문은 채택 인계 payload에 보존한다. 새 감사 이벤트(`audit_log.detail`)는 필수조건이 아니며, 추가할 때 `action_type` 값을 정한다(사용자 결정 2026-12-02).
 
 ### 8.4 조회 · 집계
 
@@ -361,6 +362,7 @@ python -m pipeline.run ocr --split pipeline/samples/synthetic_01/expected/split.
 
 - `model_call_failed` · `response_invalid`(retryable=true)는 자동 재시도 후보다. 단 LLM 판정(`translation_review`)은 API 요청 단계에서만 1회 재요청하고 BE 작업 자동 재실행은 하지 않는다(8.13 E7). 출력 잘림(`response_invalid` + retryable=false, 분할 `output_truncated`)과 `unsupported_input`은 같은 설정 재시도로 풀리지 않는다 — 설정을 바꾸면 지문이 바뀌어 새 시도가 된다. 한도는 BE 운영값이다.
 - 한도를 넘긴 최종 실패는 검사 실패로 남기고, 번역 직후든 N5 수정 후든 해당 블록에 「⚠ 검사하지 못했습니다」를 표시한다. 2차 규칙 검사 최종 실패의 확정 처리는 8.5를 따른다. 실패를 문제없음 · 검사 완료로 표시하지 않는다.
+- **LLM 판정(`translation_review`) BE 운영값(BE 결정 2026-12-03)**: 사용자 수동 재시도도 두지 않는다 — 검사 작업은 재시도 API 대상이 아니고(누적 한도 0), 같은 입력의 최종 실패는 그대로이며 의미 입력이 바뀔 때만 새로 검사한다. 실패 오류 코드는 AI `failure.kind`를 `TRANSLATION_REVIEW_{KIND}`로 바꾸고, 요청 객체 · 보고 무결성 · 입력 변경은 규칙 검사의 `CHECK_*` · `INPUT_CHANGED`를 같은 뜻으로 쓴다. 등록 실패(키 · 요청 조립 · 지문 계산 불가, 요청 객체 저장 실패)는 진행 중으로 남기지 않고 검사 실패로 본다. 상세 · 공개 표시는 `docs/README.md` 7.1 「LLM 검사 실패 · 재시도」. [사용자 지시 2026-12-03 · 사용자 전달]
 
 ### 8.7 마이그레이션 · 라우팅 — 구현안, 세부 미정
 
@@ -392,7 +394,7 @@ python -m pipeline.run ocr --split pipeline/samples/synthetic_01/expected/split.
 - 규칙 · LLM 결과는 같은 등급의 「규제 검증 결과」 한 신호로 보인다. 화면에 규칙/AI 출처나 불일치 안내를 두지 않는다. 내부 근거 · 결과(두 축 · producer)는 구분해 보존한다.
 - 검사 실패 블록: 「⚠ 검사하지 못했습니다」. 2차 규칙 검사 최종 실패는 추가 확인 없이 통과(8.5). 서버는 추가 확인을 요구하지 않고, 12월 규칙 · LLM 경고와 검사 실패의 확인은 FE 화면에서만 한다 [PM 결정 2026-12-02 · 사용자 전달].
 - `condition_unverifiable`: 확인할 조건(`unverified_conditions`)을 함께 보인다. 같은 블록 · 같은 사전 항목(`external_id`)의 경고가 이미 있으면 하나만 보인다. 금지(regulated) 항목에도 나올 수 있고 칩 분류는 사전 판정값을 유지한다 — 금지 항목을 조건부로 바꾸지 않는다 [AI 회신 2026-12-02 · 사용자 전달]. (이전 표현 「조건부 경고로 보인다」는 2026-10-12 PM 검토 당시 이력)
-- `insufficient_evidence` · `insufficient_context`는 「검사하지 못했습니다」로 표시한다 — 공개 필드 · 상태 이름은 미정(LLM 연결 때) [PM 결정 2026-12-02 · 사용자 전달]. (이전: 12월 계획에서 정한다 — 미결)
+- `insufficient_evidence` · `insufficient_context`는 「검사하지 못했습니다」로 표시한다 [PM 결정 2026-12-02 · 사용자 전달]. 공개 전달 형식은 같은 `prohibited_expression` 신호의 LLM 축(`judgment: undetermined` · `undeterminedReason`)이며, 진행 중(`llmCheck` in_progress)과 구분되고 확정을 막지 않는다 [FE 합의 2026-12-03 · 사용자 전달 — OpenAPI `ReviewSignal.undeterminedReason`]. (이전: 공개 필드 · 상태 이름은 미정(LLM 연결 때) · 그 전: 12월 계획에서 정한다 — 이력)
 - 사전 기록만 근거인 risk(`basis_summary=dictionary_only`)를 법규 위반 확정처럼 표시하지 않는다.
 - regulated·conditional 매칭의 원판정값·사전 ID·span과 강제 용어 신호 `type=mandatory_term_unapplied`를 보존한다. 이 신호는 `producer=glossary_validation`이 소유·교체한다. 2차 공개 코드는 금지·조건부 모두 `prohibited_expression`으로 FE·PM 확정이며, 판정 구분은 BE 공개 필드 `regulationVerdict`(사전 원판정값)로 한다 [AI 회신 2026-12-01 AI-30 · 사용자 전달]. Notion A9의 강제 용어 미적용 제외 제안은 PM 미승인이며 2차 ConfirmRequest의 실제 확인 범위와 구분한다(`contract.md` 7.1). [BE–AI §3.3 A9]
 - 공개 상태·확정 거절 응답은 8.10을 따른다. 검사 실패 · 경고 확인용 추가 신호 코드(`check_failed` 등)와 warningKey는 두지 않는다 — 12월 확인은 FE 화면에서만 [PM 결정 2026-12-02 · 사용자 전달](이전: #82를 따른다 — 이력). AI 집계값을 경고 코드 · 확정 정책으로 직접 연결하지 않는다.
@@ -456,7 +458,9 @@ python -m pipeline.run ocr --split pipeline/samples/synthetic_01/expected/split.
 | E6 | 규칙 검사 신호의 `reason`(현재 null)을 사전 사유로 채울지 정한다 | 규칙 · LLM 결과는 같은 등급 한 신호(8.11) — 한쪽만 설명이 있으면 화면이 고르지 않다. AI 생성 설명이 아닌 선택 사항 | BE · PM |
 | E7 | LLM 호출 시간 제한 · 출력 상한 · 분할 크기 · 재시도 운영값을 정한다 | 실측에서 개발 잠정값 60초로 화장품 섹션 호출 4회 중 2회 시간 초과, 출력 상한 16,384로 40회 중 11회 응답 잘림(같은 설정 재시도 불가) — 실패면 설명 대신 「⚠ 검사하지 못했습니다」 | BE(실행 정책) · AI(config 기본값은 사용자 확정) |
 
-**남은 것**: 운영 LLM 실행 · 판단 이유 저장 · API 신호 변환 · 화면 표시 확인(최종 통합 연결), LLM 공개 필드 · 상태 이름(미정), 출처 표시(`verdict_basis`, E4), LLM 호출의 출력 상한 · 분할 크기(E7). (2026-12-02 정리 — 「같은 코드 다중 신호의 경고 확인 식별(#82 warningKey)」 · 「LLM 최종 실패의 확인 절차와 근거 부족 판정의 표시(#81)」는 FE 화면 확인 · 「검사하지 못했습니다」 표시로 정해져 남은 것에서 뺐다 [PM 결정 2026-12-02 · 사용자 전달])
+**공개 연결(2026-12-03)**: LLM 공개 필드 · 상태 이름은 정해졌다 — 블록 `llmCheck`(규칙 `check`와 같은 모양 · 독립), 같은 신호의 LLM 축 `judgment` · `undeterminedReason` · `judgmentReason`(LLM 판단 이유) · `unverifiedConditions`, `reason` = 규칙 사전 사유, `regulationVerdict` = 고정 사전값, 최신 규칙 신호는 LLM 진행 · 실패와 관계없이 유지, 확정은 `llmCheck`로 막지 않음(진행 중 버튼 비활성은 FE 화면 정책) [FE 합의 2026-12-03 · 사용자 지시 2026-12-03]. 정본은 OpenAPI `TextBlock.llmCheck` · `ReviewSignal`, BE 연결 상태는 `status.md` ⑧.
+
+**남은 것**: 실제 모델 호출 실측(BE 연결은 기본 실제 경로 — `run_translation_review(llm=None)` · 설정 `[translation_review]` 기존 값 · cpu 워커 `GEMINI_API_KEY`, 대역 시험만 2026-12-03) · 운영 활성화(유료 호출) · 화면 표시 확인(최종 통합 연결), 출처 표시(`verdict_basis`, E4), LLM 호출의 출력 상한 · 분할 크기(E7). (2026-12-02 정리 — 「같은 코드 다중 신호의 경고 확인 식별(#82 warningKey)」 · 「LLM 최종 실패의 확인 절차와 근거 부족 판정의 표시(#81)」는 FE 화면 확인 · 「검사하지 못했습니다」 표시로 정해져 남은 것에서 뺐다 [PM 결정 2026-12-02 · 사용자 전달])
 
 ## 9. 긴 섹션 타일 OCR 인계(2026-10-13)
 

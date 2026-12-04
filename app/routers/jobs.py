@@ -15,6 +15,9 @@ from sqlalchemy.orm import Session
 from app import idempotency
 from app.category_mapping import CategoryMappingConflict, resolve_internal_category
 from app.db import get_db
+from app.job_access import ACTIVE_JOB_SQL, NOT_REMOVED_SQL, job_visible
+from app.sales_site import is_selectable as is_selectable_sales_site
+from app.sales_site import sales_site_check
 from app.security import get_current_seller
 
 router = APIRouter(tags=["Jobs"])
@@ -35,6 +38,7 @@ class JobCreate(BaseModel):
     targetLanguage: Optional[str] = Field(default="en", examples=["en"])
     specType: str = Field(default="original", examples=["original"])
     channelSpecId: Optional[int] = None
+    salesSite: Optional[str] = Field(default=None, examples=["amazon"])  # 판매 사이트 code · 생략 · null = 미선택
     categoryId: Optional[int] = None
     keywords: list[str] = Field(default_factory=list, examples=[["moisture", "cream"]])
     imageType: Optional[ImageContinuity] = None
@@ -51,6 +55,7 @@ class JobPatch(BaseModel):
     targetLanguage: Optional[str] = None
     specType: Optional[SpecType] = None
     channelSpecId: Optional[int] = None
+    salesSite: Optional[str] = None  # 생략 = 유지 · null = 선택 해제 · 값 = 확인 뒤 설정
     categoryId: Optional[int] = None
     keywords: Optional[list[str]] = None
     imageType: Optional[ImageContinuity] = None
@@ -61,8 +66,8 @@ class JobPatch(BaseModel):
 _PATCH_COLUMNS = {
     "productName": "product_name", "productCode": "product_code", "targetCountry": "target_country",
     "regulatoryClass": "regulatory_class", "targetLanguage": "target_lang", "specType": "spec_type",
-    "channelSpecId": "channel_spec_id", "imageType": "image_type",
-}
+    "channelSpecId": "channel_spec_id", "imageType": "image_type", "salesSite": "sales_site",
+}  # salesSite 는 _sales_site 확인을 통과한 뒤에만 쓴다(patch_job)
 _NOT_NULL = {"specType", "keywords"}  # DB NOT NULL(spec_type) · 계약상 배열(keywords) — null 은 받지 않는다
 
 
@@ -74,14 +79,14 @@ def _validation_error(message: str, fields: list[dict[str, Any]] | None = None) 
 
 
 def job_payload(db: Session, job_id: int, seller_id: int) -> Optional[dict[str, Any]]:
-    """계약 `Job`. 남의 작업이면 None."""
+    """계약 `Job`. 남의 작업 · 카드 삭제한 작업(LIB-02 — 셀러에게 없는 작업)이면 None."""
     r = db.execute(
         text(
             "SELECT id, status, current_step, user_facing_status, product_name, product_code, "
             "brand_id, target_country, regulatory_class, target_lang, spec_type, "
-            "channel_spec_id, display_category_id, internal_category, image_type, is_saved, "
-            "created_at, updated_at "
-            "FROM job WHERE id = :id AND seller_id = :s"
+            "channel_spec_id, sales_site, display_category_id, internal_category, image_type, is_saved, "
+            "created_at, updated_at, current_analysis_task_id "
+            f"FROM job WHERE id = :id AND seller_id = :s AND {NOT_REMOVED_SQL}"
         ),
         {"id": job_id, "s": seller_id},
     ).mappings().first()
@@ -107,6 +112,9 @@ def job_payload(db: Session, job_id: int, seller_id: int) -> Optional[dict[str, 
         "targetLanguage": r["target_lang"],
         "specType": r["spec_type"],
         "channelSpecId": r["channel_spec_id"],
+        "salesSite": r["sales_site"],
+        # 현재 분석 실행의 채널 검사 요약(미적용이면 null — 항상 싣는다). 근거는 그 실행의 명시 기록뿐(app.sales_site)
+        "salesSiteCheck": sales_site_check(db, r["current_analysis_task_id"]),
         "categoryId": r["display_category_id"],
         "internalCategory": r["internal_category"],
         "keywords": keywords,
@@ -145,6 +153,42 @@ def _category(db: Session, category_id: Optional[int]) -> Optional[str]:
         raise HTTPException(status_code=500, detail={"code": "INTERNAL_ERROR", "message": "category mapping is inconsistent"}) from e
 
 
+def _channel_spec(db: Session, channel_spec_id: Optional[int], spec_type: Optional[str]) -> None:
+    """보낸 channelSpecId 확인(계약 JobCreate·JobPatch.channelSpecId — README 7.9 ①): 채널이 있고, 지금 활성이고,
+    그 채널의 specType 이 기준 specType(생성 = 요청 값, 수정 = 같은 요청 값 없으면 저장값)과 같아야 한다.
+
+    아니면 400 VALIDATION_ERROR(details.fields loc body.channelSpecId — 새 error.code · details.reason 없음)이고
+    아무것도 바꾸지 않는다(categoryId 거절과 같은 경로). msg 문자열은 계약 값이 아니다(FE 는 loc 로만 처리).
+    None(생략 · null)은 조회하지 않는다.
+    """
+    if channel_spec_id is None:
+        return
+    row = None
+    if 0 < channel_spec_id <= _BIGINT_MAX:
+        row = db.execute(text("SELECT spec_type, is_active FROM channel_spec WHERE id = :c"), {"c": channel_spec_id}).mappings().first()
+    if row is not None and row["is_active"] is True and row["spec_type"] == spec_type:
+        return
+    db.rollback()
+    if row is None:
+        msg = "unknown channel spec"
+    elif row["is_active"] is not True:
+        msg = "channel spec is not active"
+    else:
+        msg = "channel spec does not match specType"
+    raise _validation_error("invalid channelSpecId", [{"loc": ["body", "channelSpecId"], "msg": msg}])
+
+
+def _sales_site(db: Session, code: Optional[str]) -> None:
+    """보낸 salesSite 확인(계약 JobCreate · JobPatch.salesSite): 판매 사이트 목록(masterSalesSites)에 있는 code 만 받는다.
+    아니면 400 VALIDATION_ERROR(details.fields loc body.salesSite — details.reason 없음)이고 아무것도 바꾸지 않는다
+    (categoryId 거절과 같은 경로). msg 는 계약 값이 아니다. None(생략 · null = 미선택)은 조회하지 않는다.
+    specType · channelSpecId 와 맞추지 않는다(규격과 다른 축 — 불일치 허용)."""
+    if code is None or is_selectable_sales_site(db, code):
+        return
+    db.rollback()
+    raise _validation_error("invalid salesSite", [{"loc": ["body", "salesSite"], "msg": "unknown or unavailable sales site"}])
+
+
 def _replace_keywords(db: Session, job_id: int, keywords: list[str]) -> None:
     db.execute(text("DELETE FROM job_keyword WHERE job_id = :j"), {"j": job_id})
     for i, kw in enumerate(keywords, start=1):
@@ -162,19 +206,21 @@ def _insert(db: Session, body: JobCreate, seller_id: int) -> tuple[int, dict[str
     ).first() is None:
         raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": "brand not found"})
     internal_category = _category(db, body.categoryId)
+    _channel_spec(db, body.channelSpecId, body.specType)
+    _sales_site(db, body.salesSite)
     job_id = db.execute(
         text(
             "INSERT INTO job (seller_id, brand_id, product_name, product_code, "
             "target_country, regulatory_class, target_lang, spec_type, "
-            "channel_spec_id, display_category_id, internal_category, image_type, user_facing_status) "
+            "channel_spec_id, sales_site, display_category_id, internal_category, image_type, user_facing_status) "
             "VALUES (:s, :brand, :pname, :pcode, :country, :regclass, :lang, :spec, "
-            ":chspec, :cat, :icat, :itype, 'draft') RETURNING id"
+            ":chspec, :site, :cat, :icat, :itype, 'draft') RETURNING id"
         ),
         {
             "s": seller_id, "brand": body.brandId, "pname": body.productName,
             "pcode": body.productCode, "country": body.targetCountry,
             "regclass": body.regulatoryClass, "lang": body.targetLanguage,
-            "spec": body.specType, "chspec": body.channelSpecId, "cat": body.categoryId,
+            "spec": body.specType, "chspec": body.channelSpecId, "site": body.salesSite, "cat": body.categoryId,
             "icat": internal_category, "itype": body.imageType,
         },
     ).scalar_one()
@@ -248,6 +294,46 @@ def create_job(
     return payload
 
 
+RECENT_JOBS_LIMIT = 4  # H0 최근 작업 최대 건수(PM 11-30)
+
+# 작업의 「마지막으로 바뀐 때」 유효 시각(PM 12-02): 기록(last_changed_at — 0022)이 있으면 그 값, 기록 없는 옛 작업은 생성 시각.
+# 조회 때만 대신하고 DB 를 일괄 갱신하지 않는다. last_activity_at(24시간 자동 취소 기산점)과는 다른 값이다.
+JOB_CHANGED_AT_SQL = "COALESCE(j.last_changed_at, j.created_at)"
+
+
+@router.get("/jobs", summary="API-JOB-01 작업 목록 — H0 최근 작업 (DB)")
+def list_recent_jobs(db: Session = Depends(get_db), seller_id: int = Depends(get_current_seller)):
+    """H0 최근 작업(PRD F-ACC-09 · PM 11-30 · 12-02): 셀러의 모든 브랜드 · 취소 · 카드 삭제(LIB-02) 작업 제외(ACTIVE_JOB_SQL) ·
+    마지막으로 바뀐 때 최신순 · 최대 4건. 마지막으로 바뀐 때 = JOB_CHANGED_AT_SQL(기록 없으면 생성 시각) · 같으면 jobId 큰 것 먼저.
+    저장하지 않은 작업(is_saved=false)은 삭제가 아니므로 그대로 보인다."""
+    rows = db.execute(
+        text(
+            "SELECT j.id, j.brand_id, b.name_ko, b.name_en, j.product_name, j.target_country, j.target_lang, "
+            f"j.user_facing_status, {JOB_CHANGED_AT_SQL} AS changed_at "
+            "FROM job j JOIN brand b ON b.id = j.brand_id "
+            f"WHERE j.seller_id = :s AND {ACTIVE_JOB_SQL} "
+            "ORDER BY changed_at DESC, j.id DESC LIMIT :n"
+        ),
+        {"s": seller_id, "n": RECENT_JOBS_LIMIT},
+    ).mappings().all()
+    return {
+        "items": [
+            {
+                "jobId": r["id"],
+                "brandId": r["brand_id"],
+                "brandNameKo": r["name_ko"],
+                "brandNameEn": r["name_en"],
+                "productName": r["product_name"],
+                "targetCountry": r["target_country"],
+                "targetLanguage": r["target_lang"],
+                "userFacingStatus": r["user_facing_status"],
+                "lastChangedAt": r["changed_at"].isoformat(),
+            }
+            for r in rows
+        ]
+    }
+
+
 @router.get("/jobs/{job_id}", summary="API-JOB-03 작업 조회(상태+N1 입력값) (DB)")
 def get_job(job_id: int, db: Session = Depends(get_db), seller_id: int = Depends(get_current_seller)):
     r = job_payload(db, job_id, seller_id)
@@ -266,7 +352,7 @@ def patch_job(
     """보낸 필드만 갱신한다(생략은 그대로, null 은 비움). draft/N1 에서만 허용, 아니면 409 INVALID_STATE.
     남의 작업·없는 작업은 404 NOT_FOUND. 검증 실패는 400 VALIDATION_ERROR 이고 아무것도 바꾸지 않는다."""
     job = db.execute(
-        text("SELECT id, status, current_step FROM job WHERE id = :j AND seller_id = :s FOR UPDATE"),
+        text(f"SELECT id, status, current_step, spec_type FROM job WHERE id = :j AND seller_id = :s AND {NOT_REMOVED_SQL} FOR UPDATE"),
         {"j": job_id, "s": seller_id},
     ).mappings().first()
     if job is None:
@@ -291,6 +377,8 @@ def patch_job(
         raise HTTPException(status_code=409, detail={
             "code": "INVALID_STATE", "message": f"N1 값은 draft/N1 에서만 바꿀 수 있다({job['current_step']}/{job['status']})"})
 
+    if "channelSpecId" in sent:  # 보냈을 때만 — 기준 specType 은 같은 요청 값, 없으면 저장값(JobPatch.channelSpecId)
+        _channel_spec(db, body.channelSpecId, body.specType if "specType" in sent else job["spec_type"])
     sets, params = [], {"j": job_id}
     for f in sorted(sent & _PATCH_COLUMNS.keys()):
         sets.append(f"{_PATCH_COLUMNS[f]} = :{f}")
@@ -299,6 +387,8 @@ def patch_job(
         sets += ["display_category_id = :categoryId", "internal_category = :icat"]
         params["categoryId"] = body.categoryId
         params["icat"] = _category(db, body.categoryId)
+    if "salesSite" in sent:  # 보냈을 때만(생략 = 유지). 거절이면 위의 어떤 변경도 쓰지 않는다
+        _sales_site(db, body.salesSite)
     if "keywords" in sent:
         _replace_keywords(db, job_id, body.keywords)
     if sets or "keywords" in sent:
@@ -329,6 +419,8 @@ def analyze(job_id: int, response: Response, db: Session = Depends(get_db), sell
     최초(N1)는 기존 게이트 뒤에 카테고리(필수 · 지금 leaf)를 확인한다 — N2 오류 재시도는 기존 작업 호환을 위해 확인하지 않는다."""
     from app.flows.analysis import StartRejected, start_analysis  # 지연 임포트(파이프라인 설정 로드)
 
+    if not job_visible(db, job_id, seller_id):  # 카드 삭제한 작업은 없는 작업(LIB-02)
+        raise HTTPException(status_code=404, detail="job not found")
     try:
         r = start_analysis(db, job_id, seller_id)
     except StartRejected as e:
@@ -346,7 +438,7 @@ def get_tasks(job_id: int, db: Session = Depends(get_db), seller_id: int = Depen
     from app.flows.status import task_status
 
     job = db.execute(
-        text("SELECT id, status, current_step, user_facing_status FROM job WHERE id = :id AND seller_id = :s"),
+        text(f"SELECT id, status, current_step, user_facing_status FROM job WHERE id = :id AND seller_id = :s AND {NOT_REMOVED_SQL}"),
         {"id": job_id, "s": seller_id},
     ).mappings().first()
     if not job:
@@ -363,10 +455,7 @@ def retry_task(job_id: int, task_id: int, db: Session = Depends(get_db), seller_
     from app.flows import retry_plan
     from app.flows.status import USER_RETRY_TYPES
 
-    if not db.execute(
-        text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s"),
-        {"j": job_id, "s": seller_id},
-    ).first():
+    if not job_visible(db, job_id, seller_id):
         raise HTTPException(status_code=404, detail="job not found")
     t = db.execute(
         text("SELECT * FROM job_async_task WHERE id = :t AND job_id = :j"),
@@ -430,7 +519,7 @@ def resume_job(job_id: int, db: Session = Depends(get_db), seller_id: int = Depe
     from app import execution
     from app.flows import downstream
 
-    if not db.execute(text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s"), {"j": job_id, "s": seller_id}).first():
+    if not job_visible(db, job_id, seller_id):
         raise HTTPException(status_code=404, detail="job not found")
     try:
         r = downstream.retry_job(db, job_id)
@@ -471,7 +560,7 @@ def abort_job(job_id: int, db: Session = Depends(get_db), seller_id: int = Depen
     from app.flows.analysis import abort_analysis
     from app.flows.common import set_job_state
 
-    if not db.execute(text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s"), {"j": job_id, "s": seller_id}).first():
+    if not job_visible(db, job_id, seller_id):
         raise HTTPException(status_code=404, detail="job not found")
     job = execution.lock_job(db, job_id)
     step = job["current_step"]

@@ -51,7 +51,7 @@ def return_to_review(db: Session, job_id: int, seller_id: int) -> dict[str, Any]
     거절(ReturnRejected)이면 쓰기 없이 올린다 — 호출자가 롤백한다."""
     from app.flows import downstream, text_check
 
-    if not db.execute(text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s"), {"j": job_id, "s": seller_id}).first():
+    if not db.execute(text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s AND content_removed_reason IS NULL"), {"j": job_id, "s": seller_id}).first():
         raise ReturnRejected(404, "JOB_NOT_FOUND", "job not found")
     job = execution.lock_job(db, job_id)
     if job["status"] != "failed" or job["current_step"] != "N6":
@@ -69,7 +69,10 @@ def return_to_review(db: Session, job_id: int, seller_id: int) -> dict[str, Any]
     for s in common.visible_sections(db, job_id, include_only=True):
         pv = downstream.ensure_preview_for_restore(db, job_id, s["id"])
         ck = text_check.ensure_for_job(db, job_id, s["id"], origin="restore")  # N5 섹션 복원과 같은 등록 기준
-        ids += [t for t in (pv, ck) if t]
+        from app import llm_review
+
+        lr = llm_review.ensure_for_job(db, job_id, s["id"], origin="restore")  # LLM 판정도 같은 기준(활성일 때만)
+        ids += [t for t in (pv, ck, lr) if t]
     set_job_state(db, job_id, status="review", step="N5", ufs="reviewing")
     db.commit()
     execution.dispatch(ids)

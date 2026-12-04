@@ -45,8 +45,12 @@ VERDICT_TYPE = {  # OpenAPI VerdictType: verdict_status(+대체 표현 유무)�
     ("policy", True): "channel_policy",
     ("policy", False): "channel_policy",
 }
-# section.exclusion_reason(사용자 결정 2026-10-08: PRD 문자열). 우선순위: 규제 > 현지 판정 실패 > 현지 제외
+# section.exclusion_reason(사용자 결정 2026-10-08: PRD 문자열). 우선순위: 규제 > 채널 위반 > 채널 판정 실패 > 현지 판정 실패 > 현지 제외
+# (채널 두 값은 PRD F-SEC-06 · F-LOC-03 순서 — 갈래3 계약안 4절). 채널 결과는 채널 부분이 실린 묶음에서만 생긴다(공급 스위치 기본 꺼짐).
 EXCL_REGULATORY, EXCL_LOCAL_FAILED, EXCL_LOCAL = "auto_regulatory", "auto_local_failed", "auto_local"
+EXCL_CHANNEL = "auto_channel"  # 정본 ExclusionReason enum 에 있음
+# 정본 enum 에 아직 없음 — FE 통합 확인 본문(채널 항목) 합의 · 정본 반영 전에는 채널 공급 스위치를 켜지 않는다(A 결정 12-02 · 내부 저장까지)
+EXCL_CHANNEL_FAILED = "auto_channel_failed"
 LOCAL_JUDGE_FAILED = "LOCAL_JUDGE_FAILED"
 LOCAL_DICT_UNAVAILABLE = "LOCAL_DICT_UNAVAILABLE"
 
@@ -73,6 +77,26 @@ def _require_leaf_category(db: Session, category_id: int | None) -> None:
     raise StartRejected(400, "VALIDATION_ERROR", message, fields=[{"loc": ["body", "categoryId"], "msg": msg}])
 
 
+def _require_site_channel(db: Session, spec_type: str | None, channel_spec_id: int | None) -> None:
+    """최초 분석의 채널 조건(analyzeStart 「최초 분석의 채널 조건」 · README 7.9 ①) — 저장된 specType 이 site 이면 저장된
+    channelSpecId 가 있고, 그 채널이 지금 활성이고 specType 이 site 여야 한다. 아니면 400 VALIDATION_ERROR ·
+    details.fields(loc body.channelSpecId) — 실행 · 시도를 만들지 않고, 원본 경로나 다른 규격으로 바꿔 진행하지 않는다.
+    site 가 아니면 보지 않는다(원본 규격 작업은 지금 그대로). msg 문자열은 계약 값이 아니다.
+    """
+    if spec_type != "site":
+        return
+    if channel_spec_id is None:
+        message, msg = "channelSpecId is required", "channel spec is required"
+    else:
+        row = db.execute(text("SELECT spec_type, is_active FROM channel_spec WHERE id = :c"), {"c": channel_spec_id}).mappings().first()
+        if row is not None and row["is_active"] is True and row["spec_type"] == "site":
+            return
+        message = "invalid channelSpecId"
+        msg = ("unknown channel spec" if row is None else
+               "channel spec is not active" if row["is_active"] is not True else "channel spec is not a site spec")
+    raise StartRejected(400, "VALIDATION_ERROR", message, fields=[{"loc": ["body", "channelSpecId"], "msg": msg}])
+
+
 def _content_allowlist() -> set[str] | None:
     """content_type 허용 목록. 목록 확정 전에는 BE가 허용값을 만들지 않는다(D7) — 설정이 없으면 검사하지 않는다."""
     import os
@@ -81,11 +105,23 @@ def _content_allowlist() -> set[str] | None:
     return {x.strip() for x in raw.split(",") if x.strip()} if raw else None
 
 
+CHANNEL_SUPPLY_ENV = "PIXLATE_CHANNEL_SUPPLY"
+CHANNEL_CHECK_SCOPE_KEY = "channel_check"  # 분석 실행 scope: 이 실행에 채널 검사가 연결됐다(공급 켜짐) — app.sales_site.sales_site_check 가 읽는다
+
+
+def channel_supply_enabled() -> bool:
+    """판매 사이트 채널 행 공급 스위치(기본 꺼짐 — A 결정 12-02). 켜기 전 조건: 소비 코드 배포 · FE 통합 확인(채널 항목 ·
+    auto_channel_failed) 합의 · 정본 반영. 꺼져 있으면 분석 실행에 판매 사이트를 싣지 않아 묶음 · 지문이 이전과 같다."""
+    import os
+
+    return os.getenv(CHANNEL_SUPPLY_ENV, "").strip() == "1"
+
+
 # ---------------------------------------------------------------------------------------------------------
 # 시작 (ANL-01)
 # ---------------------------------------------------------------------------------------------------------
 def start_analysis(db: Session, job_id: int, seller_id: int) -> dict[str, Any]:
-    owned = db.execute(text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s"), {"j": job_id, "s": seller_id}).first()
+    owned = db.execute(text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s AND content_removed_reason IS NULL"), {"j": job_id, "s": seller_id}).first()
     if not owned:
         raise StartRejected(404, "JOB_NOT_FOUND", "job not found")
     job = execution.lock_job(db, job_id)
@@ -126,16 +162,28 @@ def start_analysis(db: Session, job_id: int, seller_id: int) -> dict[str, Any]:
     # 거절이면 호출자가 rollback 한다(위 sha256 보충도 되돌아간다).
     if job["current_step"] == "N1":
         _require_leaf_category(db, job["display_category_id"])
+        # 최초 분석의 채널 조건(analyzeStart · README 7.9 ①) — 카테고리 다음 자리(여러 조건이 함께 틀릴 때의 순서 = FE 합의 · 사용자 전달 12-01).
+        # N2 [다시 시도]에도 적용할지는 미합의(README 7.9 ③ O5) — 지금은 카테고리와 같이 최초 분석에만 둔다.
+        _require_site_channel(db, job["spec_type"], job["channel_spec_id"])
     sources = [{"source_image_id": r["id"], "upload_order": r["upload_order"], "key": r["file_url"], "sha256": r["sha256"],
                 "width": r["width"], "height": r["height"]} for r in rows]
     manifest = {
         "stage": "analyze", "job_id": job_id, "sources": sources, "target_country": job["target_country"],
         "regulatory_class": job["regulatory_class"], "analyzer": ai_adapters.analyzer().impl_version,
     }
-    run_id = execution.create_run(db, job_id, "analysis", {
+    scope = {
         "source_image_ids": [s["source_image_id"] for s in sources], "target_country": job["target_country"],
         "regulatory_class": job["regulatory_class"],
-    })
+    }
+    # 판매 사이트(채널 판정 대상)는 공급 스위치가 켜졌고 고른 작업일 때만 실행 scope · manifest 에 고정한다(15-10 ⑤ · PL-18 규격과 무관).
+    # 그 밖에는 키를 싣지 않아 scope · manifest · 묶음이 이전과 같다
+    if channel_supply_enabled():
+        # 채널 검사가 연결된 실행이라는 명시 기록(공개 salesSiteCheck 의 근거 — 사전 · 판정 행 유무로 추정하지 않는다). 실행 scope 에만 두고
+        # 해시 대상 manifest 에는 넣지 않는다 — 판매 사이트를 고르지 않은 실행의 manifest · 묶음 · 지문은 스위치와 무관하게 같다
+        scope[CHANNEL_CHECK_SCOPE_KEY] = True
+        if job.get("sales_site"):
+            manifest["sales_site"] = scope["sales_site"] = job["sales_site"]
+    run_id = execution.create_run(db, job_id, "analysis", scope)
     run = execution.lock_task(db, run_id)
     att = execution.create_attempt(db, run=run, stage="analyze", unit_id=job_id, manifest=manifest, target_count=len(sources),
                                    max_retry=N2_MAX_RETRY)
@@ -184,7 +232,7 @@ def _execute_analyze(attempt_id: int, calls: dict) -> dict[str, Any]:
         with tempfile.TemporaryDirectory(prefix=f"px-analyze-{attempt_id}-") as tmp:
             tmpd = Path(tmp).resolve()
             try:
-                bundle = build_bundle(m["target_country"], m["regulatory_class"])
+                bundle = build_bundle(m["target_country"], m["regulatory_class"], sales_site=m.get("sales_site"))
             except BundleError as e:
                 return report(attempt_id, submit(lease, failed_envelope(lease, e.code, str(e), e.retryable)))
             store = get_store()
@@ -390,6 +438,9 @@ class AnalyzeHandler:
         verify = {"key_map": key_map, "warnings": [w.model_dump(mode="json") for w in res.warnings],
                   "bundle_sha256": bundle["sha256"], "local_dictionary": bundle["local"]["status"],
                   "split_fallbacks": fallbacks, "merge_fallbacks": merge_fallbacks}
+        if bundle.get("channel") is not None:  # 채널 부분이 실린 실행만 — 고정 묶음의 채널 사전 상태를 실행 기록으로 남긴다(공개 salesSiteCheck 근거)
+            verify["channel_dictionary"] = bundle["channel"]["status"]
+            verify["channel_site_key"] = bundle["channel"]["site_key"]
         return AdoptOutcome(status="done", verify_result=verify, dispatch=ids)
 
     def after_failure(self, db: Session, attempt: dict[str, Any], error_code: str, retryable: bool) -> list[int]:
@@ -509,7 +560,7 @@ def execute_judge(attempt_id: int) -> dict[str, Any]:
                 return {"attemptId": attempt_id, "ran": True, "leaseLost": True}
         if not isinstance(out, ai_adapters.JudgeOutcome):
             out = ai_adapters.JudgeOutcome.model_validate(out)
-        payload = {"judge": out.model_dump(mode="json")}
+        payload = {"judge": ai_adapters.judge_payload(out)}  # 채널 결과가 없으면 channel 키 없음(이전과 같은 모양)
         if out.regulatory.status != "ok":
             env = Envelope(outcome="failed", target_count=1, input_fingerprint=lease.fingerprint, impl_version=jd.impl_version,
                            payload={**payload, "error_code": "REGULATORY_JUDGE_FAILED", "message": out.regulatory.error or "",
@@ -602,6 +653,25 @@ def _persist_judge(db: Session, ctx: AdoptContext, out: ai_adapters.JudgeOutcome
         bad_m = [x.match_key for x in out.matches if x.dictionary_ref in local_refs]
         if bad_f or bad_v or bad_m:
             problems.append(f"현지 검사 {out.local.status} 인데 현지 결과가 있다(finding {bad_f}·판정 {bad_v}·매칭 {bad_m})")
+    # 채널 상태도 입력(묶음)과 일치해야 한다(contract.md 4.7): 채널 부분이 없으면 채널 결과 없음, 행이 실렸으면 완료 또는 실패,
+    # 사전 조회 실패(unavailable)면 미검사만. 검사하지 못한 섹션(실패 · 미검사)에는 채널 결과(finding · 판정 · 매칭)가 없어야 한다
+    channel_part = bundle.get("channel")
+    channel_refs = {r for r, e in refs.items() if e["dict_type"] == "channel"}
+    if channel_part is None:
+        if out.channel is not None:
+            problems.append(f"채널 부분이 없는 묶음인데 채널 결과 {out.channel.status}")
+    elif out.channel is None:
+        problems.append("채널 부분이 실린 묶음인데 채널 결과가 없다")
+    elif channel_part["status"] == "ok" and out.channel.status == "not_inspected":
+        problems.append("채널 사전이 공급됐는데 채널 미검사")
+    elif channel_part["status"] != "ok" and out.channel.status != "not_inspected":
+        problems.append(f"채널 사전이 공급되지 않았는데 채널 검사 {out.channel.status}(not_inspected 만 허용)")
+    if out.channel is None or out.channel.status != "ok":
+        bad = ([f.finding_key for f in out.findings if set(f.dictionary_refs) & channel_refs]
+               + [v.verdict_key for v in out.verdicts if v.dictionary_ref in channel_refs]
+               + [x.match_key for x in out.matches if x.dictionary_ref in channel_refs])
+        if bad:
+            problems.append(f"채널 검사 {out.channel.status if out.channel else '대상 아님'} 인데 채널 결과가 있다 {bad}")
     if out.policy is None:
         problems.append("정책 적용 정보(policy) 누락")
     if not isinstance(out.inspection, dict) or not out.inspection:
@@ -637,12 +707,17 @@ def _persist_judge(db: Session, ctx: AdoptContext, out: ai_adapters.JudgeOutcome
                              "evidence_url": pe["url"] if pe else None, "reason": e["reason"]})
     excl_reg = any(r["bucket"] == "exclude" and refs[r["dictionary_ref"]]["dict_type"] == "regulatory" for r in verdict_rows)
     excl_local = any(r["bucket"] == "exclude" and refs[r["dictionary_ref"]]["dict_type"] == "local" for r in verdict_rows)
+    excl_channel = any(r["bucket"] == "exclude" and refs[r["dictionary_ref"]]["dict_type"] == "channel" for r in verdict_rows)
     local_failed = out.local.status == "failed"
-    reason = EXCL_REGULATORY if excl_reg else EXCL_LOCAL_FAILED if local_failed else EXCL_LOCAL if excl_local else None
+    channel_failed = out.channel is not None and out.channel.status == "failed"
+    reason = (EXCL_REGULATORY if excl_reg else EXCL_CHANNEL if excl_channel else EXCL_CHANNEL_FAILED if channel_failed
+              else EXCL_LOCAL_FAILED if local_failed else EXCL_LOCAL if excl_local else None)
     bucket = "exclude" if reason else "include"
     original = {"schema_version": "1", "bucket": bucket, "exclusion_reason": reason,
                 "verdict_ids": [r["id"] for r in verdict_rows], "regulatory_status": out.regulatory.status,
                 "local_status": out.local.status, "analysis_task_id": ctx.run["id"]}
+    if out.channel is not None:  # 채널 판정 대상 섹션만 — 대표 제외 사유와 별개로 채널 검사 결과를 보존(채널 없는 섹션은 키 없음)
+        original["channel_status"] = out.channel.status
     content_findings = {"schema_version": "1", "findings": findings_db}
     db.execute(
         text(
@@ -663,7 +738,9 @@ def _persist_judge(db: Session, ctx: AdoptContext, out: ai_adapters.JudgeOutcome
                    "class_notice": bundle["class_notice"], "policy": out.policy.model_dump() if out.policy else None,
                    "judge_impl": out.impl},
         "inspection": {**out.inspection, "regulatory": out.regulatory.model_dump(), "local": out.local.model_dump(),
-                       "local_dictionary": bundle["local"]["status"]},
+                       "local_dictionary": bundle["local"]["status"],
+                       **({"channel": out.channel.model_dump(), "channel_dictionary": channel_part["status"],
+                           "channel_site_key": channel_part["site_key"]} if channel_part is not None and out.channel is not None else {})},
         "findings": findings_db,
         "dictionary_snapshots": [{"snapshot_key": r, "pk": refs[r]["pk"], "external_id": r, "verdict_status": refs[r]["verdict_status"],
                                   "source_verdict_status": refs[r]["source_verdict_status"], "content": refs[r]} for r in used],

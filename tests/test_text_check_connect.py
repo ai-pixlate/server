@@ -123,8 +123,7 @@ def test_config_default_off_and_rule_needs_providers(monkeypatch):
     try:
         assert text_check.configured_active_checks() == ["rule"]
         monkeypatch.setenv(text_check.ACTIVE_ENV, "rule,llm")
-        with pytest.raises(text_check.CheckConfigError):  # 2차는 rule 만
-            text_check.configured_active_checks()
+        assert text_check.configured_active_checks() == ["llm", "rule"]  # llm 은 공급 · 모델 별도 조건 없이 설정으로만 켠다(app.llm_review)
     finally:
         text_check.set_providers()
 

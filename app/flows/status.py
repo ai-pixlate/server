@@ -56,8 +56,10 @@ def task_status(db: Session, job: dict[str, Any]) -> dict[str, Any]:
     run = _run_for(db, job)
     if run is not None:
         rows = [dict(r) for r in db.execute(
-            text("SELECT * FROM job_async_task WHERE parent_task_id = :r AND is_current AND status <> 'cancelled' ORDER BY id"),
-            {"r": run["id"]},
+            # A+ 단계 시도(내부 task_type 'aplus' — 공개 TaskType 아님)는 작업 상태 · 집계에 넣지 않는다(A 결정 2026-12-02)
+            text("SELECT * FROM job_async_task WHERE parent_task_id = :r AND is_current AND status <> 'cancelled' "
+                 "AND task_type <> :aplus ORDER BY id"),
+            {"r": run["id"], "aplus": execution.APLUS_TASK_TYPE},
         ).mappings().all()]
     else:
         has_v1 = db.execute(

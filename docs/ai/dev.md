@@ -52,6 +52,8 @@ pipeline/                    AI 파이프라인 코드 (BE 코드 app/ 와 분�
   matching.py                통합 매칭 · 겹침 억제 규칙(5.23, `match@2026-10-08.1`) — 운영 인계가 쓴다. 개발용 ③-1a 검출은 그대로
   glossary.py                ⑧ 용어집 선별 · 강제 용어 적용 대상(통합 D10, `glossary-select@2026-10-11.1`) — BE 공급과 번역문 검사가 같이 쓴다
   data/content_types.json    content_type 대응표(현지 8 + 규제 검출 1, D9-2) — 버전 · 해시가 입력 지문에 들어간다
+  data/content_types_channel.json  채널 정책 항목 대응표(#102 · 별도 파일) — 채널 부분이 실린 묶음의 identity 에만 판 · 해시가 들어간다(본 대응표 지문 불변)
+  data/policy_rules_channel.json   채널 정책 규칙 행(#102 · 별도 파일) — BE 가 채널 행이 실린 묶음에만 정책 규칙 verdict_map 끝에 덧붙인다
   data/style_defaults.json   역할별 스타일 기본값 설정 자료 정본(D11) — 디자인 토큰 · 사용자 승인 매핑 · 폰트 출처/해시
   data/fonts/                Pretendard OTF · LICENSE(OFL 1.1). 배치 · 검증 도구 fonts/tools/fetch_fonts.py(`be-handoff.md` 6절)
   aplus/                     A+ 규격 변경 템플릿 모듈(개발용 v1, 운영 계약 아님 — `aplus.md`, 남은 결정은 `open-questions.md` 2.9절). `pipeline.md` 단계표에 없는 묶음이라 stages/ 밖에 둔다
@@ -106,7 +108,7 @@ docs/ai/                     정본 문서
 
 | 단계 | 함수 | 입력 | 출력 |
 |---|---|---|---|
-| ① 섹션 분해 | `stages.section_split.run(src, cfg, out_dir, vlm=None)` | `SourceImage` | `SplitResult` (+ 섹션 PNG 파일). `vlm`은 호출자 주입(기본 `vlm.GeminiBoundaryPicker`). 긴 구간이 없으면 VLM을 부르지 않는다. VLM 실패는 `VlmError` |
+| ① 섹션 분해 | `stages.section_split.run(src, cfg, out_dir, vlm=None)` | `SourceImage` | `SplitResult` (+ 섹션 PNG 파일 — 알파가 전부 불투명한 RGBA 섹션은 RGB로, 그 밖은 원본 모드로 저장. `pipeline.md` 7절). `vlm`은 호출자 주입(기본 `vlm.GeminiBoundaryPicker`). 긴 구간이 없으면 VLM을 부르지 않는다. VLM 실패는 `VlmError` |
 | ② 텍스트 추출 | `stages.ocr.run(section, cfg, engine=None, diag=None)` | `Section` | `OcrResult`. 먼저 `ocr.validate_config(cfg)`(어기면 `ValueError`). `engine`은 호출자 주입(기본 `ocr.build_engine(cfg)`, 설정별 1회 생성). 높이 > `ocr.split_threshold_px`면 타일 OCR(`ocr_tile.run_tiled`, `pipeline.md` 7.9절). 실제 이미지 크기가 `Section`과 다르면 `IMAGE_OPEN_FAILED`(재시도 불가), 엔진 반환 형식 오류 · 미해결 타일 경계 충돌은 `OCR_FAILED`. 모든 섹션에 호출별 명백한 중복 제거를 적용한다. 엔진에 `recognize_crops(crops) → [(text, score)]`(인식 모델만 호출)가 있을 때만 타일 충돌의 겹친 검출 재인식을 하고, 없으면(주입 대역 등) 건너뛴다. 국소 재인식의 추론 예외 · 형식 오류도 `OCR_FAILED`(재시도 가능). `diag`는 타일 진단, 짧은 섹션은 중복 제거 기록(제거 · 판정 보류)이 있을 때만 채운다(계약 값 아님) |
 | ③ 병합·역할 | `stages.merge.run(section, ocr, cfg, *, use_llm=True, llm=None, recorder=None)` | `Section` + `OcrResult` | `MergeResult`. 먼저 `validate_config(cfg)`(어기면 `ValueError`). `use_llm=False`면 `heuristic_v2`만(프롬프트 · API 키 불필요), `True`면 `validate_llm_config` 뒤 `llm_assist`(기본 `vlm.GeminiMergeAssistant`). `recorder`는 `merge.json_recorder(dir)`. 호출 · 응답 검증 실패는 `VlmError`(검증 실패는 하위 클래스 `LlmResponseError`) |
 | ③-1 AI 섹션 판정(개발용) | `stages.judge.run(section, blocks, ctx, cfg, *, dicts=None, llm=None, recorder=None)` | `Section` + `TextBlock[]` + `JudgeContext` (+ 사전 핸들, 기본 `judge.load_dicts(cfg)`) | `JudgeResult`. 실패는 예외가 아니라 `status=failed` 결과. 검출만은 `judge.detect_only(...) -> DetectionResult`(판정 결과 아님 · `policy.run` 입력 불가). 운영 경로는 3.2절 `run_judgment` |

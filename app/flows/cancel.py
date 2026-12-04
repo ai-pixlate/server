@@ -31,7 +31,14 @@ log = logging.getLogger(__name__)
 
 def job_prefixes(job_id: int) -> list[str]:
     return [f"source/{job_id}/", f"verified/{job_id}/", f"staging/{job_id}/", f"deliverable/job-{job_id}/", f"export/{job_id}/",
-            f"inpaint/job-{job_id}/", f"input/{job_id}/"]  # input/ = 규칙 검사 고정 요청(app.flows.text_check)
+            f"inpaint/job-{job_id}/", f"input/{job_id}/",  # input/ = 규칙 검사 고정 요청(app.flows.text_check)
+            aplus_image_prefix(job_id)]
+
+
+def aplus_image_prefix(job_id: int) -> str:
+    """A+ 이미지 칸 파일(일반 크롭 · 누끼 — README 7.9 ② 「이미지 슬롯」). 이 접두사 밖 키는 채택하지 않는다(app.flows.aplus_images) —
+    취소 정리 재시도(recovery._purge_archived)는 접두사 단위로만 다시 지우므로 밖에 두면 회수되지 않는다."""
+    return f"aplus/job-{job_id}/"
 
 
 def cancel_job(db: Session, job_id: int, seller_id: int) -> dict[str, Any] | None:
@@ -77,6 +84,9 @@ FILE_REF_SQL = (
     "SELECT image_url FROM deliverable WHERE job_id = :j",
     "SELECT file_url FROM export_artifact WHERE job_id = :j",
     "SELECT unnest(ARRAY[staging_key, verified_key]) FROM task_artifact WHERE job_id = :j",
+    # A+ 이미지 칸(0025) — 결과 판 CASCADE 로 행이 사라지기 전에 모은다(취소 · 카드 삭제 모두 키 수집이 행 삭제보다 먼저다)
+    "SELECT unnest(ARRAY[s.crop_key, s.cutout_key]) FROM aplus_image_slot s JOIN aplus_module m ON m.id = s.module_id "
+    "JOIN aplus_result r ON r.id = m.result_id WHERE r.job_id = :j",
 )
 
 

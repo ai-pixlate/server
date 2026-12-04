@@ -48,6 +48,8 @@ SELECT k FROM (
     UNION ALL SELECT image_url FROM deliverable WHERE job_id <> :j
     UNION ALL SELECT file_url FROM export_artifact WHERE job_id <> :j
     UNION ALL SELECT unnest(ARRAY[staging_key, verified_key]) FROM task_artifact WHERE job_id <> :j
+    UNION ALL SELECT unnest(ARRAY[s.crop_key, s.cutout_key]) FROM aplus_image_slot s JOIN aplus_module m ON m.id = s.module_id
+              JOIN aplus_result r ON r.id = m.result_id WHERE r.job_id <> :j
 ) x WHERE k IS NOT NULL AND (k = ANY(:keys) OR k LIKE ANY(:prefixes))
 """
 

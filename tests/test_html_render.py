@@ -1,6 +1,7 @@
 """서버 HTML 렌더(app/html_render.py) — 브라우저 없이 보는 부분.
 
-- 요청 허용 목록: FE 원점에만 토큰 헤더, 바탕은 이 프로세스 바이트, Pretendard 는 고정본(SHA), 그 밖은 막는다
+- 요청 허용 목록: FE 원점의 내부 경로(/internal/*)에만 토큰 헤더(리다이렉트는 서버가 따라가지 않음), 같은 FE 정적 파일은 토큰 없이,
+  바탕은 이 프로세스 바이트, Pretendard 는 고정본(SHA), 그 밖은 막는다
 - 열기 조건: 토큰 · FE revision 설정, Chromium 버전, FE 응답, FE revision 일치 — 하나라도 어긋나면 대체 촬영 없이 실패
 - 결과 변환: 측정 overflow.any → 넘침, 줄 수, ink_visible, 측정 실패 · 촬영 크기 불일치는 실패
 - 렌더 입력: /preview 와 서버 렌더가 같은 함수(render_input.build_block)
@@ -32,8 +33,12 @@ class _Route:
     def continue_(self, headers=None):
         self.calls.append(("continue", headers))
 
-    def fulfill(self, status=200, body=b"", content_type=None, headers=None):
-        self.calls.append(("fulfill", status, body, content_type, headers))
+    def fetch(self, headers=None, max_redirects=None):
+        self.calls.append(("fetch", headers, max_redirects))
+        return "RESPONSE"
+
+    def fulfill(self, status=200, body=b"", content_type=None, headers=None, response=None):
+        self.calls.append(("fulfill_response", response) if response is not None else ("fulfill", status, body, content_type, headers))
 
     def abort(self):
         self.calls.append(("abort",))
@@ -52,15 +57,22 @@ def _route(session, url, headers=None):
     return r.calls
 
 
-def test_route_token_only_to_fe_origin(env):
+def test_route_token_only_to_fe_internal_paths(env):
     s = html_render._Session()
     s.fonts = html_render.load_fonts()
     s.backgrounds = {"bg.png": b"PNG"}
-    fe = _route(s, "http://pixlate-fe:3000/internal/typeset-render")
-    assert fe[0][0] == "continue" and fe[0][1][html_render.TOKEN_HEADER] == TOKEN and fe[0][1]["accept"] == "*/*"
-    assert _route(s, "http://pixlate-fe:3000/_next/static/chunks/a.js")[0][1][html_render.TOKEN_HEADER] == TOKEN
+    # FE 가 토큰을 확인하는 내부 경로(원본 /internal/typeset-render · A+ /internal/aplus-render · 디자인 바이트)에만 싣는다.
+    # 서버가 리다이렉트를 따라가지 않고 받아 돌려준다(max_redirects=0) — continue_(headers=) 는 리다이렉트에도 머리글을 싣는다
+    for path in ("/internal/typeset-render", "/internal/aplus-render", "/internal/aplus-design/aplus-design@2026-11-30.2.json"):
+        fe = _route(s, "http://pixlate-fe:3000" + path)
+        assert fe[0][0] == "fetch" and fe[0][1][html_render.TOKEN_HEADER] == TOKEN and fe[0][1]["accept"] == "*/*" and fe[0][2] == 0
+        assert fe[1] == ("fulfill_response", "RESPONSE") and len(fe) == 2
+    # 같은 FE 의 정적 파일 · 내부 경로가 아닌 곳에는 싣지 않는다(이름만 비슷한 /internalx 포함) — 같은 원점은 모두 서버가 받아 돌려준다
+    # (문서만 대신 받으면 Chromium 사설망 접근 차단에 정적 파일이 막힌다 · 리다이렉트는 따라가지 않음)
+    for path in ("/_next/static/chunks/a.js", "/internalx/a", "/", "/api/x"):
+        assert _route(s, "http://pixlate-fe:3000" + path) == [("fetch", None, 0), ("fulfill_response", "RESPONSE")]
     # 비슷한 이름의 다른 원점에는 붙이지 않는다(접두어 속임)
-    assert _route(s, "http://pixlate-fe:3000.evil.test/x") == [("abort",)]
+    assert _route(s, "http://pixlate-fe:3000.evil.test/internal/x") == [("abort",)]
     bg = _route(s, html_render.BG_PREFIX + "bg.png")
     assert bg == [("fulfill", 200, b"PNG", "image/png", None)]
     assert _route(s, html_render.BG_PREFIX + "other.png")[0][:2] == ("fulfill", 404)
@@ -333,6 +345,79 @@ def test_ensure_ready_counts_consecutive_deferrals(html_render_session):
     assert html_render.ensure_ready() and html_render._DEFERRED["count"] == 2
     html_render_session.not_ready = None
     assert html_render.ensure_ready() is None and html_render._DEFERRED["count"] == 0
+    html_render_session.aplus_not_ready = "FE A+ 경로 응답 404"  # A+ 측정 진입점은 A+ 경로 준비를 본다(같은 미룸 규칙)
+    assert html_render.ensure_aplus_ready() == "FE A+ 경로 응답 404" and html_render._DEFERRED["count"] == 1
+
+
+# ── A+ 모듈 측정 세션(`_Session.render_aplus`) — 판 대조 · 응답 그대로 · 경로 전환 ─────────────────────────────────────
+DESIGN = b'{"design": "fixture"}'  # 시험 바이트(실제 디자인 파일 아님)
+APLUS_EXPECT = {"aplusDesignVersion": "aplus-design@test.1", "aplusDesignSha256": html_render._sha256(DESIGN),
+                "aplusRendererVersion": "aplus-renderer@test.1", "aplusBundleId": "fe-0123456789abcdef0123456789abcdef01234567"}
+
+
+class _AplusPage(_FakePage):
+    def __init__(self, dataset=None, design=DESIGN, design_status=200, result=None):
+        super().__init__(result=result)
+        self.dataset = dict(APLUS_EXPECT if dataset is None else dataset)
+        self.design, self.design_status = design, design_status
+        self.rendered, self.design_asked = 0, None
+
+    def evaluate(self, js, arg=None):
+        import base64
+
+        if "Object.fromEntries" in js:  # 준비 표시 data-aplus-*
+            return {"internalRender": self.state, "feRevision": self.rev, **self.dataset}
+        if "/internal/aplus-design/" in js:  # 디자인 바이트(같은 원점 · 토큰은 경로 규칙이 붙인다)
+            self.design_asked = arg
+            return [self.design_status, base64.b64encode(self.design).decode()]
+        if "__pixlateAplusRender" in js:
+            self.rendered += 1
+            self.req = arg[0]
+            return self.result
+        return super().evaluate(js, arg)
+
+
+def test_render_aplus_checks_ready_identity_and_design_bytes(env, monkeypatch):
+    fe = {"ok": True, "moduleId": 7, "texts": [{"baseFontSizePx": 30, "appliedFontSizePx": 37.037}], "images": []}
+    page = _AplusPage(result=fe)
+    s, _ = _session_with(monkeypatch, page)
+    imgs = {"a" * 32 + ".png": b"PNG"}
+    out = s.render_aplus({"moduleId": 7}, imgs, APLUS_EXPECT)
+    assert out["rendered"] and out["response"] is fe  # 응답 그대로(변환 · 반올림 없음)
+    assert page.url == "http://pixlate-fe:3000" + html_render.APLUS_RENDER_PATH and page.viewport == html_render.APLUS_VIEWPORT
+    assert page.design_asked == APLUS_EXPECT["aplusDesignVersion"] and s.backgrounds == imgs and page.req == {"moduleId": 7}
+    # FE 준비 표시가 고정 값과 다름 · 디자인 바이트가 다름 · 디자인 파일 없음 — 그리지 않고 이름만 돌려준다
+    for kw, want in (({"dataset": {**APLUS_EXPECT, "aplusRendererVersion": "other"}}, ["aplusRendererVersion"]),
+                     ({"dataset": {k: v for k, v in APLUS_EXPECT.items() if k != "aplusBundleId"}}, ["aplusBundleId"]),
+                     ({"design": b"changed"}, ["designBytes"]),
+                     ({"design_status": 404}, ["designBytes"])):
+        p = _AplusPage(result=fe, **kw)
+        s2, _ = _session_with(monkeypatch, p)
+        res = s2.render_aplus({"moduleId": 7}, imgs, APLUS_EXPECT)
+        assert not res["rendered"] and res["mismatch"] == want and p.rendered == 0
+
+
+def test_render_aplus_timeout_resets_and_paths_switch(env, monkeypatch):
+    page = _AplusPage(result={"ok": False, "reason": "timeout", "detail": "20000ms"})
+    s, _ = _session_with(monkeypatch, page)
+    res = s.render_aplus({"moduleId": 7}, {}, APLUS_EXPECT)
+    assert res["rendered"] and res["response"]["reason"] == "timeout" and s.page is None  # 시간 초과 뒤 페이지를 믿지 않는다
+    # 원본 경로 준비 확인 → A+ 경로가 열려 있으면 원본 경로로 새로 연다(한 브라우저 · 한 페이지)
+    page.result = {"ok": True, "moduleId": 7, "texts": [], "images": []}
+    assert s.render_aplus({"moduleId": 7}, {}, APLUS_EXPECT)["rendered"] and s.path == html_render.APLUS_RENDER_PATH
+    n = page.gotos
+    assert s.ready() is None and s.path == html_render.RENDER_PATH and page.gotos == n + 1
+    assert s.aplus_ready() is None and s.path == html_render.APLUS_RENDER_PATH and page.gotos == n + 2
+    assert s.aplus_ready() is None and page.gotos == n + 2  # 같은 경로면 다시 열지 않는다
+
+    class Boom(_AplusPage):
+        def set_viewport_size(self, size):
+            raise TimeoutError("x")
+
+    s3, _ = _session_with(monkeypatch, Boom())
+    with pytest.raises(html_render.RenderUnavailable, match="TimeoutError"):
+        s3.render_aplus({"moduleId": 7}, {}, APLUS_EXPECT)
+    assert s3.page is None
 
 
 def test_renderer_version_and_render_input_are_shared():

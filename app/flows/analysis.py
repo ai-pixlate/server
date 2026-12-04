@@ -181,6 +181,11 @@ def start_analysis(db: Session, job_id: int, seller_id: int) -> dict[str, Any]:
         _require_site_channel(db, job["spec_type"], job["channel_spec_id"])
         # OTC 종류 조건 — 채널 다음 마지막 자리(계약안 2-3). N2 [다시 시도]는 카테고리 · 채널과 같이 확인하지 않는다
         _require_otc_monograph(db, job)
+        # A+ 판 고정은 거절 조건(카테고리 · 채널 · OTC 종류)을 모두 지난 뒤에만 한다 — 거절이면 호출자가 rollback 한다
+        from app.flows import aplus_flow, aplus_pin
+
+        if aplus_flow.is_aplus_job(db, job_id):  # A+ 판 고정(7.9 ① — 최초 분석 시작 때 · 이후 불변, 이미 있으면 그대로)
+            aplus_pin.pin_job(db, job_id)
     sources = [{"source_image_id": r["id"], "upload_order": r["upload_order"], "key": r["file_url"], "sha256": r["sha256"],
                 "width": r["width"], "height": r["height"]} for r in rows]
     manifest = {

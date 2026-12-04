@@ -82,9 +82,16 @@ def test_unknown_step_and_identity_stage_mismatch(adapter):
                          spec_sha256=PIN.sha256, inputs={"sections": []})
 
 
-def test_not_dispatched_in_execution_flow():
-    """활성화 전 — A+ 단계는 실행 표에는 있지만(A 결정 12-02 · 하류 실행 안 job 단위) 큐 보내기(TASK_BY_STAGE)에는 없다."""
+def test_generation_and_render_stages_dispatched():
+    """A+ 생성 다섯 단계는 실행 표와 큐 보내기(TASK_BY_STAGE — 한 태스크 run_aplus_stage)에 모두 있다(A 12-03 ① 실제 흐름 연결).
+    측정 단계 aplus_render 는 측정 호출 연결(12-04)로 run_aplus_render(큐 cpu — 서버 Chromium 워커)로 보낸다."""
     from app import execution
+    from app.celery_app import celery_app
 
     assert set(execution.APLUS_STAGES) <= set(execution.STAGE_TASK)
-    assert not any(s.startswith("aplus") for s in execution.TASK_BY_STAGE)
+    assert {s: execution.TASK_BY_STAGE.get(s) for s in execution.APLUS_STAGES} == {
+        s: "app.tasks.run_aplus_stage" for s in execution.APLUS_STAGES}
+    assert execution.APLUS_RENDER_STAGE in execution.STAGE_TASK
+    assert execution.TASK_BY_STAGE[execution.APLUS_RENDER_STAGE] == "app.tasks.run_aplus_render"
+    assert celery_app.conf.task_routes["app.tasks.run_aplus_render"] == {"queue": "cpu"}  # run_preview · run_render 와 같은 워커
+    assert {s for s in execution.TASK_BY_STAGE if s.startswith("aplus")} == set(execution.APLUS_STAGES) | {execution.APLUS_RENDER_STAGE}

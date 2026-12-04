@@ -6,7 +6,8 @@
 
 - 브라우저: worker 프로세스마다 Chromium headless shell 하나 · 페이지 하나(worker-cpu 는 `--pool=solo`). 처음 쓸 때 띄우고 재사용한다.
   `--font-render-hinting=none` — 없으면 리눅스가 글자 폭을 정수로 반올림해 N5(사용자 브라우저)와 줄바꿈이 갈린다(시제품 영어 26/29).
-- 요청 허용 목록: FE 원점(토큰 헤더는 이 원점에만) · 바탕(이 프로세스가 가진 바이트를 `render.local` 로 응답) ·
+- 요청 허용 목록: FE 원점(토큰 헤더는 FE 가 확인하는 내부 경로 `/internal/*` 에만 — 리다이렉트는 서버가 따라가지 않고 돌려줘 새 요청이
+  이 목록을 다시 거친다 · 같은 FE 정적 파일도 서버가 받아 토큰 없이 돌려준다 — 사설망 접근 차단 회피) · 바탕(이 프로세스가 가진 바이트를 `render.local` 로 응답) ·
   Pretendard 고정본(FE 가 jsDelivr 에서 읽는 같은 파일 — `FONT_FILES`, 이미지 안 사본, SHA 대조). 그 밖은 모두 막는다(외부 CDN 의존 없음).
 - 실패(브라우저 · FE · 버전 불일치 · 시간 초과 · 글꼴 미준비 · 측정 실패)는 대체 촬영 없이 `RenderUnavailable` — 호출자의 기존 실패 경로
   (`<STAGE>_UNEXPECTED`, retryable)로 간다. 새 오류 코드를 만들지 않는다. 실패하면 페이지를 버리고 다음 렌더에서 새로 연다.
@@ -20,6 +21,7 @@
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import io
 import logging
@@ -34,7 +36,14 @@ PLAYWRIGHT_VERSION = "1.65.2"
 CHROMIUM_VERSION = "159.0.8154.6"  # playwright 1.65.2 의 chromium-headless-shell — 실행 시 대조(다르면 실패)
 CHROMIUM_ARGS = ("--font-render-hinting=none",)
 RENDER_PATH = "/internal/typeset-render"
+# A+ 모듈 측정(README 7.9 ② 「A+ 모듈 측정」 — app/flows/aplus_render.execute_render): 같은 세션(브라우저 · 글꼴 고정본 · 허용 목록 · 토큰 범위)으로
+# FE A+ 내부 렌더 경로를 연다. 한 페이지만 두므로 경로가 바뀌면 페이지를 새로 연다(worker-cpu `--pool=solo` — 한 번에 하나).
+APLUS_RENDER_PATH = "/internal/aplus-render"
+APLUS_DESIGN_PATH = "/internal/aplus-design/"  # + `{designVersion}.json` — 디자인 바이트(고정 sha256 대조)
+APLUS_READY_KEYS = ("aplusDesignVersion", "aplusDesignSha256", "aplusRendererVersion", "aplusBundleId")  # FE 준비 표시 `data-aplus-*`
+APLUS_VIEWPORT = {"width": 1280, "height": 900}  # FE 1f14e6e 서버 실측(155칸) 때의 창 크기 — 모듈 캔버스 970×300 보다 크다
 TOKEN_HEADER = "x-pixlate-internal-render"
+INTERNAL_PREFIX = "/internal/"  # FE 가 토큰을 확인하는 경로(FE `proxy.ts` matcher) — 토큰은 여기에만 싣는다
 BG_PREFIX = "http://render.local/bg/"
 FONT_PREFIX = "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/"
 FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts" / "pretendard-web-1.3.9"
@@ -125,6 +134,7 @@ class _Session:
     def __init__(self) -> None:
         self.lock = threading.Lock()
         self.pw = self.browser = self.ctx = self.page = None
+        self.path: str | None = None  # 지금 페이지가 연 FE 내부 경로(RENDER_PATH | APLUS_RENDER_PATH)
         self.backgrounds: dict[str, bytes] = {}
         self.fonts: dict[str, tuple[bytes, str]] = {}
         self.fonts_served: dict[str, str] = {}  # 이번 페이지가 실제로 받은 글꼴 → sha256(렌더 기록용)
@@ -134,8 +144,14 @@ class _Session:
     def _route(self, route, request) -> None:
         url = request.url
         if url.startswith(fe_origin() + "/"):
-            headers = {**request.headers, TOKEN_HEADER: os.environ.get("PIXLATE_INTERNAL_RENDER_TOKEN", "")}
-            route.continue_(headers=headers)
+            # FE 원점 요청은 모두 서버가 대신 받아(리다이렉트 따라가지 않음) 그대로 돌려준다. 토큰은 FE 가 확인하는 내부 경로
+            # (`proxy.ts` matcher `/internal/:path*`)에만 싣는다. continue_(headers=) 는 바꾼 머리글을 리다이렉트 요청에도 싣기 때문에
+            # (Playwright route.continue 문서) 쓰지 않는다 — 리다이렉트는 브라우저가 새 요청으로 따라가고 이 허용 목록을 다시 거친다.
+            # 문서만 대신 받고 정적 파일을 continue_ 하면 Chromium 사설망 접근 차단(PNA — 대신 받은 문서는 주소 공간을 모름)에 걸려
+            # /_next 파일이 막힌다(12-03 FE 8ba8ca70 실측) — 그래서 같은 원점은 전부 같은 방식으로 받는다.
+            internal = url.startswith(fe_origin() + INTERNAL_PREFIX)
+            headers = {**request.headers, TOKEN_HEADER: os.environ.get("PIXLATE_INTERNAL_RENDER_TOKEN", "")} if internal else None
+            route.fulfill(response=route.fetch(headers=headers, max_redirects=0))
             return
         if url.startswith(BG_PREFIX):
             body = self.backgrounds.get(url[len(BG_PREFIX):])
@@ -153,7 +169,7 @@ class _Session:
         route.abort()
 
     # -- 열기 · 닫기 ----------------------------------------------------------------------------------------
-    def _open(self) -> None:
+    def _open(self, path: str = RENDER_PATH) -> None:
         if not os.environ.get("PIXLATE_INTERNAL_RENDER_TOKEN"):
             raise RenderUnavailable("내부 렌더 토큰 설정 없음")
         if not fe_revision():
@@ -172,13 +188,14 @@ class _Session:
         self.ctx = self.browser.new_context(device_scale_factor=OUTPUT_SCALE, viewport={"width": 1000, "height": 1000})
         self.ctx.route("**/*", self._route)
         self.page = self.ctx.new_page()
-        resp = self.page.goto(fe_origin() + RENDER_PATH, wait_until="load", timeout=timeout_ms())
+        resp = self.page.goto(fe_origin() + path, wait_until="load", timeout=timeout_ms())
         if resp is None or resp.status != 200:
             raise RenderUnavailable(f"FE 내부 렌더 경로 응답 {resp.status if resp else '없음'}")
         self.page.wait_for_function("document.documentElement.dataset.internalRender === 'ready'", timeout=timeout_ms())
         got = self.page.evaluate("document.documentElement.dataset.feRevision")
         if got != fe_revision():
             raise RenderUnavailable(f"FE revision 불일치: {str(got)[:40]} ≠ {fe_revision()[:40]}")
+        self.path = path
 
     def reset(self) -> None:
         """페이지 · context 를 버린다(브라우저는 둔다). 시간 초과 · 실패 뒤 다음 렌더가 새 페이지로 연다."""
@@ -188,7 +205,7 @@ class _Session:
                     obj.close()
             except Exception:  # noqa: BLE001 — 닫기 실패는 무시하고 새로 연다
                 pass
-        self.page = self.ctx = None
+        self.page = self.ctx = self.path = None
         self.backgrounds.clear()
 
     def close(self) -> None:
@@ -205,8 +222,9 @@ class _Session:
     def render(self, background_png: bytes, width: int, height: int, api_blocks: list[dict[str, Any]]) -> dict[str, Any]:
         with self.lock:
             try:
-                if self.page is None:
-                    self._open()
+                if self.page is None or self.path != RENDER_PATH:  # A+ 경로가 열려 있으면 원본 경로로 새로 연다
+                    self.reset()
+                    self._open(RENDER_PATH)
                 name = _sha256(background_png)[:32] + ".png"
                 self.backgrounds = {name: background_png}  # 이전 작업 바탕을 남기지 않는다
                 req = {"sectionId": 0, "width": width, "height": height, "backgroundUrl": BG_PREFIX + name, "blocks": api_blocks}
@@ -228,23 +246,25 @@ class _Session:
                 raise RenderUnavailable(f"내부 렌더 오류: {e.__class__.__name__}") from e
 
     # -- 준비 확인(D.3) ------------------------------------------------------------------------------------
-    def _page_ready(self) -> bool:
-        """열린 페이지가 아직 쓸 수 있는지 — 준비 표시와 FE revision 만 본다(네트워크 요청 없음)."""
+    def _page_ready(self, path: str = RENDER_PATH) -> bool:
+        """열린 페이지가 아직 쓸 수 있는지 — 같은 경로 · 준비 표시 · FE revision 만 본다(네트워크 요청 없음)."""
+        if self.path != path:
+            return False
         try:
             got = self.page.evaluate("[document.documentElement.dataset.internalRender, document.documentElement.dataset.feRevision]")
         except Exception:  # noqa: BLE001 — 페이지 손상 · 브라우저 종료
             return False
         return got == ["ready", fe_revision()]
 
-    def ready(self) -> str | None:
+    def ready(self, path: str = RENDER_PATH) -> str | None:
         """렌더 시도를 잡기 전에 FE 내부 렌더 경로가 준비됐는지 본다. 준비됐으면 None, 아니면 사유(토큰 · 값 없음).
-        열린 페이지가 있으면 그대로 확인하고, 없거나 상했으면 렌더와 같은 조건(`_open`)으로 새로 연다."""
+        열린 페이지가 같은 경로면 그대로 확인하고, 없거나 상했거나 다른 경로면 렌더와 같은 조건(`_open`)으로 새로 연다."""
         with self.lock:
-            if self.page is not None and self._page_ready():
+            if self.page is not None and self._page_ready(path):
                 return None
             try:
                 self.reset()
-                self._open()
+                self._open(path)
                 return None
             except RenderUnavailable as e:
                 self.reset()
@@ -254,6 +274,48 @@ class _Session:
                 # 운영 로그에서 원인을 알 수 있게 첫 줄만 붙인다(토큰은 요청 헤더에만 있어 이 메시지에 들어가지 않는다)
                 first = (str(e).strip().splitlines() or [""])[0][:120]
                 return f"내부 렌더 열기 오류: {e.__class__.__name__}" + (f" — {first}" if first else "")
+
+    # -- A+ 모듈 측정 ---------------------------------------------------------------------------------------
+    def aplus_ready(self) -> str | None:
+        return self.ready(APLUS_RENDER_PATH)
+
+    def render_aplus(self, req: dict[str, Any], images: dict[str, bytes], expect: dict[str, str]) -> dict[str, Any]:
+        """FE A+ 내부 렌더. 렌더 전에 FE 준비 표시(`data-aplus-*`)와 디자인 바이트 sha256 이 `expect`(작업 고정 값)와 같은지 보고, 다르면
+        그리지 않는다(`rendered` False · `mismatch` 이름 목록). 같으면 `window.__pixlateAplusRender.render(req)` 응답을 그대로 돌려준다(변환 ·
+        반올림 없음). 이미지 바이트는 `render.local` 로 이 프로세스가 준다(외부 요청 없음). 그림(PNG)은 찍지 않는다(측정만)."""
+        with self.lock:
+            try:
+                if self.page is None or self.path != APLUS_RENDER_PATH:
+                    self.reset()
+                    self._open(APLUS_RENDER_PATH)
+                self.backgrounds = dict(images)  # 이전 작업 파일을 남기지 않는다
+                ident = self.page.evaluate("Object.fromEntries(Object.entries(document.documentElement.dataset))") or {}
+                got = {k: ident.get(k) for k in APLUS_READY_KEYS}
+                status, b64 = self.page.evaluate(
+                    "async (v) => { const r = await fetch(" + repr(APLUS_DESIGN_PATH) + " + encodeURIComponent(v) + '.json');"
+                    " const b = new Uint8Array(await r.arrayBuffer()); let s = ''; for (const x of b) s += String.fromCharCode(x);"
+                    " return [r.status, btoa(s)]; }", expect["aplusDesignVersion"])
+                design_sha = _sha256(base64.b64decode(b64)) if status == 200 else None
+                mismatch = [k for k in APLUS_READY_KEYS if got[k] != expect[k]]
+                if design_sha != expect["aplusDesignSha256"]:
+                    mismatch.append("designBytes")
+                if mismatch:
+                    return {"rendered": False, "mismatch": mismatch, "identity": got, "design_sha256": design_sha}
+                self.page.set_viewport_size(APLUS_VIEWPORT)
+                res = self.page.evaluate(
+                    "([req, ms]) => Promise.race([window.__pixlateAplusRender.render(req),"
+                    " new Promise((r) => setTimeout(() => r({ok: false, reason: 'timeout', detail: ms + 'ms'}), ms))])",
+                    [req, timeout_ms()])
+                if isinstance(res, dict) and res.get("reason") == "timeout":
+                    self.reset()  # 시간 초과 뒤 페이지를 믿지 않는다 — 다음 렌더가 새로 연다
+                return {"rendered": True, "response": res, "identity": got, "design_sha256": design_sha,
+                        "fonts": dict(self.fonts_served)}
+            except RenderUnavailable:
+                self.reset()
+                raise
+            except Exception as e:  # noqa: BLE001 — Playwright 오류 · 시간 초과 · 페이지 손상
+                self.reset()
+                raise RenderUnavailable(f"A+ 내부 렌더 오류: {e.__class__.__name__}") from e
 
 
 _SESSION = _Session()
@@ -267,6 +329,18 @@ def ensure_ready() -> str | None:
     reason = _SESSION.ready()
     _DEFERRED["count"] = 0 if reason is None else _DEFERRED["count"] + 1
     return reason
+
+
+def ensure_aplus_ready() -> str | None:
+    """A+ 모듈 측정 진입점(app.tasks.run_aplus_render)용 — `ensure_ready` 와 같은 규칙으로 FE A+ 내부 렌더 경로를 본다."""
+    reason = _SESSION.aplus_ready()
+    _DEFERRED["count"] = 0 if reason is None else _DEFERRED["count"] + 1
+    return reason
+
+
+def render_aplus(req: dict[str, Any], images: dict[str, bytes], expect: dict[str, str]) -> dict[str, Any]:
+    """A+ 모듈 측정 렌더(`_Session.render_aplus`). 렌더할 수 없으면 RenderUnavailable."""
+    return _SESSION.render_aplus(req, images, expect)
 
 
 def _ink_visible(ink: dict[str, float] | None, width: int, height: int) -> bool:

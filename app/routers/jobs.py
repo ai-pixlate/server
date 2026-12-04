@@ -102,6 +102,8 @@ def job_payload(db: Session, job_id: int, seller_id: int) -> Optional[dict[str, 
             {"id": job_id},
         ).mappings().all()
     ]
+    from app.flows import aplus_pin
+
     return {
         "id": r["id"],
         "status": r["status"],
@@ -127,6 +129,8 @@ def job_payload(db: Session, job_id: int, seller_id: int) -> Optional[dict[str, 
         "isSaved": r["is_saved"],
         "createdAt": r["created_at"].isoformat() if r["created_at"] else None,
         "updatedAt": r["updated_at"].isoformat() if r["updated_at"] else None,
+        # 판 고정(README 7.9 ① · 0025) — 다섯 값이 모두 고정됐을 때만. 원본 규격 · 분석 전 · 디자인 판 미고정은 null
+        "aplus": aplus_pin.public_pin(aplus_pin.job_pin(db, job_id)),
     }
 
 

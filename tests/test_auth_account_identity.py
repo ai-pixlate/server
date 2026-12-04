@@ -320,7 +320,10 @@ def test_revision_ids_unique_and_single_head_0016():
         revs = list(sd.walk_revisions())
     ids = [r.revision for r in revs]
     assert len(ids) == len(set(ids))
-    assert sd.get_heads() == ["0024"]  # 0024 작업 OTC 종류 — 0023(판매 사이트) · 0022(작업 변경 시각) · 0021(A+ 채널 시드) · 0020(규제사전 OTC 종류 열쇠) · 0019 위에 하나로 이어진다
+    # 0025 A+ 이미지 칸 · 측정 — 0024(작업 OTC 종류) · 0023(판매 사이트) · 0022(작업 변경 시각) · 0021(A+ 채널 시드) · 0020(규제사전 OTC
+    # 종류 열쇠) · 0019 위에 하나로 이어진다(12-01 A 배정 사슬)
+    assert sd.get_heads() == ["0025"]
+    assert sd.get_revision("0025").down_revision == "0024"
     assert sd.get_revision("0024").down_revision == "0023"
     assert sd.get_revision("0023").down_revision == "0022"
     assert sd.get_revision("0022").down_revision == "0021"
@@ -339,7 +342,7 @@ def test_empty_database_upgrades_to_head_0016_with_both_changes():
         eng = create_engine(url)
         try:
             with eng.connect() as c:
-                assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0024"  # head(0016 변경 포함)
+                assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0025"  # head(0016 변경 포함)
                 assert {"auth_provider", "provider_subject", "display_name"} <= set(_cols(c))
                 stage, k1, fn = _check_structure(c)
                 assert "text_check" in stage and "translation_review" in k1 and "text_check" in fn

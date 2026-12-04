@@ -67,9 +67,9 @@ class RenderIdentity:
 @dataclass(frozen=True)
 class ExpectedText:
     field_path: str
-    seller_box: Mapping[str, Any] | None  # 저장된 최종 셀러 상자(없으면 시스템 상자가 적용된다)
+    seller_box: Mapping[str, Any] | None  # 요청에 실은 적용 상자 — 셀러 상자, 없으면 자동 조판 상자(B5 · aplus_render.applied_input). 둘 다 없으면 None(FE 기본 디자인 상자 — 아래 「system」)
     text: str  # 렌더에 넘긴 문구 — ink: null 이 정상인지(그릴 글자가 없는지) 판단에만 쓴다
-    font_scale: Any = None  # 저장된 최종 셀러 fontScale(없으면 None — 배율 확인 대상 아님). 저장값 그대로(반올림하지 않는다)
+    font_scale: Any = None  # 요청에 실은 적용 배율 — 셀러, 없으면 자동 조판(B5). 둘 다 없으면 None — 배율 확인 대상 아님. 저장값 그대로(반올림하지 않는다)
 
     @property
     def has_glyphs(self) -> bool:
@@ -106,7 +106,7 @@ class TextJudgement:
     field_path: str
     measured: bool
     reason: str | None = None
-    box_source: str | None = None  # seller | system
+    box_source: str | None = None  # seller(요청에 실은 적용 상자 — 셀러 또는 자동 조판) | system(FE 기본 디자인 상자)
     applied_box: Mapping[str, Any] | None = None
     seller_box_matches: bool | None = None
     system_box_in_canvas: bool | None = None

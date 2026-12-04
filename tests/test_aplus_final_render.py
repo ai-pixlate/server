@@ -9,10 +9,12 @@ F2 제외 모듈은 그리지도 산출물에도 넣지 않는다
 F3 모듈 하나 실패(FE 실패 응답) → 시도 실패(APLUS_RENDER_<reason>) · 산출물 0 · 인계 산출물 없음 · N6 오류 → FIN-01 재시도 성공
    (재시도 횟수 1 · 포함 모듈 전체 다시 그림)
 F3b 부분 결과 채택 · 공개 없음(산출물 목록 빈 배열 · images 409) · 재시도 산출물 = 새 시도 인계 산출물만(앞 시도 부분 PNG 섞임 없음)
-F3c 분류된 코드(FE reason · 판 불일치 · 판 고정 없음)는 시도 기록 · 공개 task errorCode 에 그대로
+F3c 분류된 코드(FE reason · 판 불일치 · 렌더 판 고정 없음)는 시도 기록 · 공개 task errorCode 에 그대로
 F3d 분류되지 않은 응답 · 예외 · 렌더 불가만 RENDER_UNEXPECTED (오류 분류 = 사용자 결정 12-04 — 새 코드 없음)
 F4 FE 판 불일치(APLUS_RENDER_VERSION_MISMATCH) · 촬영 크기 불일치(RENDER_UNEXPECTED) → 모듈 실패(산출물 0)
-F5 판 고정 없음 → 확정은 받고 N6 렌더 실패(INPUT_CHANGED · 산출물 0) → N5 복귀 가능
+F5 렌더 판 고정(디자인 · 렌더러)이 빈 작업 → 확정은 받고 N6 렌더 실패(INPUT_CHANGED · 산출물 0) → N5 복귀 가능
+F5b 작업 판 고정 행 자체가 없음 → 확정 409 INVALID_STATE(reason 없음 — A7 필수 칸 판정 근거 없음) · 최종 렌더 시도 없음 · N5 그대로
+   (A7 병합 뒤: 확정 시험은 `_confirm` 이 실제 판 고정(aplus_pin.pin_job)을 먼저 만든다 — `pinned` 픽스처는 렌더 판 값만 바꾼다)
 F6 내보내기 csv 행 수 = 포함 모듈 텍스트 슬롯 수 · baked/ = 포함 모듈 수 · images/ = 포함 모듈 이미지 칸 파일(파일 단위 PM 확정 12-04)
 F6b 최종 렌더 성공 전 · 실패 · 파일 누락이면 images 묶음 없음(409 기존 코드 · 아무것도 만들지 않음)
 F7 결과 판 없는 작업 → 원본 분기(고정 입력 · content.csv 정본 열) — 원본 렌더 · 산출물 전체 회귀는 같은 실행의 기존 시험
@@ -50,7 +52,24 @@ def _state(job):
     return r["status"], r["current_step"], r["user_facing_status"]
 
 
-def _confirm(e, env):
+def _pin_spec(job):
+    """실제 작업 판 고정 행(분석 시작과 같은 함수) — A7: 없으면 확정이 필수 칸 판정 근거 없음 409. 이미 있으면 바꾸지 않는다."""
+    from app import db as app_db
+    from app.flows import aplus_pin
+
+    with app_db.SessionLocal() as db:
+        aplus_pin.pin_job(db, job)
+        db.commit()
+
+
+def _clear_render_pin(job):
+    """판 고정 때 디자인 · 렌더러 배포 값이 없었던 작업(aplus_pin.supplied_render_pin None)과 같은 행 — 규격 판 고정만 있다."""
+    _q("UPDATE job_aplus_pin SET design_version = NULL, design_sha256 = NULL, renderer_version = NULL WHERE job_id = :j", j=job)
+
+
+def _confirm(e, env, pin=True):
+    if pin:
+        _pin_spec(e["job"])
     r = e["c"].post(f"/v1/jobs/{e['job']}/confirm", json={"acknowledgedWarnings": []})
     assert r.status_code == 200, r.text
     env["q"].drain()
@@ -188,13 +207,16 @@ def test_partial_module_results_never_adopted_published_or_mixed_into_retry(mjob
 @pytest.mark.parametrize("case, code", [
     ("fe-reason", "APLUS_RENDER_TIMEOUT"),  # FE reason → A+ 측정과 같은 이름
     ("version-mismatch", "APLUS_RENDER_VERSION_MISMATCH"),
-    ("no-pin", "INPUT_CHANGED"),
+    ("no-render-pin", "INPUT_CHANGED"),  # 규격 판 고정은 있고(A7 통과) 디자인 · 렌더러 판이 빔
 ])
 def test_classified_code_kept_in_attempt_and_public_task(case, code, request, mjob, env, html_render_session):
     e = mjob
-    if case != "no-pin":
+    if case != "no-render-pin":
         request.getfixturevalue("pinned")
         _real_crop(e, env)
+    else:
+        _pin_spec(e["job"])
+        _clear_render_pin(e["job"])
     if case == "fe-reason":
         html_render_session.aplus_response = lambda req, expect: {"ok": False, "reason": "timeout", "detail": "d"}
     elif case == "version-mismatch":
@@ -247,10 +269,12 @@ def test_fe_version_mismatch_or_wrong_capture_size_fails_module(mjob, pinned, en
     assert (att2["status"], att2["error_code"]) == ("failed", "RENDER_UNEXPECTED") and _deliv(e["job"]) == []  # 원본 촬영 크기 불일치와 같은 분류
 
 
-# F5
-def test_no_pin_confirm_accepted_then_n6_failure_and_return(mjob, env, html_render_session):
+# F5 — 규격 판 고정은 있어(A7 판정 근거 있음) 확정은 받고, 디자인 · 렌더러 판이 비어 실행이 INPUT_CHANGED 로 끝난다
+def test_no_render_pin_confirm_accepted_then_n6_failure_and_return(mjob, env, html_render_session):
     e = mjob
-    _confirm(e, env)  # 판 고정 없음 — 확정을 막지 않는다(새 409 없음)
+    _pin_spec(e["job"])
+    _clear_render_pin(e["job"])
+    _confirm(e, env)  # 렌더 판 고정 없음 — 확정에서 새 409 를 만들지 않는다
     att = _finals(e["job"])[-1]
     assert att["input_manifest"]["pinned"] is None and all(x["input"] is None for x in att["input_manifest"]["modules"])
     assert (att["status"], att["error_code"]) == ("failed", "INPUT_CHANGED")  # A+ 측정 워커의 판 고정 없음과 같은 분류
@@ -263,6 +287,21 @@ def test_no_pin_confirm_accepted_then_n6_failure_and_return(mjob, env, html_rend
     finally:
         db.close()
     assert _state(e["job"])[:2] == ("review", "N5")
+
+
+# F5b — 작업 판 고정 행 자체가 없음: A7(필수 칸 판정 근거 없음)이 확정을 먼저 막는다 — 최종 렌더 시도 없음
+def test_no_job_pin_row_confirm_rejected_before_final_render(mjob, env, html_render_session):
+    from tests.test_aplus_result_contract import _err
+
+    e = mjob
+    before = _state(e["job"])
+    r = e["c"].post(f"/v1/jobs/{e['job']}/confirm", json={"acknowledgedWarnings": []})
+    assert r.status_code == 409, r.text
+    err = _err(r)
+    assert err["code"] == "INVALID_STATE" and "reason" not in (err.get("details") or {})
+    env["q"].drain()
+    assert _finals(e["job"]) == [] and _deliv(e["job"]) == [] and _state(e["job"]) == before
+    assert not [c for c in html_render_session.calls if c.get("capture")]
 
 
 def _export(e, env, comps):

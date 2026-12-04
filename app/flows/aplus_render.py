@@ -148,7 +148,9 @@ def request_measure(db: Session, job_id: int, module_id: int) -> int | None:
 # 이 내부 응답은 공개 AplusModule.render · images 계약을 대신하지 않는다(③ A11 · A13 — 결정 대기).
 def render_request(db: Session, job_id: int, module_id: int, pinned: Mapping[str, str], url_for: Any) -> dict[str, Any] | None:
     """FE 내부 렌더 요청. `url_for(key)` = 이미지 파일을 읽을 주소(측정 워커가 정한다). 모듈이 그 작업의 현재 결과 판에 없으면 None.
-    셀러 배치(layoutAdjust)는 조회 응답과 같은 모양으로 넘긴다 — 적용 여부는 응답에서 검증한다(measured_from_fe)."""
+    배치(layoutAdjust)는 서버 합성 적용값(`applied_input` — 항목별 셀러 → 자동 → 기본, FE 12-04 합의)을 조회 응답과 같은 모양
+    `{box, fontScale}` 으로, 문구는 렌더 문구(줄바꿈 적용이면 개행을 푼 문구 — 저장 문구는 그대로)로 넘긴다.
+    적용 여부는 응답에서 검증한다(measured_from_fe · 판정 기대값도 같은 적용값)."""
     m = _module(db, job_id, module_id)
     if m is None:
         return None
@@ -161,9 +163,18 @@ def render_request(db: Session, job_id: int, module_id: int, pinned: Mapping[str
             "specVersion": pinned["spec_version"], "specSha256": pinned["spec_sha256"], "designVersion": pinned["design_version"],
             "designSha256": pinned["design_sha256"], "rendererVersion": pinned["renderer_id"],
             "template": m["template"], "layout": m["layout"], "mode": m["mode"], "mirror": m["mirror"],
-            "texts": [{"textSlotId": t["id"], "field": t["field"], "itemIndex": t["item_index"], "text": t["text"],
-                       "layoutAdjust": layout.layout_view(layout.parse(t["layout_adjust"]))} for t in _texts(db, module_id)],
+            "texts": [{"textSlotId": t["id"], "field": t["field"], "itemIndex": t["item_index"], "text": ai["text"],
+                       "layoutAdjust": ai["layoutAdjust"]} for t in _texts(db, module_id) for ai in (applied_input(t),)],
             "images": images}
+
+
+def applied_input(t: Mapping[str, Any]) -> dict[str, Any]:
+    """글 칸 한 개의 렌더 입력(B5) — 저장값(`layout_adjust`)에서 서버 합성 적용값(`layout_adjust.aplus_applied`)과 렌더 문구
+    (`aplus_render_text`)를 만든다. 요청 `layoutAdjust` 는 상자 · 배율이 둘 다 기본이면 null, 아니면 `{box, fontScale}`(기본인 항목은 null).
+    `applied` 는 판정 기대값(셀러 또는 자동 상자 · 배율)에 그대로 쓴다 — 요청과 판정이 같은 값을 본다."""
+    a = layout.aplus_applied(layout.parse(t["layout_adjust"]))
+    adj = None if a.box is None and a.font_scale is None else {"box": a.box, "fontScale": a.font_scale}
+    return {"applied": a, "text": layout.aplus_render_text(t["text"], a), "layoutAdjust": adj}
 
 
 def failure_from_fe(resp: Mapping[str, Any]) -> dict[str, Any]:
@@ -223,14 +234,11 @@ def measured_from_fe(module_id: int, resp: Any, texts: list[dict[str, Any]], ima
                                       measure=_text_measure(x)))
             continue
         path, measure = t["field_path"], _text_measure(x)
-        state = layout.parse(t["layout_adjust"])
+        # 자동 조판값(system)은 B5 부터 렌더 요청에 적용값으로 실리고(render_request · applied_input) 판정 기대값도 같은 적용값이다 —
+        # 예전 「system_adjust_unapplied」 막음(셀러 값만 넘기던 때)은 없앴다. FE 가 그 값을 받지 못하면(배치 조정을 받지 않는 칸 등) 모듈 실패 응답 · 상자 불일치로 남는다
         if x.get("fieldPath") is not None and x.get("fieldPath") != path:
             measure = {"ok": False, "reason": "field_path_mismatch"}
             record["problems"].append(f"field_path_mismatch:{t['id']}")
-        elif state.system is not None:
-            # 서버가 보존한 시스템 자동 조정값(null 의미 (나))이 있는데 렌더 입력에는 셀러 조정만 넘긴다 — FE 가 기본 디자인으로 그렸으면
-            # 정상 적용이 아니다(12-03 A 지시). 지금 A+ 칸에 시스템 값을 쓰는 코드는 없다 — 생기면 여기서 측정 결과 채택 불가로 남는다
-            measure = {"ok": False, "reason": "system_adjust_unapplied"}
         record["judge_boxes"][path] = x.get("judgeBox")
         mt.append(am.MeasuredText(field_path=path, box=x.get("appliedBox"), measure=measure))
     mi: list[am.MeasuredImage] = []
@@ -298,8 +306,9 @@ class AplusRenderHandler:
                                    renderer_id=m["pinned"]["renderer_id"], bundle_id=m["env"]["bundle_id"])
         exp_t = []
         for t in texts:
-            st = layout.parse(t["layout_adjust"])
-            exp_t.append(am.ExpectedText(field_path=t["field_path"], seller_box=st.user_box, text=t["text"], font_scale=st.user_scale))
+            ai = applied_input(t)  # 요청에 실은 것과 같은 적용값(셀러 > 자동) · 렌더 문구
+            exp_t.append(am.ExpectedText(field_path=t["field_path"], seller_box=ai["applied"].box, text=ai["text"],
+                                         font_scale=ai["applied"].font_scale))
         exp_i = [am.ExpectedImage(image_slot_id=i["id"], field_path=i["field_path"]) for i in images]
         j = am.judge_module(mid, pinned, got, exp_t, exp_i, mt, mi)
         result = {**_judgement_json(j), "fe": record}

@@ -674,7 +674,7 @@ class FinalRenderHandler:
 #   오류 코드는 이미 있는 분류를 그대로 쓴다(사용자 결정 12-04 — 새 코드 없음): 판 고정 없음 · 입력 변경 = INPUT_CHANGED(A+ 측정과 같음) ·
 #   FE 판 불일치 = APLUS_RENDER_VERSION_MISMATCH · FE 모듈 실패 = APLUS_RENDER_<reason>(aplus_render.failure_from_fe) · 렌더 불가 ·
 #   촬영 크기 불일치 = RENDER_UNEXPECTED(원본 섹션 렌더와 같음) · 분류되지 않은 응답 · 예외만 RENDER_UNEXPECTED. 여러 모듈이 실패하면
-#   첫 실패 모듈의 코드(_submit_partial 과 같은 규칙). 원본 섹션의 이미지 경계 판정(#188 — develop 미병합)은 섹션 렌더
+#   첫 실패 모듈의 코드(_submit_partial 과 같은 규칙). 원본 섹션의 이미지 경계 판정(#188 — develop 7b009f2 병합)은 섹션 렌더
 #   (downstream._render_section) · 원본별 합성에만 걸리고 A+ 모듈 렌더에는 걸리지 않는다 — A+ 경계 규칙은 만들지 않았다.
 #   재시도는 포함 모듈 전체를 다시 그린다(사용자 결정 12-04 — 성공 모듈 보존 · 재사용 없음).
 # - 채택: 포함 모듈마다 deliverable 1행(usage_type 은 열 기본값 · source_image_id 없음 · deliverable_section 없음), 모듈 순서(position)대로.
@@ -695,7 +695,8 @@ def _include_modules(db: Session, job_id: int) -> list[dict[str, Any]]:
 
 def _aplus_final_inputs(db: Session, job_id: int) -> dict[str, Any]:
     """포함 모듈별 고정 입력 = 측정과 같은 함수(aplus_render.build_manifest — 판 · 렌더 환경 · 모듈 · 글 칸 · 이미지 칸 파일).
-    판 고정 · 렌더 환경이 없으면 모듈 입력 없이 등록한다 — 확정을 막지 않고(새 409 없음), 실행이 모듈 렌더 실패로 끝낸다."""
+    렌더 판 고정(디자인 · 렌더러 — 판 고정 때 배포 값이 없었음) · 렌더 환경이 없으면 모듈 입력 없이 등록한다 — 여기서 새 409 를 만들지 않고,
+    실행이 INPUT_CHANGED 로 끝낸다. 작업 판 고정 행 자체가 없거나 고정 규격을 쓸 수 없으면 확정이 먼저 막는다(A7 — 필수 칸 판정 근거 없음 409)."""
     from app.flows import aplus_render as ar
 
     pinned, env = ar.pinned_render(db, job_id), ar.render_env()

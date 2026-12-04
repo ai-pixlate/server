@@ -99,8 +99,11 @@ class FakeSession:
         self.ready_calls += 1
         return self.aplus_not_ready
 
-    def render_aplus(self, req: dict[str, Any], images: dict[str, bytes], expect: dict[str, str]) -> dict[str, Any]:
-        self.calls.append({"aplus": req, "images": dict(images), "expect": dict(expect)})
+    # N6 A+ 최종 렌더 촬영(capture=True): 성공 응답일 때만 970×300 PNG(모듈 id 로 색을 달리한 단색 — 흐름 시험용). `aplus_shot_size` 로 크기를 바꾼다.
+    aplus_shot_size: tuple[int, int] = (970, 300)
+
+    def render_aplus(self, req: dict[str, Any], images: dict[str, bytes], expect: dict[str, str], capture: bool = False) -> dict[str, Any]:
+        self.calls.append({"aplus": req, "images": dict(images), "expect": dict(expect), "capture": capture})
         if self.fail_with is not None:
             raise self.fail_with
         for img in req["images"]:  # 요청의 이미지 주소는 서버가 render.local 로 줄 바이트가 있어야 한다
@@ -108,13 +111,27 @@ class FakeSession:
         if self.aplus_mismatch:
             return {"rendered": False, "mismatch": list(self.aplus_mismatch), "identity": {}, "design_sha256": None}
         resp = (self.aplus_response or aplus_echo_response)(req, expect)
-        return {"rendered": True, "response": resp, "identity": dict(expect), "design_sha256": expect["aplusDesignSha256"], "fonts": {}}
+        out = {"rendered": True, "response": resp, "identity": dict(expect), "design_sha256": expect["aplusDesignSha256"], "fonts": {}}
+        if capture and isinstance(resp, dict) and resp.get("ok") is True:
+            out["png"] = _module_png(int(req["moduleId"]), self.aplus_shot_size)
+            self.calls[-1]["shot"] = True  # 촬영함(성공 응답 뒤에만)
+        return out
 
     def reset(self) -> None:
         pass
 
     def close(self) -> None:
         pass
+
+
+def _module_png(module_id: int, size: tuple[int, int]) -> bytes:
+    import io
+
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", size, ((module_id * 37) % 256, (module_id * 91) % 256, 200)).save(buf, format="PNG")
+    return buf.getvalue()
 
 
 def _path(x: dict[str, Any]) -> str:

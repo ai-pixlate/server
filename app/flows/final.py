@@ -252,6 +252,8 @@ def _render_settled(db: Session, job_id: int, *, ok: bool) -> None:
 def _final_inputs(db: Session, job_id: int) -> dict[str, Any]:
     from app.flows.downstream import _render_inputs
 
+    if is_aplus_job(db, job_id):  # A+ 작업 — 포함 모듈 단위(아래 「A+ 최종 렌더」). 원본 작업은 아래 그대로
+        return _aplus_final_inputs(db, job_id)
     run = execution.latest_run(db, job_id, "downstream")
     secs = common.visible_sections(db, job_id, include_only=True)
     sections = []
@@ -295,6 +297,11 @@ def start_confirmed_render(db: Session, job_id: int) -> int:
 
 
 def _create_final_run(db: Session, job_id: int, m: dict[str, Any]) -> int:
+    if m.get("kind") == APLUS_FINAL_KIND:
+        run_id = execution.create_run(db, job_id, "final_render", {"job_id": job_id, "module_ids": [x["module_id"] for x in m["modules"]]})
+        run = execution.lock_task(db, run_id)
+        return execution.create_attempt(db, run=run, stage="final_render", unit_id=job_id, manifest=m,
+                                        target_count=len(m["modules"]), max_retry=FINAL_MAX_RETRY)
     run_id = execution.create_run(db, job_id, "final_render", {"job_id": job_id, "section_ids": [s["section_id"] for s in m["sections"]]})
     run = execution.lock_task(db, run_id)
     return execution.create_attempt(db, run=run, stage="final_render", unit_id=job_id, manifest=m,
@@ -404,6 +411,8 @@ def execute_final_render(attempt_id: int) -> dict[str, Any]:
     if lease is None:
         return {"attemptId": attempt_id, "ran": False}
     m = lease.manifest
+    if m.get("kind") == APLUS_FINAL_KIND:
+        return _execute_aplus_final(attempt_id, lease, m)
     files: dict[tuple[str, str], bytes] = {}
     renders: dict[str, Any] = {}
     fps: dict[str, str] = {}
@@ -571,6 +580,8 @@ class FinalRenderHandler:
         if h["outcome"] == "failed":
             return AdoptOutcome(status="failed", error_code=p.get("error_code", "RENDER_FAILED"), error_message=p.get("message"),
                                 retryable=bool(p.get("retryable")))
+        if m.get("kind") == APLUS_FINAL_KIND:
+            return _adopt_aplus_final(db, ctx, m, p)
         arts = {a["part_key"]: a for a in ctx.artifacts if a["kind"] == "render_image" and a["state"] == "verified"}
         missing = [s["section_id"] for s in m["sections"] if f"sec_{s['section_id']}" not in arts]
         if missing:
@@ -652,6 +663,205 @@ class FinalRenderHandler:
         if boundary.enforced() and att.get("error_code") == boundary.ERROR_CODE:
             return "이미지 경계 이탈 — 같은 입력으로 다시 그려도 같은 결과다(문구 · 배치 수정 필요)"
         return None
+
+
+# ---------------------------------------------------------------------------------------------------------
+# A+ 최종 렌더 — A+ 작업(결과 판 aplus_result 가 있는 작업)은 원본 섹션 대신 포함(bucket='include') 모듈을 단위로 그린다.
+# 같은 실행 틀(확정 · FIN-01 재시도 · 누적 한도 · 자동 재시도 규칙 · N6 실패 → N5 복귀 · 채택 · 저장)을 쓰고 단위만 다르다.
+# - 모듈마다 FE A+ 내부 렌더(aplus_render.request_with_files · render_aplus) → 성공 응답 뒤 `[data-render-module]` 촬영(970×300 · 배율 1).
+# - 판 고정(디자인 · 렌더러 — job_aplus_pin)이 없거나 FE 준비 표시 · 디자인 바이트가 고정 값과 다르거나 FE 가 모듈 실패를 돌려주면 그 모듈은 실패다.
+#   모듈이 하나라도 실패하면 시도 실패 · 산출물 없음(N6 일부 실패 = 산출물 없음 — 사용자 결정 12-01 · 부분 패키지 허용 규정 없음).
+#   오류 코드는 이미 있는 분류를 그대로 쓴다(사용자 결정 12-04 — 새 코드 없음): 판 고정 없음 · 입력 변경 = INPUT_CHANGED(A+ 측정과 같음) ·
+#   FE 판 불일치 = APLUS_RENDER_VERSION_MISMATCH · FE 모듈 실패 = APLUS_RENDER_<reason>(aplus_render.failure_from_fe) · 렌더 불가 ·
+#   촬영 크기 불일치 = RENDER_UNEXPECTED(원본 섹션 렌더와 같음) · 분류되지 않은 응답 · 예외만 RENDER_UNEXPECTED. 여러 모듈이 실패하면
+#   첫 실패 모듈의 코드(_submit_partial 과 같은 규칙). 원본 섹션의 이미지 경계 판정(#188 — develop 미병합)은 섹션 렌더
+#   (downstream._render_section) · 원본별 합성에만 걸리고 A+ 모듈 렌더에는 걸리지 않는다 — A+ 경계 규칙은 만들지 않았다.
+#   재시도는 포함 모듈 전체를 다시 그린다(사용자 결정 12-04 — 성공 모듈 보존 · 재사용 없음).
+# - 채택: 포함 모듈마다 deliverable 1행(usage_type 은 열 기본값 · source_image_id 없음 · deliverable_section 없음), 모듈 순서(position)대로.
+# ---------------------------------------------------------------------------------------------------------
+APLUS_FINAL_KIND = "aplus_final"  # 최종 렌더 고정 입력의 A+ 구분 값(내부 — 공개 계약 아님)
+APLUS_PART_PREFIX = "mod_"  # 인계 산출물 part_key(내부) — 원본 섹션 `sec_` · 원본 조립 `src_` 와 겹치지 않는다
+
+
+def is_aplus_job(db: Session, job_id: int) -> bool:
+    return bool(db.execute(text("SELECT EXISTS (SELECT 1 FROM aplus_result WHERE job_id = :j)"), {"j": job_id}).scalar())
+
+
+def _include_modules(db: Session, job_id: int) -> list[dict[str, Any]]:
+    return [dict(r) for r in db.execute(text(
+        "SELECT m.id, m.position FROM aplus_module m JOIN aplus_result r ON r.id = m.result_id "
+        "WHERE r.job_id = :j AND m.bucket = 'include' ORDER BY m.position, m.id"), {"j": job_id}).mappings().all()]
+
+
+def _aplus_final_inputs(db: Session, job_id: int) -> dict[str, Any]:
+    """포함 모듈별 고정 입력 = 측정과 같은 함수(aplus_render.build_manifest — 판 · 렌더 환경 · 모듈 · 글 칸 · 이미지 칸 파일).
+    판 고정 · 렌더 환경이 없으면 모듈 입력 없이 등록한다 — 확정을 막지 않고(새 409 없음), 실행이 모듈 렌더 실패로 끝낸다."""
+    from app.flows import aplus_render as ar
+
+    pinned, env = ar.pinned_render(db, job_id), ar.render_env()
+    modules = []
+    for r in _include_modules(db, job_id):
+        mm = ar.build_manifest(db, job_id, r["id"], pinned, env) if pinned is not None and env is not None else None
+        modules.append({"module_id": r["id"], "position": r["position"], "input": mm})
+    # renderer · bundle: 재시도 생성 전 검사(common.renderer_mismatch — retry_block_reason)가 원본과 같게 보도록 둔다
+    return {"stage": "final_render", "kind": APLUS_FINAL_KIND, "job_id": job_id, "modules": modules, "pinned": pinned, "env": env,
+            "renderer": typeset.RENDERER_VERSION, "bundle": html_render.BUNDLE_ID}
+
+
+def _execute_aplus_final(attempt_id: int, lease, m: dict[str, Any]) -> dict[str, Any]:
+    from app.flows import aplus_measure as am
+    from app.flows import aplus_render as ar
+    from app.manifest import fingerprint
+
+    job_id = int(m["job_id"])
+    files: dict[tuple[str, str], bytes] = {}
+    renders: dict[str, Any] = {}
+    failed: list[dict[str, Any]] = []
+
+    def module_failed(mid: int, message: str, code: str = "RENDER_UNEXPECTED", retryable: bool = False) -> None:
+        failed.append({"module_id": mid, "code": code, "message": message[:500], "retryable": retryable})
+
+    def fe_failed(mid: int, resp: dict[str, Any]) -> None:
+        """FE 모듈 실패 · 판 불일치 — A+ 측정과 같은 분류(aplus_render.failure_from_fe: `APLUS_RENDER_<reason>` · 재시도 불가 기록).
+        reason 이 없어 분류할 수 없는 응답만 RENDER_UNEXPECTED."""
+        try:
+            f = ar.failure_from_fe(resp)
+        except ValueError:
+            module_failed(mid, f"FE 실패 응답(분류 불가): {str(resp)[:300]}")
+            return
+        module_failed(mid, f["message"], f["error_code"], bool(f["retryable"]))
+
+    try:
+        pinned, env = m.get("pinned"), m.get("env")
+        if pinned is None or env is None:  # A+ 측정 워커와 같은 분류(INPUT_CHANGED — aplus_render.execute_render)
+            raise _Stop(ar.INPUT_CHANGED, "작업 판 고정 · 렌더 환경을 읽을 수 없다(A+ 판 고정 디자인 · 렌더러 또는 FE 번들 식별 없음)", False)
+        if mismatch := common.renderer_mismatch(m):
+            raise _Stop("INPUT_CHANGED", mismatch, False)
+        db = app_db.SessionLocal()
+        try:
+            if ar.pinned_render(db, job_id) != pinned or ar.render_env() != env:
+                raise _Stop("INPUT_CHANGED", "A+ 판 고정 · 렌더 환경이 확정 당시와 다르다", False)
+        finally:
+            db.close()
+        expect = ar._ready_expect(pinned, env)
+        want = (am.CANVAS_WIDTH * html_render.OUTPUT_SCALE, am.CANVAS_HEIGHT * html_render.OUTPUT_SCALE)
+        for mod in m["modules"]:
+            mid = int(mod["module_id"])
+            db = app_db.SessionLocal()
+            try:
+                cur = ar.build_manifest(db, job_id, mid, pinned, env)
+                if cur is None or mod.get("input") is None or fingerprint(cur) != fingerprint(mod["input"]):
+                    raise _Stop("INPUT_CHANGED", f"A+ 모듈 {mid} 입력이 확정 당시와 다르다", False)
+                req, imgs = ar.request_with_files(db, job_id, mid, pinned)
+            finally:
+                db.close()
+            try:
+                res = html_render.render_aplus(req, imgs, expect, capture=True)
+            except html_render.RenderUnavailable as e:
+                # 렌더 환경 자체(브라우저 · FE · 토큰 · 버전)가 안 되면 멈추고, 환경은 정상이면 이 모듈만 실패로 본다(섹션과 같은 규칙)
+                reason = html_render.ensure_aplus_ready()
+                if reason is not None:
+                    raise _Stop("RENDER_UNEXPECTED", f"RenderUnavailable: {e} — 렌더 환경: {reason}", False) from e
+                module_failed(mid, f"RenderUnavailable: {e}")  # 원본 섹션 렌더와 같은 분류(RENDER_UNEXPECTED)
+                continue
+            if not res["rendered"]:  # A+ 측정과 같은 이름(APLUS_RENDER_VERSION_MISMATCH — execute_render)
+                fe_failed(mid, {"reason": "version-mismatch", "detail": "FE 판이 고정 값과 다르다: " + ", ".join(res["mismatch"])})
+                continue
+            resp = res["response"] if isinstance(res["response"], dict) else {}
+            if resp.get("ok") is not True:
+                fe_failed(mid, resp)
+                continue
+            png = res.get("png")
+            if str(resp.get("moduleId")) != str(mid) or not png:  # 분류 없음
+                module_failed(mid, "FE 응답 모듈 · 촬영 결과가 요청과 다르다")
+                continue
+            with Image.open(io.BytesIO(png)) as shot:
+                size = shot.size
+            if size != want:  # 원본 섹션 렌더의 촬영 크기 불일치(html_render.render → RenderUnavailable)와 같은 분류
+                module_failed(mid, f"촬영 크기 불일치: {size} ≠ {want}")
+                continue
+            files[("render_image", f"{APLUS_PART_PREFIX}{mid}")] = png
+            renders[str(mid)] = {"width": size[0], "height": size[1], "position": mod["position"]}
+        if failed:
+            return _submit_aplus_failed(attempt_id, lease, m, renders, failed, None)
+        out = Envelope(outcome="done", target_count=len(m["modules"]), input_fingerprint=lease.fingerprint,
+                       impl_version=pinned["renderer_id"], payload={"renders": renders},
+                       artifacts=[ArtifactSpec(kind=k, part_key=p, data=d) for (k, p), d in files.items()])
+        return report(attempt_id, submit(lease, out, files))
+    except _Stop as e:
+        return _submit_aplus_failed(attempt_id, lease, m, renders, failed, e)
+    except AdoptionRejected as e:  # 이미지 칸 파일 바이트가 고정 sha256 과 다름 · 모듈이 결과 판에 없음(INPUT_CHANGED)
+        return _submit_aplus_failed(attempt_id, lease, m, renders, failed, _Stop(e.code, str(e), e.retryable))
+    except execution.LeaseLost:
+        return {"attemptId": attempt_id, "ran": True, "leaseLost": True}
+    except Exception as e:  # noqa: BLE001
+        log.exception("A+ final render 실패 attempt=%s", attempt_id)
+        return _submit_aplus_failed(attempt_id, lease, m, renders, failed, _Stop("RENDER_UNEXPECTED", f"{e.__class__.__name__}: {e}", False))
+
+
+def _submit_aplus_failed(attempt_id: int, lease, m: dict[str, Any], renders: dict[str, Any], failed: list[dict[str, Any]],
+                         stop: _Stop | None) -> dict[str, Any]:
+    """A+ 실패 인계 — 산출물을 싣지 않는다(부분 산출물 없음). 오류 코드 · 재시도 여부 고르는 규칙은 _submit_partial 과 같다."""
+    if stop is not None:
+        code, message, retryable = stop.code, stop.message, stop.retryable
+    else:
+        code, retryable = failed[0]["code"], all(f["retryable"] for f in failed)
+        message = f"A+ 모듈 {len(failed)}개 렌더 실패 — " + "; ".join(f"{f['module_id']}: {f['message']}" for f in failed)
+    payload = {"error_code": code, "message": message[:2000], "retryable": retryable, "failed_modules": failed,
+               "done_modules": sorted(int(k) for k in renders)}
+    env = Envelope(outcome="failed", target_count=len(m["modules"]), input_fingerprint=lease.fingerprint,
+                   impl_version=typeset.RENDERER_VERSION, payload=payload)
+    try:
+        return report(attempt_id, submit(lease, env))
+    except execution.LeaseLost:
+        return {"attemptId": attempt_id, "ran": True, "leaseLost": True}
+
+
+def _adopt_aplus_final(db: Session, ctx: AdoptContext, m: dict[str, Any], p: dict[str, Any]) -> AdoptOutcome:
+    """채택(작업 잠금 아래): 모듈 결과 누락 → RENDER_RESULT_INVALID, 확정 뒤 포함 구성 · 모듈 입력이 바뀜 → RENDER_STALE(원본의 블록 revision
+    대조와 같은 자리). 기존 산출물을 지우고 포함 모듈마다 deliverable 1행을 모듈 순서대로 넣는다."""
+    from app import render as legacy_render
+    from app.flows import aplus_measure as am
+    from app.flows import aplus_render as ar
+    from app.manifest import fingerprint
+
+    job_id = ctx.job["id"]
+    arts = {a["part_key"]: a for a in ctx.artifacts if a["kind"] == "render_image" and a["state"] == "verified"}
+    missing = [x["module_id"] for x in m["modules"] if f"{APLUS_PART_PREFIX}{x['module_id']}" not in arts]
+    if missing:
+        raise AdoptionRejected(f"A+ 모듈 렌더 누락 {missing}", code="RENDER_RESULT_INVALID")
+    if [r["id"] for r in _include_modules(db, job_id)] != [x["module_id"] for x in m["modules"]]:
+        raise AdoptionRejected("확정 이후 A+ 포함 모듈이 바뀌었다", code="RENDER_STALE")
+    for x in m["modules"]:
+        cur = ar.build_manifest(db, job_id, x["module_id"], m["pinned"], m["env"])
+        if cur is None or fingerprint(cur) != fingerprint(x["input"]):
+            raise AdoptionRejected("확정 이후 A+ 모듈 입력이 바뀌었다", code="RENDER_STALE")
+    old = [r[0] for r in db.execute(text("SELECT id FROM deliverable WHERE job_id = :j"), {"j": job_id}).all()]
+    if old:
+        db.execute(text("DELETE FROM deliverable WHERE id = ANY(:ids)"), {"ids": old})
+    made = []
+    for x in m["modules"]:
+        art = arts[f"{APLUS_PART_PREFIX}{x['module_id']}"]
+        r = (p.get("renders") or {}).get(str(x["module_id"])) or {}
+        if (art["width"], art["height"]) != (r.get("width"), r.get("height")):
+            raise AdoptionRejected(f"A+ 모듈 {x['module_id']} 산출물 크기 불일치", code="RENDER_RESULT_INVALID")
+        vr = legacy_render.validate_deliverable([], art["width"], art["height"],
+                                                {"maxWidth": am.CANVAS_WIDTH * html_render.OUTPUT_SCALE, "charLimit": None})
+        made.append(db.execute(
+            text("INSERT INTO deliverable (job_id, image_url, format, color_space, file_size, render_status, validation_result) "
+                 "VALUES (:j, :k, 'png', 'sRGB', :n, 'done', CAST(:vr AS jsonb)) RETURNING id"),
+            {"j": job_id, "k": artifacts.adopted_key(art), "n": art["byte_size"], "vr": json.dumps(vr)}).scalar_one())
+    return AdoptOutcome(status="done", verify_result={"deliverables": made})
+
+
+def is_aplus_attempt(attempt_id: int) -> bool:
+    """작업 진입점(app.tasks.run_render)이 임대 전에 어느 FE 내부 경로 준비를 볼지 정한다 — A+ 최종 렌더면 A+ 경로."""
+    db = app_db.SessionLocal()
+    try:
+        return db.execute(text("SELECT input_manifest ->> 'kind' FROM job_async_task WHERE id = :t"), {"t": attempt_id}).scalar() \
+            == APLUS_FINAL_KIND
+    finally:
+        db.close()
 
 
 def can_save(db: Session, job_id: int) -> bool:

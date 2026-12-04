@@ -13,7 +13,7 @@
 | run_preview | cpu | ⑨ 초기 미리보기(섹션별) |
 | run_text_check | cpu | ⑧ 번역문 규칙 검사(섹션별, 모델 호출 없음) |
 | run_translation_review | cpu | ⑧ 번역문 LLM 규제 판정(섹션별, 주입된 모델만 — 연결 전에는 실행 없이 실패) |
-| run_render | cpu | N6 최종 렌더 |
+| run_render | cpu | N6 최종 렌더(A+ 작업은 포함 모듈 단위 — FE A+ 내부 렌더 촬영, app.flows.final) |
 | run_aplus_stage | cpu | A+ 생성 단계(aplus_label · plan · compress · recheck · cutout+결과 판 — app.flows.aplus_flow) |
 | run_aplus_render | cpu | A+ 모듈 측정(aplus_render — 서버 Chromium · FE A+ 내부 렌더, app.flows.aplus_render) |
 | run_adopt | adopt | 원격 인계 검증·채택(모델 · 렌더 없음 — 전용 워커) |
@@ -116,9 +116,10 @@ def run_translation_review(attempt_id: int) -> dict:
 
 @celery_app.task(name="app.tasks.run_render")
 def run_render(attempt_id: int) -> dict:
-    from app.flows.final import execute_final_render
+    from app.flows.final import execute_final_render, is_aplus_attempt
 
-    if (deferred := _defer_render("final_render", attempt_id)) is not None:
+    # A+ 작업의 최종 렌더(포함 모듈 단위)는 FE A+ 내부 경로 준비를 본다 — 원본 작업은 그대로
+    if (deferred := _defer_render("final_render", attempt_id, aplus=is_aplus_attempt(attempt_id))) is not None:
         return deferred
     return execute_final_render(attempt_id)
 

@@ -4722,6 +4722,26 @@ paths:
 
         **content.csv 행** — 빈 원문 블록은 행으로 내보내지 않는다. 기준은 N5 블록 목록(blockList 「빈 원문 블록은 목록에 없다」)과 같다
         (`sourceKo`가 null이거나 공백을 지우면 빈 문자열). DB의 블록은 지우지 않는다.
+
+
+        **A+ 작업**(A+ 결과 판이 있는 작업) **[PM 12-02(A6) · PM 12-04 · 합의(FE 12-04) · 구현 완료·서버 배포 대기]** — 위 원본 열 · 행 대신 아래를 쓴다
+        (docs/README.md 7.9 ①「A+ 최종 렌더 · 내보내기」). 파일 이름 `content.csv` · 인코딩 · 수식 주입 방어는 원본과 같다.
+
+        - content.csv 헤더 8열 `displayOrder, moduleId, template, textSlotId, fieldPath, text, bakedFile, imageFiles`.
+          줄 = 포함 모듈(`bucket` include)의 텍스트 슬롯 하나(모듈 `displayOrder` · 슬롯 `order` 순서). 텍스트 슬롯이 0개인 포함 모듈은 대표 줄 1개
+          (`textSlotId` · `fieldPath` · `text` 빈칸 — 가짜 id 없음). 값이 빈 슬롯은 그 슬롯의 보통 줄(`textSlotId` 있음 · `text` 빈칸). 제외 모듈 줄은 없다.
+
+        - `bakedFile` = 그 모듈의 `baked/` 파일 경로(같은 모듈 줄은 같은 값). `imageFiles` = 그 모듈의 `images/` 파일 경로를 이미지 칸 id 순서로 `;` 로 이음(없으면 빈칸).
+          경로 = ZIP 맨 위 기준 상대 경로 · `/` 구분(images.zip · export.zip 안에서 같은 경로).
+
+        - 파일명 `baked/module_{NN}.png` · `images/module_{NN}_{칸}_{crop|cutout}.{확장자}` — NN = 모듈 `displayOrder` 두 자리(제외 모듈도 번호를 유지해 빈 번호가 생길 수 있다),
+          칸 = `fieldPath`에서 연속된 영문 · 숫자 아닌 글자를 `-` 하나로(`items[0].image` → `items-0-image`).
+
+        - images 구성요소: `baked/` = 포함 모듈당 970×300 PNG 한 장(N6 최종 렌더 산출물 — 이어 붙인 긴 한 장 없음), `images/` = 렌더에 실제로 쓴 이미지 칸 파일
+          (누끼 완료면 누끼, 아니면 크롭)을 크기 · 비율 변환 없이. 제외 모듈의 파일은 넣지 않는다.
+
+        - images 를 고른 요청은 현재 최종 렌더가 성공하지 않았거나(확정 전 · 렌더 중 · 렌더 실패) 넣을 파일이 하나라도 없으면 아무것도 만들지 않고
+          409 `INVALID_STATE`(사유 없음 — 불완전한 묶음을 만들지 않는다). csv 만 고르면 원본처럼 상태 제한 없이 만든다.
       requestBody:
         required: true
         content:

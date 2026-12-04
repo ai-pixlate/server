@@ -279,10 +279,14 @@ class _Session:
     def aplus_ready(self) -> str | None:
         return self.ready(APLUS_RENDER_PATH)
 
-    def render_aplus(self, req: dict[str, Any], images: dict[str, bytes], expect: dict[str, str]) -> dict[str, Any]:
+    def render_aplus(self, req: dict[str, Any], images: dict[str, bytes], expect: dict[str, str],
+                     capture: bool = False) -> dict[str, Any]:
         """FE A+ 내부 렌더. 렌더 전에 FE 준비 표시(`data-aplus-*`)와 디자인 바이트 sha256 이 `expect`(작업 고정 값)와 같은지 보고, 다르면
         그리지 않는다(`rendered` False · `mismatch` 이름 목록). 같으면 `window.__pixlateAplusRender.render(req)` 응답을 그대로 돌려준다(변환 ·
-        반올림 없음). 이미지 바이트는 `render.local` 로 이 프로세스가 준다(외부 요청 없음). 그림(PNG)은 찍지 않는다(측정만)."""
+        반올림 없음). 이미지 바이트는 `render.local` 로 이 프로세스가 준다(외부 요청 없음). 측정(capture False)은 그림(PNG)을 찍지 않는다.
+        N6 최종 렌더(capture True)는 성공 응답(`ok: true`)을 받은 뒤에만 그 모듈(`[data-render-module=<moduleId>][data-render-state=ready]`)을
+        촬영해 `png` 로 함께 돌려준다(FE 1f14e6e aplus-render-host — 「성공 응답을 받은 뒤에만 촬영」 · 섹션 렌더의 `[data-render-section]` 촬영과
+        같은 방식). 실패 응답이면 찍지 않는다(`png` 없음)."""
         with self.lock:
             try:
                 if self.page is None or self.path != APLUS_RENDER_PATH:
@@ -308,8 +312,12 @@ class _Session:
                     [req, timeout_ms()])
                 if isinstance(res, dict) and res.get("reason") == "timeout":
                     self.reset()  # 시간 초과 뒤 페이지를 믿지 않는다 — 다음 렌더가 새로 연다
-                return {"rendered": True, "response": res, "identity": got, "design_sha256": design_sha,
-                        "fonts": dict(self.fonts_served)}
+                out = {"rendered": True, "response": res, "identity": got, "design_sha256": design_sha,
+                       "fonts": dict(self.fonts_served)}
+                if capture and isinstance(res, dict) and res.get("ok") is True:
+                    sel = f'[data-render-module="{int(req["moduleId"])}"][data-render-state="ready"]'
+                    out["png"] = self.page.locator(sel).screenshot(type="png", timeout=timeout_ms())
+                return out
             except RenderUnavailable:
                 self.reset()
                 raise
@@ -338,9 +346,11 @@ def ensure_aplus_ready() -> str | None:
     return reason
 
 
-def render_aplus(req: dict[str, Any], images: dict[str, bytes], expect: dict[str, str]) -> dict[str, Any]:
-    """A+ 모듈 측정 렌더(`_Session.render_aplus`). 렌더할 수 없으면 RenderUnavailable."""
-    return _SESSION.render_aplus(req, images, expect)
+def render_aplus(req: dict[str, Any], images: dict[str, bytes], expect: dict[str, str], capture: bool = False) -> dict[str, Any]:
+    """A+ 모듈 렌더(`_Session.render_aplus`) — 측정(capture False) · N6 최종 렌더 촬영(capture True). 렌더할 수 없으면 RenderUnavailable."""
+    if capture:
+        return _SESSION.render_aplus(req, images, expect, capture=True)
+    return _SESSION.render_aplus(req, images, expect)  # 측정 경로 호출 모양 그대로
 
 
 def _ink_visible(ink: dict[str, float] | None, width: int, height: int) -> bool:

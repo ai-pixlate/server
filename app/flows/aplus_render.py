@@ -326,6 +326,30 @@ def _ready_expect(pinned: Mapping[str, str], env: Mapping[str, Any]) -> dict[str
             "aplusRendererVersion": pinned["renderer_id"], "aplusBundleId": env["bundle_id"]}
 
 
+def request_with_files(db: Session, job_id: int, module_id: int, pinned: Mapping[str, str]) -> tuple[dict[str, Any], dict[str, bytes]]:
+    """FE 내부 렌더 요청 + 서버가 `render.local` 로 줄 이미지 바이트(저장소에서 읽음). 측정 워커와 N6 A+ 최종 렌더가 같이 쓴다.
+    모듈이 현재 결과 판에 없거나 쓰는 파일 바이트가 고정 입력의 sha256 과 다르면(저장소 내용이 바뀜) 그리지 않는다 — AdoptionRejected(INPUT_CHANGED)."""
+    from app import html_render
+    from app.storage import get_store
+
+    files: dict[str, bytes] = {}
+
+    def url_for(key: str) -> str:
+        data = get_store().get(key)
+        name = sha256_bytes(data)[:32] + ".png"
+        files[name] = data
+        return html_render.BG_PREFIX + name
+
+    req = render_request(db, job_id, module_id, pinned, url_for)
+    if req is None:
+        raise AdoptionRejected("모듈이 작업의 현재 결과 판에 없다", code=INPUT_CHANGED)
+    for img in req["images"]:  # 쓰는 파일 바이트 = 고정 입력의 sha256(저장소 내용이 바뀌었으면 그리지 않는다)
+        name = img["url"][len(html_render.BG_PREFIX):]
+        if sha256_bytes(files[name]) != img["sha256"]:
+            raise AdoptionRejected(f"이미지 칸 {img['imageSlotId']} 파일이 고정 입력과 다르다", code=INPUT_CHANGED)
+    return req, files
+
+
 def execute_render(attempt_id: int) -> dict[str, Any]:
     """모듈 측정 하나: 고정 입력 재대조 → 이미지 파일(저장소 · sha256 대조)을 서버가 `render.local` 로 제공 → FE 준비 정보 · 디자인 바이트
     sha256 대조 → FE `window.__pixlateAplusRender.render` → 인계(성공 = {response, scale} · 모듈 실패 = `failure_from_fe`) → 같은 태스크 채택.
@@ -337,20 +361,9 @@ def execute_render(attempt_id: int) -> dict[str, Any]:
     from app.execution import Envelope
     from app.flows import downstream
     from app.flows.common import report, submit
-    from app.storage import get_store
 
     def work(lease: execution.Lease) -> dict[str, Any]:
         job_id, module_id = int(lease.manifest["job_id"]), int(lease.manifest["module_id"])
-        files: dict[str, bytes] = {}
-        hashes: dict[str, str] = {}
-
-        def url_for(key: str) -> str:
-            data = get_store().get(key)
-            sha = sha256_bytes(data)
-            name = sha[:32] + ".png"
-            files[name], hashes[key] = data, sha
-            return html_render.BG_PREFIX + name
-
         db = app_db.SessionLocal()
         try:
             pinned, env = pinned_render(db, job_id), render_env()
@@ -359,15 +372,9 @@ def execute_render(attempt_id: int) -> dict[str, Any]:
             cur = build_manifest(db, job_id, module_id, pinned, env)
             if cur is None or fingerprint(cur) != lease.fingerprint:
                 raise AdoptionRejected("모듈 입력 · 판 · 렌더 환경이 고정 입력과 다르다", code=INPUT_CHANGED)
-            req = render_request(db, job_id, module_id, pinned, url_for)
+            req, files = request_with_files(db, job_id, module_id, pinned)
         finally:
             db.close()
-        if req is None:
-            raise AdoptionRejected("모듈이 작업의 현재 결과 판에 없다", code=INPUT_CHANGED)
-        for img in req["images"]:  # 쓰는 파일 바이트 = 고정 입력의 sha256(저장소 내용이 바뀌었으면 그리지 않는다)
-            name = img["url"][len(html_render.BG_PREFIX):]
-            if sha256_bytes(files[name]) != img["sha256"]:
-                raise AdoptionRejected(f"이미지 칸 {img['imageSlotId']} 파일이 고정 입력과 다르다", code=INPUT_CHANGED)
         res = html_render.render_aplus(req, files, _ready_expect(pinned, env))
         if not res["rendered"]:
             payload = failure_from_fe({"reason": "version-mismatch", "detail": "FE 판이 고정 값과 다르다: " + ", ".join(res["mismatch"])})

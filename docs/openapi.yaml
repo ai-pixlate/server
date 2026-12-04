@@ -990,6 +990,17 @@ components:
       properties:
         code: { type: string, description: '식별값. 아마존 = `amazon`(표현 사전 판매 사이트 키와 같은 값). 작업의 salesSite 값' }
         name: { type: string, description: '표시 이름(PM 확정 전 — 예 `Amazon`)' }
+    OtcMonograph:
+      type: object
+      required: [code, name, nameEn, displayOrder]
+      description: >
+        [PM 11-30 결정 · 서버 구현(로컬) · 미배포 — masterOtcMonographs 응답 항목. FE 는 쓰지 않음(12-03 FE 동의 — 화면은 기존 4개) · 서버 내부 기준과 같은 출처]
+        OTC 종류(국가별 선택지 — 규제사전 OTC 종류 마스터). 숫자 id 없이 문자열 code 로 식별한다. 미국 4종(M020 · M032 · M006 · M016).
+      properties:
+        code: { type: string, description: '식별값(예 `M020`). 작업의 otcMonograph 값 · 규제사전 행의 종류 열쇠와 같은 값' }
+        name: { type: string, description: '한국어 표시 이름' }
+        nameEn: { type: string, description: '영문 짧은 이름' }
+        displayOrder: { type: integer, description: '표시 순서(목록은 이 순서로 온다)' }
     UploadGuide:
       type: object
       description: '규격 종속 업로드 안내 (파생 · 미저장)'
@@ -1038,6 +1049,13 @@ components:
             생략 · null = 미선택(채널 규칙 검사를 하지 않는 작업). 목록에 없는 code(없음 · 비활성)는 400 `VALIDATION_ERROR` — `details.fields` 에
             `loc: [body, salesSite]` 한 항목, `details.reason` 없음, `msg` 는 계약 값이 아니다. 작업은 만들어지지 않는다(categoryId 거절과 같은 경로).
             미선택 확인 모달 · 「다음부터 보지 않기」는 서버에 저장하지 않는다(FE).
+        otcMonograph:
+          type: [string, 'null']
+          description: >
+            [PM 11-30 결정 · FE 동의 12-03 · 계약 확정 · 서버 구현(로컬) · 미배포] OTC 종류 code(선택지 = 국가별 OTC 종류 마스터 — 미국 4종, FE 화면은 기존 4개). 생략 · null = 미선택.
+            요청의 `regulatoryClass`가 `otc` · `combination`이고 요청의 `targetCountry` 선택지에 있는 code 만 받는다. 아니면 400 `VALIDATION_ERROR` —
+            `details.fields` 에 `loc: [body, otcMonograph]` 한 항목, `details.reason` 없음, `msg` 는 계약 값이 아니다. 작업은 만들어지지 않는다(categoryId 거절과 같은 경로).
+            필수 확인은 저장이 아니라 최초 분석 시작(analyzeStart 「OTC 종류 조건」)에서 한다.
         categoryId:
           type: integer
           format: int64
@@ -1064,16 +1082,13 @@ components:
         regulatoryClass:
           oneOf: [ { $ref: '#/components/schemas/RegulatoryClass' }, { type: 'null' } ]
           description: >
-            [PRD v3.5.10 · 합의(PM 11-04) · 계약 확정·서버 구현 대기 — OTC 종류 필드는 새 규제사전 작업에서 추가] OTC 종류와의 관계 — OTC·복합 → 화장품·잘 모름으로 바꾸면 OTC 종류를 지운다.
+            [PRD v3.5.10 · 합의(PM 11-04) — OTC 종류 필드 `otcMonograph`] OTC 종류와의 관계 — OTC·복합 → 화장품·잘 모름으로 바꾸면 OTC 종류를 지운다.
             OTC ↔ 복합 사이 변경은 OTC 종류를 유지한다. 국가를 바꾸면 규제 분류와 OTC 종류를 다시 고른다.
-            임시 M020: OTC·복합이면서 OTC 종류가 없는 작업에 실제로 저장한다(기존 작업 포함, 화장품·잘 모름 제외).
-            3차 필수 선택을 도입하면 새 임시 적용은 끝내고 이미 저장한 M020은 유지한다(적용 대상·종료 조건은 PM 승인).
-            **[PRD v3.5.10 · 합의(PM 11-04 · AI 동의 11-04·11-05) · 계약 확정·서버 구현 대기] 2차 M020 적용 규칙**:
-            ① M020은 작업의 실제 값으로 저장한다(화면 표시용 임시값이 아니다). ② 기존 실행의 고정 사전 묶음은 덮어쓰지 않고 그대로 보존한다.
-            ③ 바뀐 적용 기준·정책 버전·근거와 그 이력을 기록한다.
-            ④ 소비하는 입력(실제로 소비하는 사전 행)이 바뀌면 관련 결과의 유효성을 다시 평가하고, **실행 가능한 작업에만** 필요한 처리(검사 등)를 등록한다 —
-            취소·확정된 작업은 자동으로 재개하지 않는다. ⑤ 규제 판정·번역까지 영향을 받는지 확인한다.
-            ⑥ 기존 작업의 실제 백필은 대상 조사와 실행 승인 뒤에 진행한다.
+            **[PM 11-30 결정 · FE 동의 12-03(필드 이름·형 · 오류 형식 · 초기화 규칙 · 기존 작업 제외) · 서버 구현(로컬) · 미배포 — 규제 행 전달 형식은 AI 정적 검토 확인(12-02)]**
+            신규 OTC·복합 작업은 OTC 종류를 반드시 고른다. 규제 검사는 고른 종류 기준이다 — 공통 행 전부 + 고른 종류와 다른 화장품 행 + 고른 종류의 OTC 행.
+            OTC 종류가 없는 기존 OTC·복합 작업은 지금 동작(분류 기준 — 공통 + OTC 행) 그대로다.
+            임시 M020 적용·기준 변경 이력·영향 작업 재평가·기존 작업 백필은 하지 않는다 — PM 11-04 임시 M020 · 2차 M020 적용 규칙 ①~⑥을 대체한다.
+            이미 시작한 실행의 고정 사전 묶음은 바꾸지 않는다.
         targetLanguage: { type: [string, 'null'] }
         specType:
           allOf: [ { $ref: '#/components/schemas/SpecType' } ]
@@ -1092,6 +1107,15 @@ components:
             [3차 · FE 동의 12-01 · 계약 확정 · 서버 구현(로컬) · 미배포] 판매 사이트 code. 생략 = 유지, null = 선택 해제(미선택과 같은 값 — 「사이트 없음」 값은 따로 없다),
             값 = 확인 뒤 설정. 검증 · 오류는 JobCreate.salesSite 와 같다. 거절(400)이면 같은 요청의 다른 필드도 반영하지 않는다.
             확인 순서는 기존과 같다 — 404 · 본문 400 · draft/N1 아님 409 뒤에 판매 사이트 400. specType · channelSpecId 와 맞추지 않는다(불일치 허용).
+        otcMonograph:
+          type: [string, 'null']
+          description: >
+            [PM 11-30 결정 · FE 동의 12-03 · 계약 확정 · 서버 구현(로컬) · 미배포] OTC 종류 code. 생략 = 유지, null = 비움, 값 = 확인 뒤 설정.
+            확인 기준은 이 요청을 적용한 뒤의 `regulatoryClass` · `targetCountry`(같은 요청에 보낸 값, 없으면 저장된 값) — 검증 · 오류는 JobCreate.otcMonograph 와 같다.
+            거절(400)이면 같은 요청의 다른 필드도 반영하지 않는다. 확인 순서는 판매 사이트 400 다음.
+            국가와 `otcMonograph`를 한 요청에 함께 보내면 바뀐 국가의 선택지로 그 값을 확인한다 — 없는 값이면 400 이고 국가도 바뀌지 않는다(사용자 12-03 확정).
+            **생략했을 때 서버가 지우는 경우:** 적용 뒤 분류가 `otc` · `combination` 밖(화장품 · 잘 모름 · null — `regulatoryClass` 설명, PM 11-04)이거나
+            `targetCountry`가 다른 값으로 바뀌면(선택지가 국가별 — FE 12-03 동의) 저장된 종류를 지운다. OTC ↔ 복합 사이 변경은 유지한다. 응답 `Job.otcMonograph`에 반영된다.
         categoryId:
           type: [integer, 'null']
           format: int64
@@ -1119,6 +1143,7 @@ components:
         specType: { $ref: '#/components/schemas/SpecType' }
         channelSpecId: { type: [integer, 'null'], format: int64 }
         salesSite: { type: [string, 'null'], description: '[3차 · 계약 확정(FE 12-01) · 미배포] 판매 사이트 code · 미선택 null. 항상 내보낸다(AbortResponse.job 포함 — N2 중단 뒤 그대로 돌아온다)' }
+        otcMonograph: { type: [string, 'null'], description: '[PM 11-30 결정 · FE 동의 12-03 · 계약 확정 · 서버 구현(로컬) · 미배포] OTC 종류 code · 미선택 null. 항상 내보낸다(AbortResponse.job 포함)' }
         salesSiteCheck:
           oneOf: [ { $ref: '#/components/schemas/SalesSiteCheck' }, { type: 'null' } ]
           description: >
@@ -2841,6 +2866,30 @@ paths:
           content:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/SalesSite' } }
+  /master/otc-monographs:
+    get:
+      tags: [Master]
+      summary: OTC 종류 목록(국가별) (PM 11-30 · 서버 구현(로컬) · 미배포 · FE 미사용)
+      operationId: masterOtcMonographs
+      x-screen: 'N1'
+      x-source: '— (인벤토리 밖 · PM 11-30 OTC 종류 필수)'
+      description: >
+        [PM 11-30 결정 · 서버 구현(로컬) · 미배포 — FE 는 쓰지 않음(12-03 FE 동의 — 선택지는 FE 기존 화면 4개) · 서버 내부 기준과 같은 출처]
+        그 국가에서 고를 수 있는 OTC 종류(`displayOrder` 순). 선택지가 없는 국가는 빈 배열. 작업 otcMonograph 검증 · 최초 분석 「OTC 종류 조건」과 같은 기준이다.
+        인증은 masterSalesSites 와 같이 로그인 필요. `country` 누락 · 형식 오류는 공통 본문 검증 처리. 조회 실패는 기존 500 · 503.
+      parameters:
+        - name: country
+          in: query
+          required: true
+          schema: { type: string, examples: ['US'] }
+      responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '200':
+          description: 'OTC 종류 목록'
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/OtcMonograph' } }
   /master/versions:
     get:
       tags: [Master]
@@ -2982,7 +3031,7 @@ paths:
 
         - 구현 완료·서버 배포 대기: category leaf만 허용(`categoryId` — 보냈을 때만, 없는 id·상위 분류 400 `VALIDATION_ERROR`)
 
-        - 계약 확정·서버 구현 대기: OTC 종류 규칙·임시 M020·2차 M020 적용 규칙 ①~⑥(`regulatoryClass`)
+        - PM 11-30 결정 · FE 동의 12-03 · 서버 구현(로컬) · 미배포: OTC 종류 필수(신규 OTC·복합) · 고른 종류 기준 검사 · 종류 없는 기존 작업 현행 유지(`regulatoryClass` 설명) — OTC 종류 필드 `otcMonograph`
 
 
         draft job의 N1 입력값을 세팅/수정(A3 draft-first · 8차 #32). 부분 갱신 — 보낸 필드만 반영.
@@ -3281,7 +3330,16 @@ paths:
 
         **여러 조건이 함께 틀릴 때 먼저 나오는 응답(현행 순서 유지, 카테고리는 마지막):** 인증 401 → 없는·남의 작업 404 →
         취소된 작업 409 → (진행 중인 분석이 있으면 그 시도를 202로 돌려줌) → 시작할 수 없는 단계 409 → 상품명 400 → 규제 분류 미선택 409 →
-        대상 국가 미선택 409 → 원본 없음·원본 파일 없음 409 → 카테고리 400(최초 분석만) → 채널 400(최초 분석 · `site` — 아래 「채널 조건」, 카테고리 다음 자리는 FE 합의 · 사용자 전달 12-01).
+        대상 국가 미선택 409 → 원본 없음·원본 파일 없음 409 → 카테고리 400(최초 분석만) → 채널 400(최초 분석 · `site` — 아래 「채널 조건」, 카테고리 다음 자리는 FE 합의 · 사용자 전달 12-01)
+        → OTC 종류 400(최초 분석 · 신규 OTC · 복합 작업 — 아래 「OTC 종류 조건」).
+
+        **[PM 11-30 결정 · FE 동의 12-03(대상 · 오류 형식 · 켜는 순서) · 서버 구현(로컬) · 미배포] 최초 분석의 OTC 종류 조건** — 신규 OTC · 복합 작업은
+        저장된 `otcMonograph`가 있어야 시작한다. 아니면 400 `VALIDATION_ERROR` — `details.fields`에 `loc: [body, otcMonograph]` 한 항목(`msg` 는 계약 값이 아니다),
+        새 `error.code` · `details.reason` 없음. 실행 · 시도를 만들지 않고 작업 값 · 단계는 그대로다.
+        「신규 작업」 = 종류 필수 기능을 켠 서버가 만든 작업(서버 내부 표시 — 응답 필드 아님). 켜기 전에 만든 작업 · 기존 작업은 종류 없이 지금 동작(분류 기준 검사)으로 시작한다(PM 11-30).
+        그 국가에 고를 종류가 없으면(OTC 종류 마스터에 그 국가 행 없음 — 지금은 미국만 4종) 신규 작업도 확인하지 않고 종류 없이 지금 동작으로 시작한다. 미국 종류를 다른 국가에 쓰지 않는다(사용자 12-03 확정).
+        기능은 서버 배포 → FE 종류 선택 저장 배포 → dev 저장 · 복원 확인 뒤에 켠다(서버 설정 — 그 환경 DB 의 사전 열쇠 적재가 먼저 · 켜기 전에는 아무 작업도 막지 않는다 · 지금 꺼짐). N2 오류 [다시 시도]는 카테고리 · 채널과 같이 확인하지 않는다.
+        저장된 종류는 분석 실행에 고정되어 그 실행의 규제 검사가 고른 종류 기준으로 이뤄진다(`regulatoryClass` 설명).
 
         **[A+ · 합의(FE 11-26 · AI 11-26) · 구현 완료·서버 배포 대기] 최초 분석의 채널 조건** — 저장된 `specType`이 `site`이면 저장된 `channelSpecId`가 있고,
         그 채널이 지금 활성이고 `specType`이 `site`여야 시작한다. 아니면 400 `VALIDATION_ERROR` — `details.fields`에 `loc: [body, channelSpecId]` 항목,

@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app import otc_monograph
 from app.db import get_db
 from app.sales_site import selectable_sites
 from app.security import get_current_seller
@@ -82,6 +83,14 @@ def sales_sites(db: Session = Depends(get_db), seller_id: int = Depends(get_curr
     작업 salesSite 검증과 같은 기준(app.sales_site)이다. 규격 목록(MST-05)과 다른 축.
     인증은 정본(masterSalesSites 401)대로 로그인 필요 — 다른 마스터 경로의 현행 무인증은 이 경로에서 바꾸지 않는다(기존 사안)."""
     return selectable_sites(db)
+
+
+@router.get("/master/otc-monographs", summary="OTC 종류 목록(국가별) (DB · masterOtcMonographs) — FE 는 쓰지 않음(12-03 FE 동의) · 서버 내부 기준과 같은 출처")
+def otc_monographs(country: str = Query(..., examples=["US"]), db: Session = Depends(get_db),
+                   seller_id: int = Depends(get_current_seller)):
+    """계약 `OtcMonograph` 배열(displayOrder 순) — master_otc_monograph(0020)의 그 국가 행. 선택지가 없는 국가는 빈 배열.
+    작업 otcMonograph 검증과 같은 기준(app.otc_monograph)이다. 인증은 새 마스터 경로 선례(masterSalesSites)대로 로그인 필요."""
+    return otc_monograph.selectable(db, country)
 
 
 @router.get("/master/channel-specs/{spec_id}/upload-guide", summary="API-MST-06 규격 종속 업로드 안내 (DB)")

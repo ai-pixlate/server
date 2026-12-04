@@ -16,8 +16,8 @@
   `system` — docs/ai/aplus.md 4.9). 저장 키는 `app/layout_adjust`(상자 `layout_bbox` · `font_scale` · `line_break_applied`).
 
 하지 않는 것: AI 상태 값을 공개 값으로 내보내지 않는다(A+ 넘침 신호 이름은 미결 — README 7.9 ③ · N5 넘침 미표시). 작업 흐름 연결
-(조판 단계 · 조판 입력 측정 · 첫 측정 이동) · 실제 FE 측정 호출 · 렌더 요청에 적용값 싣기는 하지 않는다 — FE 적용값 전달 구조(M4 ②)와
-같은 묶음에서만 연결한다. 지금 저장만 먼저 연결하면 최종 렌더가 셀러 값만 넘겨 조판 없는 결과가 경고 없이 나온다(연결안 2-(라)).
+(N4 조판 단계 · 조판 입력 측정 · 첫 측정 이동)은 아직 없다. 렌더 요청에 적용값을 싣는 것은 B5(`aplus_render.applied_input`)가 하고,
+FE 측정 함수 요청 · 응답 변환은 `app/flows/aplus_typeset_measure.py`(FE 제안 형식 — 미확정)가 한다.
 """
 from __future__ import annotations
 

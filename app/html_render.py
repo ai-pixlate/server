@@ -325,6 +325,46 @@ class _Session:
                 self.reset()
                 raise RenderUnavailable(f"A+ 내부 렌더 오류: {e.__class__.__name__}") from e
 
+    def measure_aplus(self, req: dict[str, Any], expect: dict[str, str]) -> dict[str, Any]:
+        """FE A+ 조판 측정 함수(`window.__pixlateAplusMeasure.measure(req)` — FE 제안 형식, 미확정 · app/flows/aplus_typeset_measure).
+        같은 A+ 내부 경로 페이지 · 준비 표시 · 디자인 바이트 대조(render_aplus 와 같은 규칙)를 거친 뒤 부르고 응답을 그대로 돌려준다(변환 없음).
+        이미지 바이트 · 촬영은 없다(측정 함수는 이미지를 그리지 않는다). 함수가 페이지에 없으면 RenderUnavailable(그 FE 판에 측정 함수 없음)."""
+        with self.lock:
+            try:
+                if self.page is None or self.path != APLUS_RENDER_PATH:
+                    self.reset()
+                    self._open(APLUS_RENDER_PATH)
+                self.backgrounds = {}
+                ident = self.page.evaluate("Object.fromEntries(Object.entries(document.documentElement.dataset))") or {}
+                got = {k: ident.get(k) for k in APLUS_READY_KEYS}
+                status, b64 = self.page.evaluate(
+                    "async (v) => { const r = await fetch(" + repr(APLUS_DESIGN_PATH) + " + encodeURIComponent(v) + '.json');"
+                    " const b = new Uint8Array(await r.arrayBuffer()); let s = ''; for (const x of b) s += String.fromCharCode(x);"
+                    " return [r.status, btoa(s)]; }", expect["aplusDesignVersion"])
+                design_sha = _sha256(base64.b64decode(b64)) if status == 200 else None
+                mismatch = [k for k in APLUS_READY_KEYS if got[k] != expect[k]]
+                if design_sha != expect["aplusDesignSha256"]:
+                    mismatch.append("designBytes")
+                if mismatch:
+                    return {"measured": False, "mismatch": mismatch, "identity": got, "design_sha256": design_sha}
+                if not self.page.evaluate("typeof window.__pixlateAplusMeasure?.measure === 'function'"):
+                    raise RenderUnavailable("이 FE 판에 A+ 조판 측정 함수(__pixlateAplusMeasure)가 없다")
+                self.page.set_viewport_size(APLUS_VIEWPORT)  # render_aplus 와 같은 창(FE M6 실측 e2e 도 1280×900)
+                res = self.page.evaluate(
+                    "([req, ms]) => Promise.race([window.__pixlateAplusMeasure.measure(req),"
+                    " new Promise((r) => setTimeout(() => r({ok: false, reason: 'timeout', detail: ms + 'ms'}), ms))])",
+                    [req, timeout_ms()])
+                if isinstance(res, dict) and res.get("reason") == "timeout":
+                    self.reset()
+                return {"measured": True, "response": res, "identity": got, "design_sha256": design_sha,
+                        "fonts": dict(self.fonts_served)}
+            except RenderUnavailable:
+                self.reset()
+                raise
+            except Exception as e:  # noqa: BLE001
+                self.reset()
+                raise RenderUnavailable(f"A+ 조판 측정 오류: {e.__class__.__name__}") from e
+
 
 _SESSION = _Session()
 _DEFERRED = {"count": 0}  # 이 프로세스에서 연속으로 미룬 횟수(로그용) — 준비되면 0
@@ -351,6 +391,11 @@ def render_aplus(req: dict[str, Any], images: dict[str, bytes], expect: dict[str
     if capture:
         return _SESSION.render_aplus(req, images, expect, capture=True)
     return _SESSION.render_aplus(req, images, expect)  # 측정 경로 호출 모양 그대로
+
+
+def measure_aplus(req: dict[str, Any], expect: dict[str, str]) -> dict[str, Any]:
+    """A+ 조판 측정(`_Session.measure_aplus`) — N4 자동 조판 연결용(작업 흐름 미연결). 측정할 수 없으면 RenderUnavailable."""
+    return _SESSION.measure_aplus(req, expect)
 
 
 def _ink_visible(ink: dict[str, float] | None, width: int, height: int) -> bool:

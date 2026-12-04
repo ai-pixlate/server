@@ -186,7 +186,8 @@ def confirm(db: Session, job_id: int, seller_id: int, acknowledged: list[dict[st
     if run is not None:
         busy = db.execute(
             text("SELECT count(*) FROM job_async_task WHERE parent_task_id = :r AND is_current AND status IN ('pending', 'running') "
-                 "AND stage NOT IN ('preview', 'text_check', 'translation_review')"), {"r": run["id"]}  # LLM 판정 중이어도 확정(FE 12-03)
+                 "AND stage NOT IN ('preview', 'text_check', 'translation_review', 'aplus_render')"), {"r": run["id"]}
+            # LLM 판정 중이어도 확정(FE 12-03) · A+ 측정 중이어도 확정 — ③ P9 새 409 없음(12-03)
         ).scalar()
         if busy:
             raise ConfirmRejected(409, "INVALID_STATE", "진행 중인 번역 재시도가 있다")

@@ -154,6 +154,35 @@ def test_spec_pin_rejects_invalid_spec_bytes(tmp_path):
         load_pinned_spec(raw, hashlib.sha256(raw).hexdigest())
 
 
+_PIN_OK = {"PIXLATE_APLUS_DESIGN_VERSION": "aplus-design@2026-11-30.2", "PIXLATE_APLUS_DESIGN_SHA256": "9" * 64,
+           "PIXLATE_APLUS_RENDERER_VERSION": "aplus-renderer@fe-2026-11-30.1"}  # 형식 시험 값(sha 는 실제 디자인 해시 아님)
+
+
+@pytest.mark.parametrize("over,ok", [
+    ({}, True),
+    ({"PIXLATE_APLUS_DESIGN_SHA256": None}, False),            # 하나 빠짐 — 셋 다 쓰지 않는다
+    ({"PIXLATE_APLUS_RENDERER_VERSION": ""}, False),
+    ({"PIXLATE_APLUS_DESIGN_SHA256": "9" * 63}, False),       # 64자 아님
+    ({"PIXLATE_APLUS_DESIGN_SHA256": "A" * 64}, False),       # 대문자
+    ({"PIXLATE_APLUS_DESIGN_VERSION": "aplus design"}, False),  # 공백
+    ({k: None for k in _PIN_OK}, False),                       # 배포 값 없음 = 꺼짐
+])
+def test_supplied_render_pin_all_three_or_none(monkeypatch, over, ok):
+    from app.flows.aplus_pin import supplied_render_pin
+
+    for k, v in {**_PIN_OK, **over}.items():
+        if v is None:
+            monkeypatch.delenv(k, raising=False)
+        else:
+            monkeypatch.setenv(k, v)
+    got = supplied_render_pin()
+    if ok:
+        assert got == {"design_version": _PIN_OK["PIXLATE_APLUS_DESIGN_VERSION"], "design_sha256": "9" * 64,
+                       "renderer_version": _PIN_OK["PIXLATE_APLUS_RENDERER_VERSION"]}
+    else:
+        assert got is None
+
+
 # ── 자동 조판 어댑터(가짜 측정기) ─────────────────────────────────────
 
 

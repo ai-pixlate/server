@@ -1164,9 +1164,10 @@ components:
         aplus:
           oneOf: [ { $ref: '#/components/schemas/AplusPinnedVersions' }, { type: 'null' } ]
           description: >
-            [A+ · 합의(FE 12-02 — 구조 · 분석 시작 때 고정) · 서버 구현 전(현행 응답에 이 키 없음)] 이 작업에 고정된 A+ 규격 · 디자인 · 렌더러 판.
+            [A+ · 합의(FE 12-02 — 구조 · 분석 시작 때 고정) · 서버 구현(12-03 — 이 키는 모든 작업 응답에 있다)] 이 작업에 고정된 A+ 규격 · 디자인 · 렌더러 판.
             A+ 작업의 최초 분석 시작 때 서버가 고정하고 이후 바꾸지 않는다(진행 중 작업의 판 불변). 분석 시작 전 · 원본 규격 작업은 null.
-            호환되는 디자인 판이 없으면 다른 판으로 대체하지 않는다(그때의 분석 시작 응답은 미정 — `docs/README.md` 7.9 ③).
+            다섯 값이 모두 고정됐을 때만 싣고 부분 값은 내지 않는다 — 디자인 · 렌더러 판을 서버가 알 경로가 정해지기 전(`docs/README.md` 7.9 ③ V)에는
+            A+ 작업도 null 이다. 호환되는 디자인 판이 없으면 다른 판으로 대체하지 않는다(그때의 분석 시작 응답은 미정 — `docs/README.md` 7.9 ③).
     AplusPinnedVersions:
       type: object
       required: [specVersion, specSha256, designVersion, designSha256, rendererVersion]
@@ -1684,7 +1685,8 @@ components:
         position: { type: integer, minimum: 1, maximum: 7, description: '모듈을 만들지 않은 구성 자리' }
         reason:
           type: string
-          description: '생략 사유. **값 목록 미결**(`docs/README.md` 7.9 ③ A9) — 11-30 예시 값 `no_material`은 확정 값이 아니다. FE는 이 값으로 분기하지 않는다'
+          enum: [no_material]
+          description: '[A+ · A9 확정(FE 35ca8f8 구현 · 11-30 합의)] 생략 사유. `no_material` = 채울 블록이 없어 모듈을 만들지 않은 자리(지금 정해진 유일한 사유 — `docs/README.md` 7.9 ①)'
     AplusModule:
       type: object
       required: [moduleId, position, displayOrder, state, bucket, revision, template, layout, mode, mirror, texts, images, render]
@@ -1709,7 +1711,8 @@ components:
             (aplusModulePatch). 생략된 자리는 `omittedPositions`에 따로 있다.
         state:
           type: string
-          description: '모듈 상태. **값 목록 미결**(③ A9 — 칸 규칙 위반 오류 모듈 PM 11-27 4-1 과 함께 정한다). 셀러 제외는 `state`가 아니라 `bucket`이다. 11-30 예시 값 `ok`는 확정 값이 아니다'
+          enum: [ok, error]
+          description: '[A+ · A9 확정(FE 35ca8f8 구현 · PM 11-27 4-1)] 모듈 상태. `error` = 칸 규칙 위반 모듈(자동으로 빼지 않고 N5 에 보인다), 그 밖 `ok`. 셀러 제외는 `state`가 아니라 `bucket`이다'
         template: { type: string, description: 'AI 규격 템플릿 식별자 그대로(`1A`~`7B`)' }
         layout: { type: string, description: 'AI 규격 배치 이름 그대로' }
         mode: { type: [string, 'null'], description: 'AI 규격 변형(예 4B `before_after`) 그대로. 없으면 null' }
@@ -1745,7 +1748,10 @@ components:
             모듈 안 표시 순서(1부터 — D2). 기본 순서 `label` → `headline` → `subheadline` → `body` → 반복 항목(순번 차례로 `title` · `body`).
             템플릿별 예외 목록은 미합의(③) — 정해지기 전까지 기본 순서다.
         text: { type: string, description: '현재 슬롯 문구. 비운 채 저장할 수 있다(확정은 막힌다 — PM 11-27 A-1)' }
-        textOrigin: { type: string, description: '최초 문구 출처. **값 목록 미결**(③ I7 · A9) — 11-30 예시 값 `composed`는 확정 값이 아니다' }
+        textOrigin:
+          type: string
+          enum: [composed, compressed]
+          description: '[A+ · A9 확정(FE 35ca8f8 구현 · AI-38)] 최초 문구 출처. `compressed` = 채택된 압축 결과로 바뀐 칸만, 나머지(압축 대상 아님 · 유지 · 압축 실패 포함) `composed`'
         sourceBlockIds:
           type: array
           items: { type: integer, format: int64 }
@@ -3987,7 +3993,7 @@ paths:
         - 같은 결과 판 안에서 id(`resultId` · `moduleId` · `textSlotId`)는 유지된다. 재구성(새 결과 판)은 새 id다 — 이전 id로 온 수정의 거절 응답은 ③ A4(미결).
 
         - 서버가 아직 채우지 않는 것(미결 · 미연결): 모듈 `render`(늘 null) · `images`(늘 빈 배열) · 슬롯 `check`(늘 null) · 슬롯 `signals`(늘 빈 배열).
-          값 목록 미결 필드(`state` · `omittedPositions[].reason` · `textOrigin`)는 FE가 값으로 분기하지 않는다(③ A9).
+          값 목록 필드(`state` · `omittedPositions[].reason` · `textOrigin`)는 A9 확정 값만 온다(`docs/README.md` 7.9 ① 「결과 판 값 목록」).
 
         - A+ 결과 판을 만드는 경로(N4 A+ 구성 · 압축 · 재검사 연결)는 아직 없다 — 지금 운영 데이터로는 늘 결과 판 없음 응답이다.
       responses:
@@ -4001,7 +4007,7 @@ paths:
                   summary: '결과 판 없음(D4)'
                   value: { resultId: null, omittedPositions: [], modules: [] }
                 withResult:
-                  summary: '(가상 값) 결과 판 — 미결 필드 값(state · reason · textOrigin)은 예시일 뿐 확정 값이 아니다'
+                  summary: '(가상 값) 결과 판 — state · reason · textOrigin 은 A9 확정 값'
                   value:
                     resultId: 7001
                     omittedPositions: [ { position: 4, reason: no_material } ]

@@ -4,7 +4,9 @@
 이 클래스는 `execution.adopt` 가 부를 `StageHandler` 모양(adopt · after_failure)만 갖췄다.
 
 채택 규칙
-- 입력(BE 내부 인계 본문 · 공개 아님): `payload = {"plan": aplus_plan StageReport, "compress": aplus_compress StageReport | None}`.
+- 입력(BE 내부 인계 본문 · 공개 아님): `payload = {"plan": aplus_plan StageReport, "compress": aplus_compress StageReport | None,
+  "images": 채택 전에 준비한 이미지 칸 목록(app.flows.aplus_images.prepare_images) — 구성에 이미지 칸이 있을 때 필수}`.
+  이미지 칸은 결과 판과 같은 트랜잭션에서 `aplus_image_slot` 행이 된다(0025). 구성과 어긋나면 구조 오류(영구 거절).
 - **outcome 을 구분한다** — 빈 payload 만 보고 결과 판을 만들지 않는다.
   - 7칸 구성 skipped(`no_targets` — 섹션 없음): 결과 판을 만들지 않고 done + skip_reason 으로 끝낸다.
   - 7칸 구성 failed: 결과 판 없이 실패(`APLUS_PLAN_<종류>` — 어댑터와 같은 이름 규칙 · 새 이름 없음).
@@ -20,8 +22,8 @@
 - **동시 채택**: 핸들러가 작업 행을 먼저 잠근다(`execution.lock_chain` 과 같은 순서 · 같은 트랜잭션이면 다시 기다리지 않음) → 두 번째 채택은
   첫 채택 커밋 뒤에 결과 판을 보고 영구 거절된다(UNIQUE 위반 예외 · 일반 예외 재시도 반복이 생기지 않음).
 - **저장 후 롤백**: 저장은 호출자 트랜잭션 안에서만 한다(커밋하지 않음) — `execution.adopt` 의 저장점 롤백이면 결과 판도 함께 사라진다.
-- 값 이름 미정(A9): 모듈 `state` · 생략 `reason` 은 생성자에 넘긴 정책(`values_for`)이 정한다 — 이 모듈은 값을 만들지 않는다.
-  칸 출처는 AI-38 내부 값(`text_origin_from_compress`).
+- 값(A9): 모듈 `state` · 생략 `reason` 은 생성자에 넘긴 정책(`values_for` — 실행 연결은 `aplus_flow.result_values`)이 정한다 —
+  이 모듈은 값을 만들지 않는다. 칸 출처는 AI-38 값(`text_origin_from_compress` — composed | compressed).
 - 재시도: `after_failure` 는 자동 재시도를 만들지 않는다(A+ 재시도 정책 = 수동만 — 제안). 보고의 retryable 은 기록일 뿐 자동 재시도 근거가 아니다.
 """
 from __future__ import annotations
@@ -34,6 +36,7 @@ from sqlalchemy.orm import Session
 from app.ai_adapters import AdapterFailed
 from app import aplus_adapters  # 모듈 참조 — app.aplus_adapters 가 app.flows 패키지를 먼저 불러 순환이 생긴다
 from app.execution import AdoptContext, AdoptionRejected, AdoptOutcome
+from app.flows import aplus_images
 from app.flows.aplus_result import AplusResultExists, ResultValues, draft_from_plan, save_result, text_origin_from_compress
 
 _COMPRESS_FALLBACK_KINDS = ("model_call_failed", "response_invalid")  # 첫 호출 실패 → 7칸 결과 그대로(aplus.md 4.7)
@@ -46,7 +49,7 @@ def _report(raw: Any) -> Any:
 
 
 class AplusResultHandler:
-    """`values_for(source)` → ResultValues 의 module_state · omitted_reason(값 이름 미정 — 호출자 정책). text_origin 은 AI-38 로 덮는다."""
+    """`values_for(source)` → ResultValues 의 module_state · omitted_reason(호출자 정책 — A9). text_origin 은 AI-38 로 덮는다."""
 
     def __init__(self, values_for: Callable[[Any], ResultValues]) -> None:
         self.values_for = values_for
@@ -77,7 +80,14 @@ class AplusResultHandler:
                 aplus_adapters.aplus_result_from_report(comp_r)
             except AdapterFailed as e:
                 return AdoptOutcome(status="failed", error_code=e.code, error_message=str(e), retryable=e.retryable)
-        return source, compressed, draft_from_plan(source)
+        # 이미지 칸(0025 — README 7.9 ② 「이미지 슬롯」): 칸은 압축이 바꾸지 않으므로 7칸 구성에서 읽는다. 구성에 이미지 칸이 있으면
+        # 채택 전에 준비한 `images` 가 꼭 있어야 하고(없으면 구조 오류), 없으면 비어 있어야 한다. 대조는 DB 접근 없이 여기서 끝낸다.
+        fields = aplus_images.image_fields(plan)
+        raw_images = payload.get("images")
+        if raw_images is None and fields:
+            raise ValueError("구성에 이미지 칸이 있는데 images 가 없다")
+        images = aplus_images.parse_images(int(ctx.job["id"]), fields, [] if raw_images is None else raw_images)
+        return source, compressed, draft_from_plan(source), images
 
     def adopt(self, db: Session, ctx: AdoptContext) -> AdoptOutcome:
         job_id = int(ctx.job["id"])
@@ -89,7 +99,7 @@ class AplusResultHandler:
             raise AdoptionRejected(f"A+ 보고 구조 오류(영구 거절): {e.__class__.__name__}: {e}"[:2000]) from e
         if isinstance(parsed, AdoptOutcome):
             return parsed
-        source, compressed, draft = parsed
+        source, compressed, draft, images = parsed
         db.execute(text("SELECT 1 FROM job WHERE id = :j FOR UPDATE"), {"j": job_id})  # 동시 채택 직렬화
         base = self.values_for(source)
         values = ResultValues(module_state=base.module_state, text_origin=text_origin_from_compress(compressed),
@@ -98,7 +108,8 @@ class AplusResultHandler:
             rid = save_result(db, job_id, draft, values)
         except AplusResultExists as e:
             raise AdoptionRejected(f"작업 {job_id} 에 결과 판이 이미 있다 — 다른 시도 · 실행의 저장(영구 거절): {e}") from e
-        return AdoptOutcome(status="done", verify_result={"aplus_result_id": rid,
+        slot_ids = aplus_images.save_image_slots(db, rid, images)  # 같은 트랜잭션 — 저장점 롤백이면 함께 사라진다
+        return AdoptOutcome(status="done", verify_result={"aplus_result_id": rid, "image_slots": len(slot_ids),
                                                           "source": "compress" if compressed is not None else "plan"})
 
     def after_failure(self, db: Session, attempt: dict[str, Any], error_code: str, retryable: bool) -> list[int]:

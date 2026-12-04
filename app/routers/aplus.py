@@ -207,7 +207,7 @@ def update_text_slot(
             raise HTTPException(status_code=409, detail={"code": "INVALID_STATE", "message": "A+ 슬롯은 N5 검수 중에만 수정한다",
                                                          "reason": "job_not_editable"})
         cur = db.execute(text(
-            "SELECT ts.id, ts.text, ts.revision, ts.layout_adjust FROM aplus_text_slot ts "
+            "SELECT ts.id, ts.module_id, ts.text, ts.revision, ts.layout_adjust FROM aplus_text_slot ts "
             "JOIN aplus_module m ON m.id = ts.module_id JOIN aplus_result r ON r.id = m.result_id "
             "WHERE ts.id = :t AND r.job_id = :j FOR UPDATE OF ts"), {"t": text_slot_id, "j": job_id}).mappings().first()
     replayed = idem.replay_or_reject(db, seller_id=seller_id, job_id=job_id, operation=_OP_SLOT_PATCH, key=idempotency_key, sha=sha)
@@ -241,13 +241,21 @@ def update_text_slot(
         saved = layout.dump(new_state)
         db.execute(text("UPDATE aplus_text_slot SET layout_adjust = CAST(:a AS jsonb) WHERE id = :t"),
                    {"a": None if saved is None else json.dumps(saved, ensure_ascii=False), "t": text_slot_id})
+    measure_id = None
     if text_changed or layout_changed:  # 둘 다 바뀌어도 revision 은 한 번
         db.execute(text("UPDATE aplus_text_slot SET revision = revision + 1, updated_at = now() WHERE id = :t"), {"t": text_slot_id})
-    resp: dict[str, Any] = {"textSlot": _slot_view(db, text_slot_id), "rerenderTaskId": None}  # 모듈 재판정 렌더 미연결(③ O4)
+        # 모듈 측정(README 7.9 ② 「A+ 모듈 측정」 — 입력 변경 재측정 · 내부). 작업 판 고정 저장 전에는 만들지 않는다(None)
+        from app.flows import aplus_render
+
+        measure_id = aplus_render.request_measure(db, job_id, cur["module_id"])
+    # rerenderTaskId 는 null 그대로 — 모듈 측정은 공개 TaskType 이 아니다(③ O4 · A 결정 12-03)
+    resp: dict[str, Any] = {"textSlot": _slot_view(db, text_slot_id), "rerenderTaskId": None}
     if idempotency_key is not None:
         idem.record(db, seller_id=seller_id, job_id=job_id, operation=_OP_SLOT_PATCH, key=idempotency_key, sha=sha,
                     status_code=200, response=resp)
     db.commit()
+    if measure_id is not None:
+        execution.dispatch([measure_id])  # app.tasks.run_aplus_render(큐 cpu) — FE 준비 전이면 워커가 미룬다(pending 유지)
     return resp
 
 

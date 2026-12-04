@@ -255,7 +255,7 @@ def test_migration_0023_up_down_up():
         eng = create_engine(url)
         try:
             with eng.begin() as c:
-                assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0024"  # head(0024 = 0023 위)
+                assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0025"  # head(0024 · 0025 = 0023 위)
                 assert c.execute(text("SELECT code, name, is_active FROM sales_site")).all() == [("amazon", "Amazon", True)]
                 seller = c.execute(text("INSERT INTO seller (cognito_sub, email) VALUES ('local:m@x.test', 'm@x.test') RETURNING id")).scalar()
                 brand = c.execute(text("INSERT INTO brand (seller_id, name_ko, name_en) VALUES (:s, '가', 'ga') RETURNING id"), {"s": seller}).scalar()
@@ -333,8 +333,8 @@ def test_migration_0023_downgrade_waits_for_concurrent_save_and_keeps_it():
             assert not t.is_alive()
             assert "0023 downgrade" in str(box.get("err")), box
             with eng.begin() as c:
-                # 한 번의 downgrade 가 한 트랜잭션 — 0024 단계도 함께 되돌아가 head(0024) 그대로
-                assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0024"
+                # 한 번의 downgrade 가 한 트랜잭션 — 0025 · 0024 단계도 함께 되돌아가 head(0025) 그대로
+                assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0025"
                 assert c.execute(text("SELECT sales_site FROM job WHERE id = :j"), {"j": job}).scalar() == "amazon"
                 assert c.execute(text("SELECT to_regclass('sales_site')")).scalar() is not None
         finally:

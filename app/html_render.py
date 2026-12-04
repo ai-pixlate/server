@@ -382,7 +382,9 @@ def render(background_png: bytes, blocks: list[Any]) -> Any:
             _SESSION.reset()
             raise RenderUnavailable(f"블록 {bid} 글자 크기를 지정대로 그릴 수 없다: 지정 {want:.6g}px · 실제 {got}")
         overflow = bool((m.get("overflow") or {}).get("any"))
+        # 측정 원본(ink · 방향 overflow)을 버리지 않고 남긴다 — 경계 판정(app.boundary)의 입력. 측정 · 넘침 의미는 그대로다
         out.blocks[bid] = typeset.BlockRender(overflow=overflow, applied=b.applied, source=b.source, lines=len(m.get("lines") or []),
-                                              ink_visible=_ink_visible(m.get("ink"), width, height) if overflow else True)
+                                              ink_visible=_ink_visible(m.get("ink"), width, height) if overflow else True,
+                                              measure=m, text_height_px=(by_id.get(bid) or {}).get("textHeightPx"))
     out.png = res["png"]
     return out

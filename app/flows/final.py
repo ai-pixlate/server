@@ -19,12 +19,12 @@ from PIL import Image
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app import artifacts, execution, html_render, typeset
+from app import artifacts, boundary, execution, html_render, typeset
 from app import db as app_db
 from app.execution import AdoptContext, AdoptionRejected, AdoptOutcome, ArtifactSpec, Envelope
 from app.flows import common
 from app.flows.common import json_value, report, set_job_state, submit
-from app.manifest import sha256_text, stable_hash
+from app.manifest import fingerprint, sha256_text, stable_hash
 
 log = logging.getLogger(__name__)
 FINAL_MAX_RETRY = 2  # 개발 기본값
@@ -284,6 +284,35 @@ def _create_final_run(db: Session, job_id: int, m: dict[str, Any]) -> int:
 
 
 SECTION_FP_VERSION = 1  # 섹션 렌더 지문 규칙판 — 지문에 넣는 값이 바뀌면 올린다(옛 지문의 결과는 다시 쓰지 않게 된다)
+# 원본별 합성 규칙판(세로 쌓기 · 왼쪽 정렬 · 흰 바탕 · 폭 = 섹션 PNG 폭 최댓값 · offset = 앞선 섹션 PNG 높이 합) — 바꾸면 올린다.
+# 최종 경계 판정 대상 키(contract 6.6 430)에 들어간다
+COMPOSE_VERSION = 1
+
+
+def _preview_fp(m: dict[str, Any], s: dict[str, Any]) -> str:
+    """N6 섹션 고정 입력으로 다시 계산한 미리보기 방식 지문 — /preview `sections[].inputFingerprint` 와 같은 계산
+    (`downstream._render_inputs` 와 같은 키 → `fingerprint`). N6 경계 실패 기록의 입력 식별(계약안 3.6)."""
+    return fingerprint({"stage": "preview", "section_id": s["section_id"], "background": s["background"], "blocks": s["blocks"],
+                        "style_stage": s["style_stage"], "renderer": m.get("renderer"), "bundle": m.get("bundle"),
+                        "style_defaults": m.get("style_defaults")})
+
+
+def _target_key(m: dict[str, Any], src: str, st: dict[str, Any], fps: dict[str, str]) -> str:
+    """원본 하나의 최종 경계 판정 대상 키(contract 6.6 430) — 포함 순서 · 섹션 렌더 입력 지문 · 최종 offset · 크기 ·
+    렌더러 · FE 번들 · 합성 규칙판 · 경계 판정 규칙판. 성공 인계에 싣고 채택 때 다시 계산해 대조한다."""
+    return stable_hash({"source": int(src), "sections": list(st["sections"]),
+                        "section_fps": [fps.get(str(sid)) for sid in st["sections"]],
+                        "offsets": list(st["offsets"]), "width": st["width"], "height": st["height"],
+                        "renderer": m.get("renderer"), "bundle": m.get("bundle"),
+                        "compose": COMPOSE_VERSION, "boundary_rule": boundary.RULE_VERSION})
+
+
+def _boundary_failure(m: dict[str, Any], s: dict[str, Any], kind: str, block_ids: list[int],
+                      record: dict[str, Any]) -> dict[str, Any]:
+    """N6 경계 실패 기록 하나(내부 · 실패 인계 payload) — 실패 당시 섹션 · 문제 블록 · 입력 식별(계약안 3.6).
+    현재 입력의 미리보기 판정과 다른 값이다(N5 최신 판정으로 옮겨 적지 않는다). 공개는 후속(PM 12-02)."""
+    return {"section_id": s["section_id"], "kind": kind, "input_fingerprint": _preview_fp(m, s), "rule": boundary.RULE_VERSION,
+            "block_ids": block_ids, "blocks": boundary.clip_detail(record, block_ids)}
 
 
 def _section_fp(m: dict[str, Any], s: dict[str, Any], rows: dict[int, dict[str, Any]]) -> str:
@@ -318,6 +347,11 @@ def _reusable(job_id: int, sid: int, fp: str) -> tuple[bytes, dict[str, Any]] | 
         return None
     meta = ((json_value(r["payload"]) or {}).get("renders") or {}).get(str(sid))
     if not meta:
+        return None
+    # 경계 검증된 섹션만 다시 쓴다(contract 6.6 429) — 지금 규칙판의 판정 기록이 있고 섹션 잘림이 없어야 한다.
+    # 판정 기록이 없는 옛 결과 · 다른 규칙판 · 잘린 섹션은 다시 그린다(검사를 건너뛰는 재사용 경로를 두지 않는다)
+    rec = meta.get("boundary")
+    if not boundary.is_current(rec) or boundary.clip_block_ids(rec):
         return None
     try:
         data = get_store().get(artifacts.adopted_key(dict(r)))
@@ -356,6 +390,7 @@ def execute_final_render(attempt_id: int) -> dict[str, Any]:
     renders: dict[str, Any] = {}
     fps: dict[str, str] = {}
     failed: list[dict[str, Any]] = []
+    bfails: list[dict[str, Any]] = []  # 경계 실패 기록(계약안 3.6) — 실패 인계에만 싣는다
 
     def section_failed(s, code, message, retryable):
         failed.append({"section_id": s["section_id"], "code": code, "message": message[:500], "retryable": retryable})
@@ -402,14 +437,23 @@ def execute_final_render(attempt_id: int) -> dict[str, Any]:
                     raise _Stop("RENDER_UNEXPECTED", f"RenderUnavailable: {e} — 렌더 환경: {reason}", False) from e
                 section_failed(s, "RENDER_UNEXPECTED", f"RenderUnavailable: {e}", False)
                 continue
+            rec = res.boundary or {}
+            clip = boundary.clip_block_ids(rec)
+            if clip and boundary.enforced():
+                # 글자가 섹션 촬영 영역 밖으로 잘렸다 — 이 섹션은 실패(같은 입력으로 다시 그려도 같다 → 재시도 불가). 잘린 그림은
+                # 보존하지 않는다(contract 6.6 429). 다른 섹션은 계속 그려 문제 섹션을 한 번에 모두 찾고 정상 섹션은 보존한다
+                section_failed(s, boundary.ERROR_CODE, f"섹션 경계 밖으로 글자 잘림 — 블록 {clip}", False)
+                bfails.append(_boundary_failure(m, s, "section_clip", clip, rec))
+                continue
             files[("render_image", f"sec_{sid}")] = res.png
             fps[str(sid)] = fp
             renders[str(sid)] = {"width": res.width, "height": res.height,
                                  "overflow": {str(k): v.overflow for k, v in res.blocks.items()},
                                  "ink_visible": {str(k): v.ink_visible for k, v in res.blocks.items()},
-                                 "applied": {str(k): {"values": v.applied, "source": v.source} for k, v in res.blocks.items()}}
+                                 "applied": {str(k): {"values": v.applied, "source": v.source} for k, v in res.blocks.items()},
+                                 "boundary": rec}
         if failed:
-            return _submit_partial(attempt_id, lease, m, files, renders, fps, failed, None)
+            return _submit_partial(attempt_id, lease, m, files, renders, fps, failed, None, bfails)
         # 원본별로 포함 섹션을 세로로 쌓은 산출물 이미지(contract 3.3). 파일 처리는 채택 트랜잭션 밖(워커)에서 한다
         stacks: dict[str, Any] = {}
         by_src: dict[int, list[dict[str, Any]]] = {}
@@ -428,38 +472,58 @@ def execute_final_render(attempt_id: int) -> dict[str, Any]:
             files[("render_image", f"src_{src}")] = buf.getvalue()
             stacks[str(src)] = {"sections": [s["section_id"] for s in secs], "offsets": offsets,
                                 "width": canvas.width, "height": canvas.height}
+        # (b) 원본별 최종 합성 경계 판정 — 섹션 판정 기록의 ink 에 이번 합성의 실제 offset 을 더해 매번 다시 판정한다(캐시하지 않음:
+        # 제외 · 순서 변경으로 offset 이 바뀌면 자동으로 재판정). 섹션마다 따로 촬영하므로 (a) 통과 뒤에는 위반이 없어야 한다(방어)
+        checks = boundary.judge_sources(stacks, renders)
+        bad = {src: c for src, c in checks.items() if c["violationBlockIds"]}
+        if bad and boundary.enforced():
+            by_sid = {s["section_id"]: s for s in m["sections"]}
+            for src, c in bad.items():
+                for sid in stacks[src]["sections"]:
+                    rec = renders[str(sid)]["boundary"]
+                    ids = sorted(set(c["violationBlockIds"]) & {int(b) for b in rec["blocks"]})
+                    if ids:
+                        bfails.append(_boundary_failure(m, by_sid[sid], "final_image", ids, rec))
+            raise _Stop(boundary.ERROR_CODE, f"최종 합성 이미지 경계 이탈 — 원본 {sorted(bad, key=int)}", False)
+        targets = {src: _target_key(m, src, st, fps) for src, st in stacks.items()}
         env = Envelope(outcome="done", target_count=len(m["sections"]), input_fingerprint=lease.fingerprint,
-                       impl_version=typeset.RENDERER_VERSION, payload={"renders": renders, "stacks": stacks, "section_fps": fps},
+                       impl_version=typeset.RENDERER_VERSION,
+                       payload={"renders": renders, "stacks": stacks, "section_fps": fps, "boundary": checks, "targets": targets},
                        artifacts=[ArtifactSpec(kind=k, part_key=p, data=d) for (k, p), d in files.items()])
         return report(attempt_id, submit(lease, env, files))
     except _Stop as e:
-        return _submit_partial(attempt_id, lease, m, files, renders, fps, failed, e)
+        return _submit_partial(attempt_id, lease, m, files, renders, fps, failed, e, bfails)
     except typeset.StyleDefaultsUnavailable as e:  # 설정 자료 — 섹션과 무관하게 전체를 멈춘다(기존과 같은 비재시도 실패)
-        return _submit_partial(attempt_id, lease, m, files, renders, fps, failed, _Stop(e.code, str(e), False))
+        return _submit_partial(attempt_id, lease, m, files, renders, fps, failed, _Stop(e.code, str(e), False), bfails)
     except AdoptionRejected as e:  # 배경이 고정 입력과 다름 · 렌더러 불일치(INPUT_CHANGED) — 섹션 하나의 문제가 아니라 입력 전체
-        return _submit_partial(attempt_id, lease, m, files, renders, fps, failed, _Stop(e.code, str(e), e.retryable))
+        return _submit_partial(attempt_id, lease, m, files, renders, fps, failed, _Stop(e.code, str(e), e.retryable), bfails)
     except execution.LeaseLost:
         return {"attemptId": attempt_id, "ran": True, "leaseLost": True}
     except Exception as e:  # noqa: BLE001 — 예상 밖 오류: 계속 그리지 않고 멈춘다(그때까지 그린 섹션만 보존)
         log.exception("final render 실패 attempt=%s", attempt_id)
         return _submit_partial(attempt_id, lease, m, files, renders, fps, failed,
-                               _Stop("RENDER_UNEXPECTED", f"{e.__class__.__name__}: {e}", False))
+                               _Stop("RENDER_UNEXPECTED", f"{e.__class__.__name__}: {e}", False), bfails)
 
 
 def _submit_partial(attempt_id: int, lease, m: dict[str, Any], files: dict[tuple[str, str], bytes], renders: dict[str, Any],
-                    fps: dict[str, str], failed: list[dict[str, Any]], stop: _Stop | None) -> dict[str, Any]:
+                    fps: dict[str, str], failed: list[dict[str, Any]], stop: _Stop | None,
+                    bfails: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """실패 인계 — 시도는 실패(기존 오류 코드 · 재시도 여부 그대로)이고, 그때까지 성공한 섹션 렌더를 산출물로 함께 싣는다.
     실패 인계도 채택되면 산출물이 채택 기록으로 남아 다음 시도 · 재확정이 같은 지문일 때 다시 쓴다. 산출물(deliverable)은 건드리지 않는다.
-    오류 코드 · 재시도 여부: 시도 전체를 멈춘 실패가 있으면 그것, 아니면 첫 실패 섹션의 것(모두 재시도 가능할 때만 재시도 가능)."""
+    오류 코드 · 재시도 여부: 시도 전체를 멈춘 실패가 있으면 그것, 아니면 섹션 실패 중 경계 이탈이 있으면 경계 이탈(사용자가 문구 · 배치를
+    고쳐야 하는 실패를 먼저 알린다), 그 밖에는 첫 실패 섹션의 것. 재시도는 모든 섹션 실패가 재시도 가능할 때만 가능(경계 이탈은 불가).
+    경계 실패 기록(bfails — 실패 당시 섹션 · 블록 · 입력 식별)은 내부 기록으로 함께 싣는다(공개는 후속 — PM 12-02). message 는 DB · 인계 내부 기록이며 공개 응답(JOB-05 · /preview · 409)에 나가지 않는다."""
     if stop is not None:
         code, message, retryable = stop.code, stop.message, stop.retryable
     else:
-        code, retryable = failed[0]["code"], all(f["retryable"] for f in failed)
+        bcode = boundary.ERROR_CODE if boundary.enforced() and any(f["code"] == boundary.ERROR_CODE for f in failed) else None
+        code, retryable = bcode or failed[0]["code"], all(f["retryable"] for f in failed)
         message = f"섹션 {len(failed)}개 렌더 실패 — " + "; ".join(f"{f['section_id']}: {f['message']}" for f in failed)
     files = {k: d for k, d in files.items() if k[1].startswith("sec_") and k[1][4:] in renders}  # 섹션 결과만(조립 중 실패한 원본 이미지 제외)
     done = sorted(int(k) for k in renders)
     payload = {"error_code": code, "message": message[:2000], "retryable": retryable,
-               "renders": renders, "section_fps": fps, "failed_sections": failed, "done_sections": done}
+               "renders": renders, "section_fps": fps, "failed_sections": failed, "done_sections": done,
+               "boundary_failures": list(bfails or [])}
     env = Envelope(outcome="failed", target_count=len(m["sections"]), input_fingerprint=lease.fingerprint,
                    impl_version=typeset.RENDERER_VERSION, payload=payload,
                    artifacts=[ArtifactSpec(kind=k, part_key=p, data=d) for (k, p), d in files.items()])
@@ -501,6 +565,19 @@ class FinalRenderHandler:
         want_src = {str(s["source_image_id"]) for s in m["sections"]}
         if set(stacks) != want_src or any(f"src_{k}" not in arts for k in stacks):
             raise AdoptionRejected("원본별 산출물 이미지 누락", code="RENDER_RESULT_INVALID")
+        # 경계 판정 근거 확인(contract 6.6 432) — 원본마다 지금 규칙판의 판정 기록 · 고정 입력의 포함 순서 · 대상 키가 맞아야 한다.
+        # 경계 이탈을 실패로 처리하는 동안(boundary.enforced)에는 섹션 잘림 · 최종 이탈이 남은 결과를 채택하지 않는다
+        checks, targets, fps = p.get("boundary") or {}, p.get("targets") or {}, p.get("section_fps") or {}
+        for src, st in stacks.items():
+            order = [s["section_id"] for s in sorted(m["sections"], key=lambda s: s["section_order"]) if str(s["source_image_id"]) == src]
+            c = checks.get(src)
+            if (not isinstance(c, dict) or c.get("rule") != boundary.RULE_VERSION or list(st["sections"]) != order
+                    or targets.get(src) != _target_key(m, src, st, fps)):
+                raise AdoptionRejected(f"원본 {src} 경계 판정 근거 없음 · 대상 키 불일치", code="RENDER_RESULT_INVALID")
+            if boundary.enforced() and (c.get("violationBlockIds") or any(
+                    not boundary.is_current(p["renders"][str(sid)].get("boundary"))
+                    or boundary.clip_block_ids(p["renders"][str(sid)]["boundary"]) for sid in st["sections"])):
+                raise AdoptionRejected(f"원본 {src} 경계 이탈 결과", code="RENDER_RESULT_INVALID")
         old = [r[0] for r in db.execute(text("SELECT id FROM deliverable WHERE job_id = :j"), {"j": job_id}).all()]
         if old:
             db.execute(text("DELETE FROM deliverable WHERE id = ANY(:ids)"), {"ids": old})
@@ -550,7 +627,13 @@ class FinalRenderHandler:
         return []
 
     def retry_block_reason(self, att):
-        return common.renderer_mismatch(att["input_manifest"])
+        """같은 고정 입력으로 다시 해도 성공할 수 없는 사유 — JOB-05 retryable=false · JOB-06 · FIN-01 409 · 자동 재시도 없음이
+        모두 이 한 곳을 본다(execution.retry_blocked). 렌더러 불일치가 먼저, 다음이 경계 이탈(같은 입력은 같은 그림)."""
+        if mismatch := common.renderer_mismatch(att["input_manifest"]):
+            return mismatch
+        if boundary.enforced() and att.get("error_code") == boundary.ERROR_CODE:
+            return "이미지 경계 이탈 — 같은 입력으로 다시 그려도 같은 결과다(문구 · 배치 수정 필요)"
+        return None
 
 
 def can_save(db: Session, job_id: int) -> bool:

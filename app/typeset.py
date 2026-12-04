@@ -108,6 +108,8 @@ class BlockRender:
     source: dict[str, str]
     lines: int
     ink_visible: bool = True  # 글자 픽셀이 섹션 안에 있는가(기록용 — 판정에 쓰지 않는다)
+    measure: dict[str, Any] | None = None  # 서버 HTML 렌더의 FE 측정 원본(ink · 방향 overflow) — 경계 판정 입력(app.boundary)
+    text_height_px: Any = None  # FE 내부 렌더의 textHeightPx(원본 자동 높이 — 판정 상자 계산 입력). 응답에 없으면 None
 
 
 @dataclass
@@ -116,6 +118,7 @@ class RenderResult:
     width: int
     height: int
     blocks: dict[int, BlockRender] = field(default_factory=dict)
+    boundary: dict[str, Any] | None = None  # 섹션 잘림 판정 기록(app.boundary.judge_section) — 서버 HTML 렌더만
 
 
 def resolve_style(b: RenderBlock, defaults: RoleDefaults, source_width_px: int) -> tuple[dict[str, Any], dict[str, str]] | None:

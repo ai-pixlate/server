@@ -195,6 +195,113 @@ def _csv_cell(value: str | None) -> str:
     return value
 _EXT = {"zip": "zip", "images": "zip", "csv": "csv", "html": "html"}  # 다운로드 파일 확장자(images 는 zip 묶음)
 
+# A+ 작업의 content.csv(README 7.9 ③ P6 · docs/openapi.yaml exportCreate 「A+ 작업」).
+# - **PM 확정 12-04**: 한 줄 = 포함 모듈의 텍스트 슬롯 하나(PRD F-EXP-02) · 파일 열 2개(bakedFile · imageFiles) 추가 ·
+#   포함 모듈은 텍스트 슬롯이 없어도 반드시 나온다 · 제외 모듈은 나오지 않는다.
+# - **합의(FE 12-04)**: 헤더 8열(아래 상수) · 텍스트 슬롯 0개 포함 모듈 = 대표 줄 하나(textSlotId · fieldPath · text 빈칸 — 가짜 id 없음) ·
+#   값이 빈 슬롯은 그 슬롯의 보통 줄(textSlotId · fieldPath 있음 · text 빈칸) · bakedFile = 그 줄 모듈의 baked/ 경로(같은 모듈 줄은 같은 값) ·
+#   imageFiles = 그 모듈의 실제 사용 파일(images/) 경로를 이미지 칸 id 순서로 `;` 이음(없으면 빈칸) · 경로 = ZIP 맨 위 기준 상대 경로 · `/`
+#   (images.zip · export.zip 같은 경로).
+APLUS_CSV_COLUMNS = ("displayOrder", "moduleId", "template", "textSlotId", "fieldPath", "text",
+                     "bakedFile", "imageFiles")  # 합의(FE 12-04)
+APLUS_CSV_FILE_SEP = ";"  # imageFiles 구분자 — 합의(FE 12-04)
+
+
+def _aplus_slot_entries(db: Session, module_id: int, display_order: int) -> list[tuple[str | None, str, str | None, str | None]]:
+    """모듈 이미지 칸(id 순서)마다 (zip 안 이름 | None, 종류, 저장 키, sha256) — 렌더와 같은 파일(aplus_render._used_file).
+    키가 없으면 이름 None(묶음은 만들지 않고 · csv 에는 적지 않는다). content.csv 와 묶음이 같은 함수로 이름을 정한다."""
+    from app.flows import aplus_render as ar
+
+    out = []
+    for i in ar._images(db, module_id):
+        try:
+            kind, key, sha, _w, _h = ar._used_file(i)
+        except (AttributeError, TypeError):  # 칸 파일 기록 없음(sha256 null)
+            out.append((None, "", None, None))
+            continue
+        out.append((_aplus_slot_name(display_order, i["field_path"], kind, key) if key else None, kind, key, sha))
+    return out
+
+
+def _aplus_csv_rows(db: Session, job_id: int) -> list[list]:
+    """A+ content.csv 행 — 포함 모듈(조회 순서)의 텍스트 슬롯(조회 order 순서) 하나당 한 줄(슬롯 0개 모듈은 대표 행 한 줄). 문자열 칸은 원본 csv 와 같은 수식 주입 방어."""
+    from app.routers.aplus import result_view
+
+    rows = []
+    for mod in result_view(db, job_id)["modules"]:
+        if mod["bucket"] != "include":
+            continue
+        baked = _aplus_baked_name(mod["displayOrder"])
+        images = APLUS_CSV_FILE_SEP.join(n for n, *_ in _aplus_slot_entries(db, mod["moduleId"], mod["displayOrder"]) if n)
+        for t in mod["texts"]:
+            rows.append([mod["displayOrder"], mod["moduleId"], _csv_cell(mod["template"]), t["textSlotId"], _csv_cell(t["fieldPath"]),
+                         _csv_cell(t["text"]), baked, images])
+        if not mod["texts"]:  # 텍스트 슬롯 0개 포함 모듈 — 대표 행(슬롯 칸 3개는 빈 문자열)
+            rows.append([mod["displayOrder"], mod["moduleId"], _csv_cell(mod["template"]), "", "", "", baked, images])
+    return rows
+
+
+# A+ 작업의 images 구성요소(images.zip · export.zip 안) — 폴더 구성 `baked/` · `images/` 는 PM 12-02(A6 · README 7.9 ③ P6)에서 정해졌다.
+# 파일 단위 — **PM 확정 12-04**(baked 단위 · 사진 비율 질문 회신):
+#   ① baked/ = 포함 모듈당 최종 렌더 PNG(970×300) 한 장 — 포함 모듈 수만큼, 이어 붙인 긴 한 장 없음
+#   ② images/ = 이번 릴리스에서 실제로 사용한 이미지 칸 파일(렌더와 같은 파일 — 누끼 done 이면 누끼, 아니면 크롭)을 추가 크기 · 비율 변환 없이
+#      그대로(칸 크기 맞춤 변환 · 자르기 · 투명 여백 없음)
+# 두 폴더 안의 **파일 이름**(_aplus_baked_name · _aplus_slot_name) = 합의(FE 12-04).
+# 불완전한 패키지는 만들지 않는다(README P6 「불완전한 패키지 제공을 기본 동작으로 정하지 않는다」 · N6 일부 실패 = 산출물 없음):
+# 현재 최종 렌더가 성공했고 포함 모듈 수만큼 산출물이 있으며 모든 파일을 읽고 sha256 이 맞을 때만 묶는다. 아니면 None(→ 409 INVALID_STATE · 기존 코드).
+APLUS_BAKED_DIR = "baked/"  # 폴더 이름 = PM A6 · 파일 단위 = PM 확정 12-04
+APLUS_SLOT_DIR = "images/"  # 폴더 이름 = PM A6 · 파일 단위 = PM 확정 12-04
+
+
+def _aplus_baked_name(display_order: int) -> str:
+    """`baked/module_{NN}.png` — 합의(FE 12-04). NN = 그 모듈의 displayOrder 값 그대로(두 자리 0 채움). displayOrder 는 제외 모듈도
+    번호를 유지하므로(README 7.9 ① 「모듈 제외」) 제외 모듈이 있으면 빈 번호가 생길 수 있다."""
+    return f"{APLUS_BAKED_DIR}module_{display_order:02d}.png"
+
+
+def _aplus_slot_name(display_order: int, field_path: str, kind: str, key: str) -> str:
+    """`images/module_{NN}_{칸}_{kind}.{ext}` — 합의(FE 12-04). NN = displayOrder 그대로(_aplus_baked_name 과 같음) ·
+    칸 = field_path 에서 연속된 영문 · 숫자 아닌 글자를 `-` 하나로(`items[0].image` → `items-0-image`) · kind = crop | cutout ·
+    ext = 저장 파일 확장자."""
+    import re
+
+    ext = key.rsplit(".", 1)[-1] if "." in key.rsplit("/", 1)[-1] else "png"
+    slot = re.sub(r"[^A-Za-z0-9]+", "-", field_path)
+    return f"{APLUS_SLOT_DIR}module_{display_order:02d}_{slot}_{kind}.{ext}"
+
+
+def _aplus_bundle_files(db: Session, job_id: int) -> list[tuple[str, bytes]] | None:
+    """A+ images 구성요소 파일 목록(zip 안 이름, 바이트) — 파일 단위 PM 확정 12-04 · 파일 이름 합의(FE 12-04). 하나라도 준비되지 않으면 None(묶지 않음)."""
+    from app.flows.final import can_save
+    from app.manifest import sha256_bytes
+    from app.routers.aplus import result_view
+    from app.storage import ObjectMissing, get_store
+
+    if not can_save(db, job_id):  # 현재 최종 렌더 시도가 성공하지 않았다(진행 중 · 실패 · 확정 전)
+        return None
+    mods = [m for m in result_view(db, job_id)["modules"] if m["bucket"] == "include"]
+    delivs = db.execute(text("SELECT id, image_url FROM deliverable WHERE job_id = :j AND render_status = 'done' ORDER BY id"),
+                        {"j": job_id}).mappings().all()
+    if not mods or len(delivs) != len(mods):  # 채택이 포함 모듈 순서대로 1행씩 넣는다(app.flows.final._adopt_aplus_final)
+        return None
+    out: list[tuple[str, bytes]] = []
+    try:
+        for mod, d in zip(mods, delivs):
+            out.append((_aplus_baked_name(mod["displayOrder"]), get_store().get(d["image_url"])))
+        for mod in mods:
+            for name, _kind, key, sha in _aplus_slot_entries(db, mod["moduleId"], mod["displayOrder"]):
+                if not name:
+                    return None
+                data = get_store().get(key)
+                if sha256_bytes(data) != sha:
+                    return None
+                out.append((name, data))
+    except ObjectMissing:  # 파일 없음
+        return None
+    if len({n for n, _ in out}) != len(out):  # 이름이 겹치면 zip 항목을 덮어쓴다 — 불완전한 묶음으로 보고 만들지 않는다
+        return None
+    return out
+
 
 def _download_info(job_id: int, artifact_type: str, key: str) -> dict:
     """계약 DownloadResponse(url·fileName·expiresAt)."""
@@ -258,7 +365,28 @@ def export(job_id: int, body: ExportRequest, db: Session = Depends(get_db), sell
     parts: dict[str, tuple[str, bytes]] = {}  # 구성요소 → (zip 안 이름, 바이트)
     created: dict[str, int] = {}
     out: dict = {}
-    if "csv" in wanted:
+    from app.flows.final import is_aplus_job
+
+    aplus = is_aplus_job(db, job_id)
+    aplus_files: list[tuple[str, bytes]] = []
+    if aplus and "images" in wanted:
+        # 파일을 모두 읽을 수 있을 때만 묶는다(불완전한 패키지 없음 — README 7.9 ③ P6). 업로드 · 기록 전에 판정 — 거절이면 아무것도 만들지 않는다
+        aplus_files = _aplus_bundle_files(db, job_id)
+        if aplus_files is None:
+            db.rollback()
+            raise HTTPException(status_code=409, detail={"code": "INVALID_STATE",
+                                                         "message": "A+ 최종 렌더 산출물 · 이미지 칸 파일이 모두 준비되지 않았다"})
+    if "csv" in wanted and aplus:  # A+ 작업 — 포함 모듈 텍스트 슬롯 단위(PM 확정 12-04 · 열 · 경로 · 구분자 합의 FE 12-04)
+        aplus_rows = _aplus_csv_rows(db, job_id)
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(APLUS_CSV_COLUMNS)
+        w.writerows(aplus_rows)
+        data = buf.getvalue().encode("utf-8-sig")  # 원본 csv 와 같은 인코딩 · 파일명(content.csv)
+        created["csv"] = _store_artifact(db, job_id, "csv", "content.csv", data, "text/csv")
+        parts["csv"] = ("content.csv", data)
+        out["rows"] = len(aplus_rows)
+    elif "csv" in wanted:
         blocks = db.execute(
             text(
                 "SELECT tb.section_id, tb.block_order, tb.role, tb.source_ko, tb.trans_1, tb.layout_adjust "
@@ -280,7 +408,13 @@ def export(job_id: int, body: ExportRequest, db: Session = Depends(get_db), sell
         created["csv"] = _store_artifact(db, job_id, "csv", "content.csv", data, "text/csv")
         parts["csv"] = ("content.csv", data)
         out["rows"] = len(blocks)
-    if "images" in wanted:
+    if "images" in wanted and aplus:  # A+ — baked/ · images/ 두 폴더(파일 단위 PM 확정 12-04 · 파일 이름 합의 FE 12-04 — _aplus_bundle_files)
+        zbuf = io.BytesIO()
+        with zipfile.ZipFile(zbuf, "w", zipfile.ZIP_DEFLATED) as z:
+            for name, data in aplus_files:
+                z.writestr(name, data)
+        created["images"] = _store_artifact(db, job_id, "images", "images.zip", zbuf.getvalue(), "application/zip")
+    elif "images" in wanted:
         rows = db.execute(text("SELECT id, image_url FROM deliverable WHERE job_id = :j AND render_status = 'done' ORDER BY id"),
                           {"j": job_id}).mappings().all()
         files, failed = [], []
@@ -301,7 +435,10 @@ def export(job_id: int, body: ExportRequest, db: Session = Depends(get_db), sell
         with zipfile.ZipFile(zbuf, "w", zipfile.ZIP_DEFLATED) as z:
             if "csv" in parts:
                 z.writestr(*parts["csv"])
-            if "images" in wanted:
+            if "images" in wanted and aplus:
+                for name, data in aplus_files:  # 이미 폴더가 붙은 이름(baked/ · images/)
+                    z.writestr(name, data)
+            elif "images" in wanted:
                 for name, data in files:
                     z.writestr(f"images/{name}", data)
         art_id, art_type = _store_artifact(db, job_id, "zip", "export.zip", zbuf.getvalue(), "application/zip"), "zip"

@@ -1,4 +1,4 @@
-"""A+ 자동 조판(AI `pipeline/aplus/typeset.adjust_module` — origin/develop · 이 브랜치 기준 판에는 아직 없음)과 서버를 잇는 어댑터.
+"""A+ 자동 조판(AI `pipeline/aplus/typeset.adjust_module`)과 서버를 잇는 어댑터.
 
 합의(T1 · T2 · T5 · T7 — AI 동의): 측정은 FE 렌더러가 한다 · 결과 판을 만들 때 한 번만 · 저장 원천은 AI 출력 `system`. FE 측정 결과의
 `fieldPath` ↔ AI 내부 `blockId` 연결은 BE 몫(FE 제안 동의).
@@ -12,15 +12,25 @@
 - `system_by_field` — 그 가운데 적용값(상자 · 배율 · 줄바꿈 적용)만 글 칸 경로별로 꺼낸다. None 은 「남긴 조정 없음」일 뿐이라
   조정 불필요인지 측정 실패인지는 이 값으로 알 수 없다 — 구분은 `outcome_by_field` 로 한다.
 
-하지 않는 것: **저장** — 지금 공유 저장 모양(`app/layout_adjust.py` `system` = `font_scale` · `line_break_applied`)에 AI `system.box` 자리가 없다.
-상자를 담으려면 원본 블록과 함께 쓰는 저장 모양을 바꿔야 해(적용값 구조 M4 미결) 제안으로 분리했다. AI 상태 값을 공개 값으로 내보내지도 않는다
-(A+ 넘침 신호 이름은 미결 — README 7.9 ③). 작업 흐름 연결 · 실제 측정 호출도 하지 않는다.
+- `save_systems` — AI 결과의 칸별 `system` 을 모듈의 글 칸(`aplus_text_slot.layout_adjust.system`)에 저장한다(저장 원천 = AI 출력
+  `system` — docs/ai/aplus.md 4.9). 저장 키는 `app/layout_adjust`(상자 `layout_bbox` · `font_scale` · `line_break_applied`).
+
+하지 않는 것: AI 상태 값을 공개 값으로 내보내지 않는다(A+ 넘침 신호 이름은 미결 — README 7.9 ③ · N5 넘침 미표시). 작업 흐름 연결
+(N4 조판 단계 · 조판 입력 측정 · 첫 측정 이동)은 아직 없다. 렌더 요청에 적용값을 싣는 것은 B5(`aplus_render.applied_input`)가 하고,
+FE 측정 함수 요청 · 응답 변환은 `app/flows/aplus_typeset_measure.py`(FE 제안 형식 — 미확정)가 한다.
 """
 from __future__ import annotations
 
 import copy
+import dataclasses
+import json
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Sequence
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app import layout_adjust as layout
 
 MeasureFields = Callable[[Mapping[str, Any], Sequence[Mapping[str, Any]]], Mapping[str, Mapping[str, Any] | None]]
 NOT_MEASURED = "not_measured"  # 서버 내부 기록용(공개 값 아님) — 측정 결과가 오지 않은 칸
@@ -107,3 +117,50 @@ def system_by_field(result: Mapping[str, Any]) -> dict[str, dict[str, Any] | Non
     """`adjust_module` 결과 → {글 칸 경로: system(box · fontScale · lineBreakApplied) | None} — 적용값 추출용.
     None = 남긴 조정 없음(조정 불필요 · 측정 실패 · 바꾼 것 없이 넘침 남음 모두). 어느 쪽인지는 `outcome_by_field` 로 구분한다."""
     return {path: o.system for path, o in outcome_by_field(result).items()}
+
+
+def system_value(system: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """AI `system`({box, fontScale, lineBreakApplied}) → 저장 키(`layout_adjust` system). None → None."""
+    if system is None:
+        return None
+    box = system["box"]
+    return {"layout_bbox": {k: box[k] for k in layout.BOX_KEYS}, "font_scale": system["fontScale"],
+            "line_break_applied": system["lineBreakApplied"]}
+
+
+def save_systems(db: Session, module_id: int, result: Mapping[str, Any]) -> dict[str, FieldOutcome]:
+    """`adjust_module` 결과의 칸별 system 을 모듈 글 칸에 저장한다(호출자 트랜잭션 · 커밋은 호출자). 반환 = 칸별 AI 기록(내부 기록용).
+
+    - 결과 판을 만들 때 한 번만 부르는 값이다(T5) — 칸의 system 을 AI 결과로 바꿔 쓴다. system 이 None(조정 불필요 · 측정 실패 ·
+      바꾼 것 없이 넘침 남음)이면 system 을 비운다. 셀러 값(user) · legacy 는 그대로 둔다.
+    - AI 결과에 있는데 모듈에 없는 칸 · 같은 경로 칸이 둘 · 저장값이 지금 형식으로 읽히지 않는 칸(legacy) · 저장 모양으로 다시 읽히지
+      않는 system(상자 · 배율 형식 오류)은 ValueError — 아무것도 쓰지 않는다(저장 전에 모두 검사).
+    - AI 결과에 없는 칸(값이 비어 AI 가 조판하지 않은 칸)은 건드리지 않는다.
+    - revision 은 올리지 않는다 — 셀러에게 열리기 전(N4) 생성 단계의 쓰기다. 흐름 연결 때 상태 확인은 호출자가 한다."""
+    outcomes = outcome_by_field(result)
+    rows = db.execute(text("SELECT id, field_path, layout_adjust FROM aplus_text_slot WHERE module_id = :m ORDER BY id FOR UPDATE"),
+                      {"m": module_id}).mappings().all()
+    by_path: dict[str, Mapping[str, Any]] = {}
+    for r in rows:
+        if r["field_path"] in by_path:
+            raise ValueError(f"모듈 {module_id} 에 같은 글 칸 경로가 둘이다: {r['field_path']}")
+        by_path[r["field_path"]] = r
+    lack = sorted(set(outcomes) - set(by_path))
+    if lack:
+        raise ValueError(f"자동 조판 결과의 글 칸이 모듈 {module_id} 에 없다: {lack}")
+    writes: list[tuple[int, dict[str, Any] | None]] = []
+    for path, o in outcomes.items():
+        row = by_path[path]
+        state = layout.parse(row["layout_adjust"])
+        if row["layout_adjust"] is not None and state.legacy is not None:
+            raise ValueError(f"글 칸 {row['id']}({path}) 저장값이 지금 형식으로 읽히지 않는다 — system 을 덮어쓰지 않는다")
+        new = dataclasses.replace(state, system=system_value(o.system))
+        saved = layout.dump(new)
+        if (layout.parse(saved) if saved is not None else layout.EMPTY) != new:
+            raise ValueError(f"글 칸 {row['id']}({path}) 의 system 이 저장 모양으로 읽히지 않는다: {o.system}")
+        if new != state:
+            writes.append((row["id"], saved))
+    for sid, saved in writes:
+        db.execute(text("UPDATE aplus_text_slot SET layout_adjust = CAST(:a AS jsonb) WHERE id = :t"),
+                   {"a": None if saved is None else json.dumps(saved, ensure_ascii=False), "t": sid})
+    return outcomes

@@ -509,6 +509,7 @@ components:
                 INVALID_STATE `check_not_settled` → 검사 미종료, `details.blocks: [{blockId, state}]`, 이 요청이 검사를 새로 등록한 블록은 `details.registeredBlockIds` — 검사 상태 재조회 · 구현 완료·서버 배포 대기(기본 꺼짐)(confirmReview 「규칙 검사 연결」) /
                 INVALID_STATE `acknowledgement_mismatch` → 확인 목록이 서버의 미해결 집합과 다름, `details.warnings` = 서버 집합 — 확인창 갱신 · 구현 완료·서버 배포 대기(배포 전 서버는 같은 409에 `details.warnings`만 내고 reason이 없다) /
                 INVALID_STATE `acknowledgement_outdated` → 확인 기준(`translation_failed`의 실패 시도 `taskId`)이 현재와 다름 — 재조회 후 확인창 갱신 · 구현 완료·서버 배포 대기(ConfirmRequest) /
+                INVALID_STATE `aplus_required_slots_empty` → A+ 결과 판의 포함 모듈(제외 모듈은 보지 않음)에 문구가 빈 필수 텍스트 슬롯이 있음, `details.textSlotIds` = 그 슬롯 id(int64 정수 · 오름차순 · 중복 없음). 필수 = 작업 고정 규격의 모듈 칸 `required` + 항목 칸 `items.required`(배치 변형·모드 반영), 공란 = JS `trim()` 뒤 빈 문자열(공백만 있어도 공란) — A+ 결과 재조회 후 경고 재표시 · 합의(FE 12-04) · 구현 완료·서버 배포 대기(confirmReview) /
                 INVALID_STATE `render_in_progress` → N6 최종 렌더 진행 중의 [중단](JOB-07) — 받지 않음, 재조회 뒤 진행 화면 유지 · 합의(FE 11-29) · 구현 완료·서버 배포 대기(jobAbort) /
                 INVALID_STATE `render_completed` → N6 저장 대기 · 저장 뒤의 [중단](JOB-07) — 성공 결과를 버리게 되어 받지 않음, 재조회 뒤 그 화면 · 합의(FE 11-29) · 구현 완료·서버 배포 대기(jobAbort) /
                 ALL_SECTIONS_EXCLUDED·RETRY_NOT_ALLOWED → 현행 그대로.
@@ -1278,6 +1279,10 @@ components:
             `retryable: false`(같은 입력으로는 성공할 수 없다). 자동 재시도 없음 · [다시 시도](JOB-06 · FIN-01)는 409 `RETRY_NOT_ALLOWED` ·
             부분 산출물 없음 · [중단](JOB-07 N6 확장)으로 수정 내용을 유지한 N5 복귀. FE 는 이 코드로 경계 오류 화면([중단]만)을 고른다.
             실패한 섹션 · 블록 등 상세는 이 응답에 없다(후속 — PM 12-02). [PM 12-01 · 12-02 · FE 12-02 · 로컬 구현 · 미배포]
+            A+ 작업의 최종 렌더(README 7.9 ①「A+ 최종 렌더 · 내보내기」) 실패 코드 = `INPUT_CHANGED`(판 고정 · 모듈 입력이 고정 입력과 다름) ·
+            `APLUS_RENDER_VERSION_MISMATCH`(서버 FE 빌드 판 ≠ 작업 고정 판) · `APLUS_RENDER_<FE reason>`(FE 내부 렌더 모듈 실패 사유 그대로) ·
+            `RENDER_UNEXPECTED`(렌더 불가 · 촬영 크기 불일치 · 그 밖). 여러 모듈이 실패하면 첫 실패 모듈의 코드. 부분 산출물을 채택 · 공개하지 않는다.
+            다시 시도 가능 여부는 위 `retryable` 과 FIN-01 409 `RETRY_NOT_ALLOWED` 의 기존 규칙을 따른다(새 코드 · 필드 없음). [로컬 구현 · 미배포]
         revision: { type: [integer, 'null'] }
     AnalysisProgress:
       type: object
@@ -1745,8 +1750,8 @@ components:
             서버 모듈 렌더가 작업 흐름에 연결되지 않아 지금 서버는 늘 null이다.
     AplusTextSlot:
       type: object
-      required: [textSlotId, field, itemIndex, fieldPath, order, text, textOrigin, sourceBlockIds, revision, edited, layoutAdjust, check, signals]
-      description: '[A+ · 합의(FE 12-01 D2 · D3)] 텍스트 슬롯 — 편집 · 저장 · 배치 조정의 단위. 유형명 필드는 넣지 않는다(확정)'
+      required: [textSlotId, field, itemIndex, fieldPath, order, text, textOrigin, sourceBlockIds, revision, edited, layoutAdjust, autoAdjust, check, signals]
+      description: '[A+ · 합의(FE 12-01 D2 · D3 · `autoAdjust` FE 12-04)] 텍스트 슬롯 — 편집 · 저장 · 배치 조정의 단위. 유형명 필드는 넣지 않는다(확정)'
       properties:
         textSlotId: { type: integer, format: int64, description: '서버 발급. 저장(aplusTextSlotPatch)은 이 id로만 지목한다' }
         field: { type: string, description: 'AI 규격 칸 이름(`label` · `headline` · `subheadline` · `body` · 반복 항목의 `title` · `body` …)' }
@@ -1776,7 +1781,14 @@ components:
             원래 문구로 되돌리거나 배치를 해제해도 true다([FE 12-03] `docs/README.md` 7.9 ③ A12).
         layoutAdjust:
           oneOf: [ { $ref: '#/components/schemas/AplusLayoutAdjust' }, { type: 'null' } ]
-          description: '저장된 셀러 배치 조정. null = 셀러 조정 없음(템플릿 기본 글 영역 — FE 렌더러가 계산)'
+          description: '저장된 셀러 배치 조정. null = 셀러 조정 없음(적용값 = 항목별 `autoAdjust`, 없으면 템플릿 기본 글 영역 — FE 렌더러가 계산)'
+        autoAdjust:
+          oneOf: [ { $ref: '#/components/schemas/AplusAutoAdjust' }, { type: 'null' } ]
+          description: >
+            [A+ · 합의(FE 12-04) · 구현(미병합)] 자동 조판 결과(AI `system` 저장값). 셀러 값(`layoutAdjust`)과 섞지 않는다. null = 자동 조판값 없음
+            (조판 전 · 조판 호출 실패로 기본 배치 · 조정 불필요). 적용값 = `box` · `fontScale` 각각 `layoutAdjust` → `autoAdjust` → 템플릿 기본 순서
+            (셀러 배율은 자동 배율을 대신한다 — 곱하지 않음). 결과 판 채택 뒤 N4 자동 조판(모듈마다 한 번)이 끝나야 채워지고, 판 고정
+            디자인 · 렌더러가 없는 작업이면 조판을 부르지 않아 늘 null이다.
         check:
           oneOf: [ { $ref: '#/components/schemas/BlockCheck' }, { type: 'null' } ]
           description: >
@@ -1806,7 +1818,23 @@ components:
       description: '저장된 셀러 조정. 둘 다 없으면 이 객체 대신 null'
       properties:
         box: { oneOf: [ { $ref: '#/components/schemas/AplusLayoutBox' }, { type: 'null' } ] }
-        fontScale: { type: [number, 'null'], description: 'null = 셀러 배율 없음' }
+        fontScale: { type: [number, 'null'], description: 'null = 셀러 배율 없음. 1.0 = 셀러가 명시한 원래 크기(C-1 A+ 한정 — 자동 배율보다 우선)' }
+    AplusAutoAdjust:
+      type: object
+      required: [box, fontScale, lineBreakApplied]
+      additionalProperties: false
+      description: >
+        [A+ · 합의(FE 12-04) · 구현(미병합)] 자동 조판 결과. 블록 `AutoAdjust`와 같은 키(`fontScale` · `lineBreakApplied`)에 A+만 `box`를 더한다.
+        저장값(`layout_bbox` · `font_scale` · `line_break_applied`)을 응답 키로 바꿔 싣는다(저장값 불변).
+      properties:
+        box: { oneOf: [ { $ref: '#/components/schemas/AplusLayoutBox' }, { type: 'null' } ], description: '자동 조판 글 상자(모듈 캔버스). null = 자동 상자 없음' }
+        fontScale: { type: [number, 'null'], description: '자동 배율(기준 글자 크기 대비 절대 배율). null = 자동 배율 없음' }
+        lineBreakApplied:
+          type: boolean
+          description: >
+            자동 줄바꿈 적용. true면 그릴 문구 = 저장 문구의 명시적 개행(`\r\n` · `\r` · `\n` · U+2028 · U+2029) 하나와 그 바로 앞뒤 일반 공백(U+0020) · 탭을
+            공백 하나로 바꾼 문구(그 밖의 문자 · NBSP · 앞뒤 공백 그대로 — AI `collapse_breaks`). 저장 문구(`text`)는 바꾸지 않는다.
+            셀러가 문구를 고치면 false가 된다(AI-16 — 자동 조판을 다시 부르지 않음 · 상자 · 배율은 유지).
     AplusLayoutAdjustPatch:
       type: object
       minProperties: 1
@@ -1814,8 +1842,8 @@ components:
       description: >
         [A+ · 합의(FE 12-01 D6)] 셀러 조정만. 생략 · null 의미와 요청 형식(422)은 블록 배치(blockPatch 「블록 배치」 · `LayoutAdjustPatch`)와 같다 —
         안쪽 키 생략 = 유지, 안쪽 null = 그 값만 해제, 빈 객체 · 정의되지 않은 키 · `fontScale` ≤ 0 은 422. 좌표만 모듈 캔버스(`AplusLayoutBox`)다.
-        정규화(현행 — 블록과 같은 2차 규칙): `fontScale` 1.0 = null. 서버는 템플릿 기본 글 영역을 모르므로 **기본 영역과 같은 `box`를 null로 바꾸지 않는다**(D6).
-        C-1(아래 aplusTextSlotPatch 「배치」)이 전환되면 블록과 함께 바뀐다.
+        정규화 없음 — [C-1 A+ 한정 · 합의(FE 12-04) · 구현(미병합)] `fontScale: 1.0`은 null로 바꾸지 않고 셀러 값으로 저장한다(원래 크기 고정 — 자동 배율보다 우선).
+        서버는 템플릿 기본 글 영역을 모르므로 **기본 영역과 같은 `box`도 null로 바꾸지 않는다**(D6). 원본 블록(`LayoutAdjustPatch`)의 현행 2차 정규화(1.0 → null)는 그대로다.
       properties:
         box: { oneOf: [ { $ref: '#/components/schemas/AplusLayoutBox' }, { type: 'null' } ] }
         fontScale: { type: [number, 'null'], exclusiveMinimum: 0, description: '기준 글자 크기 대비 절대 배율. 상한 없음' }
@@ -4035,9 +4063,9 @@ paths:
                         mirror: false
                         texts:
                           - { textSlotId: 7202, field: label, itemIndex: null, fieldPath: label, order: 1, text: 'VITA SERUM', textOrigin: composed,
-                              sourceBlockIds: [], revision: 1, edited: false, layoutAdjust: null, check: null, signals: [] }
+                              sourceBlockIds: [], revision: 1, edited: false, layoutAdjust: null, autoAdjust: null, check: null, signals: [] }
                           - { textSlotId: 7201, field: headline, itemIndex: null, fieldPath: headline, order: 2, text: 'Visibly brighter skin in 2 weeks',
-                              textOrigin: composed, sourceBlockIds: [55012, 55013], revision: 1, edited: false, layoutAdjust: null, check: null, signals: [] }
+                              textOrigin: composed, sourceBlockIds: [55012, 55013], revision: 1, edited: false, layoutAdjust: null, autoAdjust: null, check: null, signals: [] }
                         images: []
                         render: null
         '404': { $ref: '#/components/responses/NotFound' }
@@ -4079,13 +4107,14 @@ paths:
         - 키 범위 · 같은 요청: (판매자, 작업, 오퍼레이션 `aplusTextSlotPatch`, 키) · 대상 = 작업 · 슬롯 id · 정규화한 본문(생략과 null은 다른 요청).
 
 
-        **배치(`layoutAdjust` — D6)** — 의미는 블록 배치(blockPatch 「블록 배치」)와 같고 좌표만 모듈 캔버스다(`AplusLayoutAdjustPatch`).
+        **배치(`layoutAdjust` — D6)** — 생략 · null · 요청 형식은 블록 배치(blockPatch 「블록 배치」)와 같고 좌표만 모듈 캔버스다(`AplusLayoutAdjustPatch`).
         서버는 템플릿 기본 글 영역을 모르므로 기본 영역과 같은 상자를 null로 바꾸지 않는다.
 
-        - **[C-1 — FE · AI · BE 동의 12-01 · 전환 시점 미정 · 지금 동작 아님]** 3차 자동 조정 적용 때 블록 · A+ 슬롯이 **동시에** 다음 의미로 바뀐다:
-          생략 = 유지 / `null` = 셀러 조정 전부 해제 → 자동 조정값이 있으면 그 값, 없으면 기본값 / 안쪽 `box: null` · `fontScale: null` = 그 값만 해제(같은 규칙) /
-          `fontScale: 1.0` · 기본 상자와 같은 `box` 명시 = 셀러 값으로 보존(정규화 없음 — 자동 조정값보다 우선). 기존 저장값은 일괄 보정하지 않는다.
-          전환 시점은 FE · BE가 함께 정한다 — 그 전까지는 위 현행(`fontScale` 1.0 → null) 그대로다.
+        - **[C-1 A+ 한정 — 의미 FE · AI · BE 동의 12-01 · A+ 슬롯만 먼저 적용 FE 동의 12-04 · 구현(미병합)]** A+ 슬롯은 다음 의미다:
+          생략 = 유지 / `null` = 셀러 조정 전부 해제 → 항목별 자동 조판값(`autoAdjust`)이 있으면 그 값, 없으면 기본값 / 안쪽 `box: null` · `fontScale: null` = 그 값만 해제(같은 규칙) /
+          `fontScale: 1.0` 명시 = 셀러 값으로 보존(정규화 없음 — 자동 배율보다 우선) · 1.0이 아닌 셀러 배율은 기본 크기 대비 배율로 자동 배율을 대신한다(곱하지 않음).
+          1.0과 null은 다른 값이다(같은 값 판정 · 멱등 비교 — 1.0 저장 상태에서 null을 보내면 revision+1). 기존 저장값은 일괄 보정하지 않는다.
+        - 원본 블록(blockPatch)은 바꾸지 않는다 — 블록의 C-1 전환 시점은 FE · BE가 함께 정한다(그 전까지 블록은 `fontScale` 1.0 → null).
       requestBody:
         required: true
         content:
@@ -4116,7 +4145,7 @@ paths:
                   summary: '(가상 값) 문구 변경 — revision 1→2 · edited'
                   value:
                     textSlot: { textSlotId: 7201, field: headline, itemIndex: null, fieldPath: headline, order: 2, text: 'Visibly brighter skin in two weeks',
-                                textOrigin: composed, sourceBlockIds: [55012, 55013], revision: 2, edited: true, layoutAdjust: null, check: null, signals: [] }
+                                textOrigin: composed, sourceBlockIds: [55012, 55013], revision: 2, edited: true, layoutAdjust: null, autoAdjust: null, check: null, signals: [] }
                     rerenderTaskId: null
         '400':
           description: '업무 검증 실패(합성한 최종 셀러 상자가 캔버스 밖 — FE 동의 12-02) — 아무것도 적용하지 않는다'
@@ -4423,6 +4452,8 @@ paths:
 
 
         전 섹션 제외 차단(A+ 작업은 결과 판의 포함 모듈 0개도 같은 409 `ALL_SECTIONS_EXCLUDED` — aplusModulePatch · 12-03). acknowledgedWarnings 정합 아니면 409 INVALID_STATE(+현재 경고 목록).
+        A+ 작업은 포함 모듈(제외 모듈 제외)의 필수 텍스트 슬롯(모듈 칸 `required` + 항목 칸 `items.required`) 중 문구가 빈(JS `trim()` 뒤 빈 문자열) 슬롯이 있으면 409 INVALID_STATE `details.reason: aplus_required_slots_empty` + `details.textSlotIds`(오름차순 · 중복 없음) — FE는 A+ 결과 재조회 후 경고 재표시 · 합의(FE 12-04) · 구현 완료·서버 배포 대기(PM 11-27 A-1 · README 7.9 ③ A7).
+        A+ 작업에서 필수 칸 판정 근거(작업 판 고정)를 확인할 수 없으면 reason 없는 409 INVALID_STATE(사용자 12-04 · 원본 규격 작업은 해당 없음) · 구현 완료·서버 배포 대기.
         job→processing/N6(userFacingStatus `rendering` — 최종 렌더 중) [PRD v3.6.4 · 계약안 11/26 · 로컬 구현(feature/job-auto-cancel) · 미배포 —
         배포 전 서버는 job→review/N6(`reviewing`)]. 렌더가 성공하면 review/N6(`awaiting_save`), 자동 재시도가 없거나 끝난 실패면 바로
         failed/N6(PM 확정 11-25 — 사용자 [다시 시도]는 JOB-05 `retryable` 에 따름, README 7.8 ③). confirm 트랜잭션에서 렌더 task(job_async_task)를 서버가 자동 등록 —
@@ -4612,6 +4643,8 @@ paths:
         같은 실행의 재시도 시도(retry_count 누적·max_retry 한도, 초기화 없음). 진행 중 실행이 없고 최신 실행이 성공 종료(done) · 취소(cancelled)이거나 실행이 아직 없으면 새 최종 렌더 실행
         (저장 뒤 재렌더가 보통 이 경우). 최신 실행이 한도 소진으로 실패 종료(failed)됐으면 작업 상태(done 포함)와 무관하게 409 RETRY_NOT_ALLOWED(새 실행·시도 없음).
         현재 시도 고정 입력의 renderer 가 실행 렌더러와 다르거나 없으면 재시도하지 않고 409 RETRY_NOT_ALLOWED(새 시도·횟수 없음).
+        A+ 작업도 같다: 현재 시도 고정 입력에 판 고정(디자인 · 렌더러) 또는 렌더 환경이 없어 `INPUT_CHANGED` 로 실패했으면, 같은 입력으로는
+        성공할 수 없어 JOB-05 retryable=false · 이 엔드포인트와 JOB-06 은 409 RETRY_NOT_ALLOWED(새 시도·횟수 없음)다.
         **이미지 경계 이탈(PM 12-01 · 12-02 · 로컬 구현 · 미배포)**: 최종 렌더는 섹션마다 글자가 섹션 촬영 영역 밖으로 잘리는지, 원본별로 쌓은 최종
         이미지 밖으로 나가는지 판정한다(같으면 정상 · 허용 오차 0). 잘림이 있으면 그 시도는 failed · errorCode `IMAGE_BOUNDARY_EXCEEDED` ·
         JOB-05 retryable=false — 자동 재시도 없음, 같은 입력의 [다시 시도](이 엔드포인트 · JOB-06)는 409 RETRY_NOT_ALLOWED(새 시도·횟수 없음),
@@ -4696,6 +4729,27 @@ paths:
 
         **content.csv 행** — 빈 원문 블록은 행으로 내보내지 않는다. 기준은 N5 블록 목록(blockList 「빈 원문 블록은 목록에 없다」)과 같다
         (`sourceKo`가 null이거나 공백을 지우면 빈 문자열). DB의 블록은 지우지 않는다.
+
+
+        **A+ 작업**(A+ 결과 판이 있는 작업) **[PM 12-02(A6) · PM 12-04 · 합의(FE 12-04) · 구현 완료·서버 배포 대기]** — 위 원본 열 · 행 대신 아래를 쓴다
+        (docs/README.md 7.9 ①「A+ 최종 렌더 · 내보내기」). 파일 이름 `content.csv` · 인코딩 · 수식 주입 방어는 원본과 같다.
+
+        - content.csv 헤더 8열 `displayOrder, moduleId, template, textSlotId, fieldPath, text, bakedFile, imageFiles`.
+          줄 = 포함 모듈(`bucket` include)의 텍스트 슬롯 하나(모듈 `displayOrder` · 슬롯 `order` 순서). 텍스트 슬롯이 0개인 포함 모듈은 대표 줄 1개
+          (`textSlotId` · `fieldPath` · `text` 빈칸 — 가짜 id 없음). 값이 빈 슬롯은 그 슬롯의 보통 줄(`textSlotId` 있음 · `text` 빈칸). 제외 모듈 줄은 없다.
+
+        - `bakedFile` = 그 모듈의 `baked/` 파일 경로(같은 모듈 줄은 같은 값). `imageFiles` = 그 모듈의 `images/` 파일 경로를 이미지 칸 id 순서로 `;` 로 이음(없으면 빈칸).
+          경로 = ZIP 맨 위 기준 상대 경로 · `/` 구분(images.zip · export.zip 안에서 같은 경로).
+
+        - 파일명 `baked/module_{NN}.png` · `images/module_{NN}_{칸}_{crop|cutout}.{확장자}` — NN = 모듈 `displayOrder` 두 자리(제외 모듈도 번호를 유지해 빈 번호가 생길 수 있다),
+          칸 = `fieldPath`에서 연속된 영문 · 숫자 아닌 글자를 `-` 하나로(`items[0].image` → `items-0-image`).
+
+        - images 구성요소: `baked/` = 포함 모듈당 970×300 PNG 한 장(N6 최종 렌더 산출물 — 이어 붙인 긴 한 장 없음), `images/` = 렌더에 실제로 쓴 이미지 칸 파일
+          (누끼 완료면 누끼, 아니면 크롭)을 크기 · 비율 변환 없이. 제외 모듈의 파일은 넣지 않는다.
+
+        - images 를 고른 요청은 현재 최종 렌더가 성공하지 않았거나(확정 전 · 렌더 중 · 렌더 실패) 넣을 파일이 하나라도 없으면 아무것도 만들지 않고
+          409 `INVALID_STATE`(사유 없음 — 불완전한 묶음을 만들지 않는다). 이 최종 렌더 완료 조건은 csv 단독 생성에 더하지 않는다.
+          기존 검사(인증 · 소유권 · 삭제 404 · 취소된 작업 409 `INVALID_STATE`)는 구성요소와 관계없이 그대로다.
       requestBody:
         required: true
         content:
@@ -4709,6 +4763,7 @@ paths:
               schema: { $ref: '#/components/schemas/ExportResponse' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /jobs/{jobId}/exports/{artifactId}/download:
     parameters:
       - $ref: '#/components/parameters/JobId'

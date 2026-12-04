@@ -323,7 +323,15 @@ def test_failure_and_expiry_have_no_retry_and_are_hidden(mjob, pinned):
     # 확정의 진행 중 검사에 들지 않는다(③ P9 — 새 409 없음)
     _save(e, e["h1"], "four", 4)
     assert _attempts(e, e["m1"])[-1]["status"] == "pending"
+    # 실제 작업 판 고정(분석 시작과 같은 함수) — 없으면 A+ 필수 칸 판정 근거 없음 409(A7 · 사용자 12-04)가 먼저 나와
+    # 아래 진행 중 검사까지 가지 못한다(`pinned` 픽스처는 렌더 판 값만 바꾸고 job_aplus_pin 행은 만들지 않는다)
+    from app.flows import aplus_pin
+
+    with app_db.SessionLocal() as db:
+        assert aplus_pin.pin_job(db, e["job"])
+        db.commit()
     r = e["c"].post(f"/v1/jobs/{e['job']}/confirm", json={"acknowledgedWarnings": []})
+    assert "판정 근거" not in r.text, r.text  # 판정 근거 409 에 막힌 것이 아니라 진행 중 검사 뒤까지 갔다
     assert "진행 중인 번역 재시도" not in r.text, r.text
 
 

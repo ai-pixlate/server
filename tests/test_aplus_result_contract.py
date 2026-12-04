@@ -4,7 +4,7 @@
   슬롯 order = 기본 순서 label → headline → subheadline → body → 반복 항목(순번 · title · body)(D2) / D3 필드 집합.
 - 저장: 저장 공통 순서(422 → 404 → 409 상태 → 멱등 → 404 대상 → 409 revision → 400 캔버스 → no-op → 적용) /
   문구 변경 = revision+1 · edited · 출처 블록 trans1 · revision 불변 / 배치만 · 같은 값 = 출처 블록 그대로 /
-  fontScale 1.0 → null · 상자는 정규화 없음(D6) / 멱등 재전송 · 다른 요청 409.
+  fontScale 1.0 = 셀러 값으로 저장(C-1 A+ 한정 · FE 12-04 — 원본 블록은 1.0 → null 그대로) · 상자는 정규화 없음(D6) / 멱등 재전송 · 다른 요청 409.
 - 저장 표 downgrade 가드.
 미결이라 단언하지 않는 것: 모듈 state · omittedPositions reason · textOrigin 값(③ A9) — 시험 값은 임의 문자열이고 그대로 돌아오는지만 본다.
 render · images · check · signals 는 「아직 채우지 않음」(null · 빈 배열)만 본다(③ A11 · M · S) — 슬롯 검사가 구현됐다는 뜻이 아니다.
@@ -30,7 +30,7 @@ pytestmark = requires_db
 
 D3_MODULE_KEYS = {"moduleId", "position", "displayOrder", "state", "bucket", "revision", "template", "layout", "mode", "mirror", "texts", "images", "render"}
 D3_SLOT_KEYS = {"textSlotId", "field", "itemIndex", "fieldPath", "order", "text", "textOrigin", "sourceBlockIds", "revision",
-                "edited", "layoutAdjust", "check", "signals"}
+                "edited", "layoutAdjust", "autoAdjust", "check", "signals"}  # autoAdjust — 자동 조판 결과 공개(FE 12-04)
 
 
 def _job(c, brand_id, *, step="N5", status="review"):
@@ -205,7 +205,8 @@ def test_layout_canvas_normalization_and_clear(slot_env):
     r = _patch(e, {"revision": 1, "layoutAdjust": {"box": box, "fontScale": 1.0}})
     assert r.status_code == 200, r.text
     ts = r.json()["textSlot"]
-    assert ts["layoutAdjust"] == {"box": box, "fontScale": None}  # 1.0 → null, 상자는 그대로(D6)
+    assert ts["layoutAdjust"] == {"box": box, "fontScale": 1.0}  # C-1 A+ 한정: 1.0 = 셀러 값(원래 크기 고정) · 상자도 그대로(D6)
+    assert ts["autoAdjust"] is None  # 자동 조판값 없음 — 셀러 값과 섞지 않는다
     assert ts["revision"] == 2 and ts["edited"] is False
     assert [b["block_status"] for b in _block_rows(e)] == ["machine", "machine"]  # 배치만 = 출처 블록 그대로
     r = _patch(e, {"revision": 2, "layoutAdjust": {"fontScale": 1.25}})

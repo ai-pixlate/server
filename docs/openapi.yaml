@@ -1279,6 +1279,10 @@ components:
             `retryable: false`(같은 입력으로는 성공할 수 없다). 자동 재시도 없음 · [다시 시도](JOB-06 · FIN-01)는 409 `RETRY_NOT_ALLOWED` ·
             부분 산출물 없음 · [중단](JOB-07 N6 확장)으로 수정 내용을 유지한 N5 복귀. FE 는 이 코드로 경계 오류 화면([중단]만)을 고른다.
             실패한 섹션 · 블록 등 상세는 이 응답에 없다(후속 — PM 12-02). [PM 12-01 · 12-02 · FE 12-02 · 로컬 구현 · 미배포]
+            A+ 작업의 최종 렌더(README 7.9 ①「A+ 최종 렌더 · 내보내기」) 실패 코드 = `INPUT_CHANGED`(판 고정 · 모듈 입력이 고정 입력과 다름) ·
+            `APLUS_RENDER_VERSION_MISMATCH`(서버 FE 빌드 판 ≠ 작업 고정 판) · `APLUS_RENDER_<FE reason>`(FE 내부 렌더 모듈 실패 사유 그대로) ·
+            `RENDER_UNEXPECTED`(렌더 불가 · 촬영 크기 불일치 · 그 밖). 여러 모듈이 실패하면 첫 실패 모듈의 코드. 부분 산출물을 채택 · 공개하지 않는다.
+            다시 시도 가능 여부는 위 `retryable` 과 FIN-01 409 `RETRY_NOT_ALLOWED` 의 기존 규칙을 따른다(새 코드 · 필드 없음). [로컬 구현 · 미배포]
         revision: { type: [integer, 'null'] }
     AnalysisProgress:
       type: object
@@ -4741,7 +4745,8 @@ paths:
           (누끼 완료면 누끼, 아니면 크롭)을 크기 · 비율 변환 없이. 제외 모듈의 파일은 넣지 않는다.
 
         - images 를 고른 요청은 현재 최종 렌더가 성공하지 않았거나(확정 전 · 렌더 중 · 렌더 실패) 넣을 파일이 하나라도 없으면 아무것도 만들지 않고
-          409 `INVALID_STATE`(사유 없음 — 불완전한 묶음을 만들지 않는다). csv 만 고르면 원본처럼 상태 제한 없이 만든다.
+          409 `INVALID_STATE`(사유 없음 — 불완전한 묶음을 만들지 않는다). 이 최종 렌더 완료 조건은 csv 단독 생성에 더하지 않는다.
+          기존 검사(인증 · 소유권 · 삭제 404 · 취소된 작업 409 `INVALID_STATE`)는 구성요소와 관계없이 그대로다.
       requestBody:
         required: true
         content:
@@ -4755,6 +4760,7 @@ paths:
               schema: { $ref: '#/components/schemas/ExportResponse' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /jobs/{jobId}/exports/{artifactId}/download:
     parameters:
       - $ref: '#/components/parameters/JobId'

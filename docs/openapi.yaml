@@ -1787,7 +1787,8 @@ components:
           description: >
             [A+ · 합의(FE 12-04) · 구현(미병합)] 자동 조판 결과(AI `system` 저장값). 셀러 값(`layoutAdjust`)과 섞지 않는다. null = 자동 조판값 없음
             (조판 전 · 조판 호출 실패로 기본 배치 · 조정 불필요). 적용값 = `box` · `fontScale` 각각 `layoutAdjust` → `autoAdjust` → 템플릿 기본 순서
-            (셀러 배율은 자동 배율을 대신한다 — 곱하지 않음). 자동 조판을 서버 흐름에 연결하기 전에는 늘 null이다.
+            (셀러 배율은 자동 배율을 대신한다 — 곱하지 않음). 결과 판 채택 뒤 N4 자동 조판(모듈마다 한 번)이 끝나야 채워지고, 판 고정
+            디자인 · 렌더러가 없는 작업이면 조판을 부르지 않아 늘 null이다.
         check:
           oneOf: [ { $ref: '#/components/schemas/BlockCheck' }, { type: 'null' } ]
           description: >

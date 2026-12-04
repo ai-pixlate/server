@@ -5,7 +5,7 @@
 기준(정본): A+ 슬롯 저장은 원본 블록의 번역 처리(경고 · 재시도 · 확정 확인)를 바꾸지 않는다. A+ 「사용자수정」 표시는 별도 미완료(③ A12).
 
 재현: 번역 일부 실패로 N5 에 온 작업(tests/test_confirm_ack_task._failed_n5) + A+ 결과 판 · 모듈 · 슬롯(출처 = [번역 실패 블록, 번역 성공 블록])
-→ PATCH 슬롯 문구 1회. 저장 전후를 비교한다.
++ 유효한 A+ 판 고정(필수 칸 채움) → PATCH 슬롯 문구 1회. 저장 전후를 비교한다.
 """
 from __future__ import annotations
 
@@ -32,6 +32,10 @@ def edited_slot(env):
              "VALUES (:r, 1, 't-state', '1A', 'default', false) RETURNING id", r=rid)[0]["id"]
     slot = _q("INSERT INTO aplus_text_slot (module_id, field, field_path, text, text_origin, source_block_ids, revision) "
               "VALUES (:m, 'headline', 'headline', 'old', 't-origin', :s, 1) RETURNING id", m=mid, s=[failed_block, ok_block])[0]["id"]
+    # 유효한 A+ 판 고정(분석 시작과 같은 `aplus_pin.pin_job`) — 결과 판이 있는 작업은 A+ 필수 칸 판정 근거가 있어야 확정 검사가
+    # 경고 확인 단계까지 간다(A7 · 사용자 12-04: 근거 없음 = reason 없는 409). 1A 필수 칸은 headline 하나이고 채워져 있다.
+    # 판 고정 누락 차단은 tests/test_aplus_confirm_required_slot.py(test_no_pin_rejects_without_reason 등)가 따로 본다.
+    _pin(job)
 
     def save():
         r = c.patch(f"/v1/jobs/{job}/aplus/text-slots/{slot}", json={"revision": 1, "text": "new"})
@@ -39,6 +43,15 @@ def edited_slot(env):
         assert r.json()["textSlot"]["edited"] is True  # 슬롯 자신의 수정 표시는 그대로 동작
 
     return {"c": c, "job": job, "failed": failed_block, "ok": ok_block, "att": att, "tr": tr, "save": save, "env": env}
+
+
+def _pin(job_id):
+    from app import db as app_db
+    from app.flows import aplus_pin
+
+    with app_db.SessionLocal() as db:
+        assert aplus_pin.pin_job(db, job_id)
+        db.commit()
 
 
 def _block(e, block):

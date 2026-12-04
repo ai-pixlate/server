@@ -28,6 +28,13 @@ from app.manifest import fingerprint, sha256_text, stable_hash
 
 log = logging.getLogger(__name__)
 FINAL_MAX_RETRY = 2  # 개발 기본값
+# 빈 필수 A+ 텍스트 슬롯 확정 거절(PM 11-27 A-1) — 409 INVALID_STATE + details(합의(FE 12-04) — README ③ A7 · openapi 「409 구분」).
+APLUS_REQUIRED_SLOTS_EMPTY = "aplus_required_slots_empty"  # 합의(FE 12-04)
+
+
+def _aplus_required_slots_empty_details(text_slot_ids: list[int]) -> dict[str, Any]:
+    """빈 필수 슬롯 확정 거절의 details — 합의(FE 12-04): reason + textSlotIds(int64 정수 목록 · 오름차순 · 중복 없음)."""
+    return {"reason": APLUS_REQUIRED_SLOTS_EMPTY, "textSlotIds": text_slot_ids}
 
 
 class ConfirmRejected(Exception):
@@ -182,6 +189,17 @@ def confirm(db: Session, job_id: int, seller_id: int, acknowledged: list[dict[st
             "SELECT EXISTS (SELECT 1 FROM aplus_result WHERE job_id = :j) AND NOT EXISTS (SELECT 1 FROM aplus_module m "
             "JOIN aplus_result r ON r.id = m.result_id WHERE r.job_id = :j AND m.bucket = 'include')"), {"j": job_id}).scalar():
         raise ConfirmRejected(409, "ALL_SECTIONS_EXCLUDED", "all A+ modules are excluded")
+    from app.flows.aplus_result import RequiredSlotBasisMissing, empty_required_text_slots
+
+    try:
+        empty = empty_required_text_slots(db, job_id)  # 결과 판 없는 원본 작업은 [](판 고정도 읽지 않음)
+    except RequiredSlotBasisMissing as e:
+        # 사용자 12-04: A+ 필수 칸 판정 근거(작업 판 고정)를 확인할 수 없으면 통과가 아니라 거절. 새 reason 없이 기존 계약
+        # 「reason 없는 INVALID_STATE = FE 일반 상태 오류」(openapi 409 구분)로 낸다
+        log.warning("A+ 필수 칸 판정 근거 없음 — 확정 거절(job %s): %s", job_id, e)
+        raise ConfirmRejected(409, "INVALID_STATE", "A+ 필수 칸 판정 근거(작업 판 고정)를 확인할 수 없다") from e
+    if empty:  # 비운 채 저장은 허용 · 그 상태의 확정은 거절(PM 11-27 A-1) — details 합의(FE 12-04 · ③ A7)
+        raise ConfirmRejected(409, "INVALID_STATE", "필수 A+ 텍스트 슬롯이 비어 있다", _aplus_required_slots_empty_details(empty))
     run = execution.active_run(db, job_id, "downstream")
     if run is not None:
         busy = db.execute(

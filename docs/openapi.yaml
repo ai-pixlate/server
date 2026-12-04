@@ -509,6 +509,7 @@ components:
                 INVALID_STATE `check_not_settled` → 검사 미종료, `details.blocks: [{blockId, state}]`, 이 요청이 검사를 새로 등록한 블록은 `details.registeredBlockIds` — 검사 상태 재조회 · 구현 완료·서버 배포 대기(기본 꺼짐)(confirmReview 「규칙 검사 연결」) /
                 INVALID_STATE `acknowledgement_mismatch` → 확인 목록이 서버의 미해결 집합과 다름, `details.warnings` = 서버 집합 — 확인창 갱신 · 구현 완료·서버 배포 대기(배포 전 서버는 같은 409에 `details.warnings`만 내고 reason이 없다) /
                 INVALID_STATE `acknowledgement_outdated` → 확인 기준(`translation_failed`의 실패 시도 `taskId`)이 현재와 다름 — 재조회 후 확인창 갱신 · 구현 완료·서버 배포 대기(ConfirmRequest) /
+                INVALID_STATE `aplus_required_slots_empty` → A+ 결과 판의 포함 모듈(제외 모듈은 보지 않음)에 문구가 빈 필수 텍스트 슬롯이 있음, `details.textSlotIds` = 그 슬롯 id(int64 정수 · 오름차순 · 중복 없음). 필수 = 작업 고정 규격의 모듈 칸 `required` + 항목 칸 `items.required`(배치 변형·모드 반영), 공란 = JS `trim()` 뒤 빈 문자열(공백만 있어도 공란) — A+ 결과 재조회 후 경고 재표시 · 합의(FE 12-04) · 구현 완료·서버 배포 대기(confirmReview) /
                 INVALID_STATE `render_in_progress` → N6 최종 렌더 진행 중의 [중단](JOB-07) — 받지 않음, 재조회 뒤 진행 화면 유지 · 합의(FE 11-29) · 구현 완료·서버 배포 대기(jobAbort) /
                 INVALID_STATE `render_completed` → N6 저장 대기 · 저장 뒤의 [중단](JOB-07) — 성공 결과를 버리게 되어 받지 않음, 재조회 뒤 그 화면 · 합의(FE 11-29) · 구현 완료·서버 배포 대기(jobAbort) /
                 ALL_SECTIONS_EXCLUDED·RETRY_NOT_ALLOWED → 현행 그대로.
@@ -4446,6 +4447,8 @@ paths:
 
 
         전 섹션 제외 차단(A+ 작업은 결과 판의 포함 모듈 0개도 같은 409 `ALL_SECTIONS_EXCLUDED` — aplusModulePatch · 12-03). acknowledgedWarnings 정합 아니면 409 INVALID_STATE(+현재 경고 목록).
+        A+ 작업은 포함 모듈(제외 모듈 제외)의 필수 텍스트 슬롯(모듈 칸 `required` + 항목 칸 `items.required`) 중 문구가 빈(JS `trim()` 뒤 빈 문자열) 슬롯이 있으면 409 INVALID_STATE `details.reason: aplus_required_slots_empty` + `details.textSlotIds`(오름차순 · 중복 없음) — FE는 A+ 결과 재조회 후 경고 재표시 · 합의(FE 12-04) · 구현 완료·서버 배포 대기(PM 11-27 A-1 · README 7.9 ③ A7).
+        A+ 작업에서 필수 칸 판정 근거(작업 판 고정)를 확인할 수 없으면 reason 없는 409 INVALID_STATE(사용자 12-04 · 원본 규격 작업은 해당 없음) · 구현 완료·서버 배포 대기.
         job→processing/N6(userFacingStatus `rendering` — 최종 렌더 중) [PRD v3.6.4 · 계약안 11/26 · 로컬 구현(feature/job-auto-cancel) · 미배포 —
         배포 전 서버는 job→review/N6(`reviewing`)]. 렌더가 성공하면 review/N6(`awaiting_save`), 자동 재시도가 없거나 끝난 실패면 바로
         failed/N6(PM 확정 11-25 — 사용자 [다시 시도]는 JOB-05 `retryable` 에 따름, README 7.8 ③). confirm 트랜잭션에서 렌더 task(job_async_task)를 서버가 자동 등록 —

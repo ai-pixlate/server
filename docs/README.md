@@ -637,7 +637,7 @@ FE는 「세부 필드 · 오류 코드는 OpenAPI 확정 뒤 반영」(FE 11-26
 | A4 | 이전 결과 판 식별자로 온 수정의 거절 — 409 `INVALID_STATE` + 새 사유(가칭) · FE는 A+ 결과를 다시 조회 / 없는 · 남의 슬롯 404 `NOT_FOUND` + 새 사유(가칭 — 리소스 종류) | BE 제안 — FE 확인 요청 | FE |
 | A5 | ~~결과 판이 없는 작업의 조회 응답~~ → **합의(FE 12-01 D4): 200 + `resultId: null` · `modules: []` · `omittedPositions: []`** · ①로 옮김 | 해소(12-01) | — |
 | A6 | ~~셀러의 모듈 제외 · 되돌리기 API 모양(4-1 후속)~~ → **FE 12-03 구조 동의 · 세부 BE 확정 · ①「모듈 제외」로 옮김** | 해소(12-03) | — |
-| A7 | 빈 필수 슬롯 확정 거절의 응답(A-1 후속) — 확정 409 `INVALID_STATE` + 새 사유(가칭) + 대상 텍스트 슬롯 id 목록 | BE 제안 — FE 확인 요청 | FE |
+| A7 | ~~빈 필수 슬롯 확정 거절의 응답(A-1 후속)~~ → **합의(FE 12-04)**: 확정 409 `INVALID_STATE` + `details.reason: aplus_required_slots_empty` + `details.textSlotIds`(int64 정수 · 오름차순 · 중복 없음) · 포함 모듈만(제외 모듈 제외) · 필수 = 작업 고정 규격의 모듈 칸 `required` + 항목 칸 `items.required`(배치 변형 · 모드 반영) · 공란 = JS `trim()` 뒤 빈 문자열 · FE는 받으면 A+ 결과 재조회 후 경고 재표시 · ①로 옮김(openapi 「409 구분」 · confirmReview) · 구현 완료 · 서버 배포 대기 | 해소(12-04) | — |
 | A8 | A+ 이미지 경계 · 겹침 · 넘침 판정 필드 이름 · 판정 상태 | 미합의 — 원본 규격 판정 필드 이름이 정해진 뒤 같은 이름으로 | BE · FE · AI |
 | A9 | ~~값 목록: 모듈 `state` · `omittedPositions[].reason` · 슬롯 `textOrigin`~~ → **확정 · ①로 옮김**: `state` = `ok` \| `error`(PM 11-27 4-1 오류 모듈 · 셀러 제외는 `bucket`) · `reason` = `no_material` · `textOrigin` = `compressed` \| `composed`(AI-38) | 해소(FE 35ca8f8 구현) | — |
 | A10 | ~~`revision`만 보낸 요청~~ → **합의(FE 12-02): 422** · ①로 옮김 | 해소(12-02) | — |

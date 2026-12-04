@@ -143,6 +143,71 @@ def text_origin_from_compress(compress_result: Any) -> Callable[[ModuleDraft, Sl
     return lambda m, s: TEXT_ORIGIN_COMPRESSED if (m.position, s.field_path) in adopted else TEXT_ORIGIN_COMPOSED
 
 
+# ECMAScript String.prototype.trim 이 지우는 문자(WhiteSpace + LineTerminator) — FE 공란 판정(`.trim() === ''`)과 같게 하려고
+# 파이썬 기본 strip()(\x1c~\x1f · \x85 도 지우고 \ufeff 는 남김) 대신 이 집합으로 지운다. Zs 는 FE 런타임 유니코드 판에 따라 늘 수 있다.
+_JS_TRIM = "\t\n\v\f\r \xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+
+
+def _blank(value: str) -> bool:
+    return value.strip(_JS_TRIM) == ""
+
+
+class RequiredSlotBasisMissing(Exception):
+    """A+ 결과 판이 있는데 필수 칸 판정 근거(작업 판 고정 · 그 규격 바이트)를 쓸 수 없다 — 확정을 막는다(사용자 12-04)."""
+
+
+def empty_required_text_slots(db: Session, job_id: int) -> list[int]:
+    """확정 차단용(PM 11-27 A-1 · README 7.9 ③ A7) — 포함(bucket include) 모듈의 필수 글 칸 중 저장된 문구가 비었거나 공백뿐인 텍스트 슬롯 id(오름차순).
+
+    판정은 FE `lib/aplus/review.ts`(6569d079) `isAplusRequiredTextField` · `aplusRequiredEmptyFields` 와 같게 둔다 — BE 는 저장된 값으로
+    따로 검사할 뿐 FE 를 다시 만들지 않는다.
+    - 결과 판이 없거나 포함 모듈이 없으면 [] — 판 고정도 읽지 않는다(원본 작업 · 모듈 0개는 기존 확정 검사가 본다).
+    - 제외 모듈(bucket exclude)은 보지 않는다(FE `excludedSlots` 와 같음 · 복원하면 다시 본다).
+    - 필수 칸 = 작업에 고정된 규격(`job_aplus_pin` · `aplus_pin.load_pinned_spec`)의 `requirements(template, layout, mode)`(배치 변형 · 모드 반영 —
+      FE `aplusRequirements` 와 같은 규칙). 모듈 칸(item_index 없음)은 `required` 에 그 칸 이름이 있으면, 항목 칸은 `items.required` 에 그 칸
+      이름이 그대로 있으면 필수다(FE 와 같이 `a|b` 묶음은 글 칸 필수로 보지 않는다 — 지금 규격의 묶음은 `color|image` 하나). 배치 변형이 항목을
+      금지하면(items None) 항목 칸은 필수가 아니다. 규격에 없는 템플릿은 필수라고 추측하지 않는다(FE 와 같이 그 모듈을 보지 않음).
+    - 공란 = JS `trim()` 뒤 빈 문자열(`_blank`) — 공백만 있어도 빈 칸.
+    - 판정 근거가 없으면 `RequiredSlotBasisMissing` — 검사 성공으로 보지 않는다(사용자 12-04: 확정을 막는다). 판 고정(`job_aplus_pin`)이 없거나,
+      보관 바이트의 해시가 고정 값과 다르거나(`PinnedSpecMismatch`), 규격 형식 검사를 통과하지 못하면(`AplusSpecError`) 이 경우다.
+      이미지의 규격 등 다른 판으로 대체하지 않는다(AI-36). 결과 판이 없는(원본) 작업 · 포함 모듈 0개는 판 고정을 읽지 않으므로 해당 없다.
+    - 슬롯 행이 아예 없는 필수 칸(AI 칸 규칙 위반 — 모듈 `state` error)은 가리킬 슬롯 id 가 없어 여기서 내지 않는다(FE 도 값이 있는 칸만 목록에 둔다).
+    """
+    from app.flows import aplus_pin
+
+    modules = db.execute(text(
+        "SELECT m.id, m.template, m.layout, m.mode FROM aplus_module m JOIN aplus_result r ON r.id = m.result_id "
+        "WHERE r.job_id = :j AND m.bucket = 'include' ORDER BY m.position"), {"j": job_id}).mappings().all()
+    if not modules:
+        return []
+    from pipeline.aplus.spec import AplusSpecError
+
+    pin = aplus_pin.job_pin(db, job_id)
+    if pin is None:  # 사용자 12-04 — 근거 없음은 통과가 아니라 거절
+        raise RequiredSlotBasisMissing(f"작업 {job_id} 에 A+ 판 고정이 없다")
+    try:
+        spec = aplus_pin.load_pinned_spec(pin["raw"], pin["spec_sha256"])
+    except (aplus_pin.PinnedSpecMismatch, AplusSpecError) as e:
+        raise RequiredSlotBasisMissing(f"작업 {job_id} 의 고정 규격을 쓸 수 없다 — {e}") from e
+    rows = db.execute(text("SELECT id, module_id, field, item_index, text FROM aplus_text_slot WHERE module_id = ANY(:m) ORDER BY id"),
+                      {"m": [m["id"] for m in modules]}).mappings().all()
+    out: list[int] = []
+    for m in modules:
+        if m["template"] not in spec.template_ids:
+            continue
+        req = spec.requirements(m["template"], layout=m["layout"], mode=m["mode"])
+        for r in rows:
+            if r["module_id"] != m["id"] or not _blank(r["text"]):
+                continue
+            if r["item_index"] is None:
+                required = r["field"] in MODULE_TEXT_FIELDS and r["field"] in req.required
+            else:
+                required = r["field"] in ITEM_TEXT_FIELDS and req.items is not None and r["field"] in req.items.required
+            if required:
+                out.append(r["id"])
+    return sorted(out)
+
+
 def slot_check_state(result: Mapping[str, Any]) -> dict[str, Any]:
     """슬롯 규칙 검사 결과(`pipeline/aplus/slot_check.check_slot`) → 검사 상태(AI-38). complete=false 는 failed 이고 범위 부족 사유를
     그대로 둔다. AI 단계 실행 실패(StageReport failed)와 섞지 않는다 — 이 함수는 검사가 끝난 결과만 받는다.

@@ -104,10 +104,16 @@ def build_manifest(db: Session, job_id: int, module_id: int, pinned: Mapping[str
         kind, _key, sha, w, h = _used_file(i)
         images.append({"id": i["id"], "field_path": i["field_path"], "file": kind, "sha256": sha,
                        "width": w, "height": h, "fit": i["ai_fit"], "cutout_status": i["cutout_status"]})
-    return {"kind": "aplus_module_measure", "job_id": job_id, "module_id": module_id,
-            "pinned": {k: pinned[k] for k in _PIN_KEYS}, "env": dict(env),
-            "module": {"template": m["template"], "layout": m["layout"], "mode": m["mode"], "mirror": m["mirror"]},
-            "texts": texts, "images": images}
+    out = {"kind": "aplus_module_measure", "job_id": job_id, "module_id": module_id,
+           "pinned": {k: pinned[k] for k in _PIN_KEYS}, "env": dict(env),
+           "module": {"template": m["template"], "layout": m["layout"], "mode": m["mode"], "mirror": m["mirror"]},
+           "texts": texts, "images": images}
+    from app.flows.aplus_result import item_colors
+
+    colors = item_colors(db, module_id)
+    if colors:  # 5A 항목 색(AI 회신 12-05 · 0026) — 색이 있는 모듈만 열쇠를 더한다(색 없는 모듈의 기존 지문은 그대로)
+        out["colors"] = colors
+    return out
 
 
 def _current_attempt(db: Session, run_id: int, module_id: int, *, lock: bool) -> dict[str, Any] | None:

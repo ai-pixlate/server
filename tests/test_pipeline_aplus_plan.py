@@ -300,3 +300,21 @@ def test_empty_answer_gives_seven_empty_slots_and_one_call(world):
     assert [s.slot for s in res.slots] == list(range(1, 8)) and all(s.module is None for s in res.slots)
     assert len(fake.calls) == 1 and [sid for sid, _ in fake.calls[0][2]] == ["s1", "s2", "s3", "s4"]
     assert recs[0]["status"] == "ok" and recs[0]["images"]["s1"]["sent_size"] == [512, 1024]
+
+
+def test_5a_items_keep_only_items_with_content_so_item_index_is_dense(world):
+    """5A 항목 번호 복원 대조(사용자 지시 12-05 ③ — 합성 응답). 색 · 글 · 사진이 모두 없는 항목(빈 항목 · 잘못된 색만 있는 항목)은
+    구성에서 빠지고, 남은 항목이 결과 판 items 순서(0부터 빈틈 없음)가 된다 — 저장된 결과 판에 빈 · 오류 항목 자리는 없다."""
+    res = run(world, answer(slot(5, "5A", items=[
+        {"color": "#a1b2c3"},                         # 색만(소문자 → 대문자 정규화)
+        {"color": "nope"},                            # 잘못된 색만 → 빈 항목
+        {"image": IMG},                               # 사진만
+        {},                                           # 중간 빈 항목
+        {"color": "#0F0F0F", "image": IMG},           # 색 + 사진
+        {"title": [], "body": [], "color": None},     # 마지막 빈 항목
+    ])))
+    m = res.slots[4].module
+    assert res.status == "ok" and m.template == "5A"
+    assert [(it.color, it.image is not None, it.title) for it in m.items] == [("#A1B2C3", False, None), (None, True, None),
+                                                                            ("#0F0F0F", True, None)]
+    assert any("항목2 색 'nope'" in f for f in res.slots[4].flags)

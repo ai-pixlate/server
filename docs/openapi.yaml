@@ -1740,14 +1740,70 @@ components:
         images:
           type: array
           description: >
-            이미지 슬롯. **항목 필드는 미결**(③ A11 — 11-30 예시 모양은 BE 안 · 크롭 · 누끼 생성은 AI 결정 대기).
-            이미지 슬롯 생성이 연결되지 않아 지금 서버는 늘 빈 배열이다.
-          items: { type: object }
+            [A+ · ③ A11 합의(12-04 BE 최종 제안 · FE 동의 12-05)] 이미지 칸 — 그 모듈의 저장된 이미지 칸을 모두 낸다(제외 모듈 `bucket: exclude` 포함 ·
+            서버는 그 밖에 거르지 않음). FE 디자인이 그리지 않는 칸은 FE 가 무시한다. 레이아웃이 허용하지 않는 칸은 AI 구성 단계에서 거절돼
+            저장되지 않는다. 생략된 자리(`omittedPositions`)에는 모듈도 칸도 없다.
+          items:
+            type: object
+            required: [imageSlotId, fieldPath, url, width, height, aiFit, cutout]
+            properties:
+              imageSlotId: { type: integer, format: int64, description: '서버 발급 id' }
+              fieldPath: { type: string, description: '규격 칸 경로(예 `image` · `items[0].image`)' }
+              url:
+                type: string
+                description: >
+                  실제로 쓰는 이미지 파일 하나의 서명 다운로드 주소(다른 이미지 URL 과 같은 만료 — 5분). 누끼 성공(`cutout: done`) 칸은 누끼 파일,
+                  그 밖(`none` · `failed`)은 서버가 자른 크롭 파일. 측정 · 최종 렌더가 쓰는 파일과 같다.
+              width: { type: integer, minimum: 1, description: '`url` 파일의 실제 픽셀 너비' }
+              height: { type: integer, minimum: 1, description: '`url` 파일의 실제 픽셀 높이' }
+              aiFit:
+                type: string
+                enum: [contain, cover]
+                description: '칸마다 AI 가 고른 맞춤 그대로 — 서버 기본값 · 셀러 변경 경로가 없어 실제 적용값이다(`appliedFit` 없음)'
+              cutout:
+                type: string
+                enum: [none, done, failed]
+                description: >
+                  `none` = 누끼를 요청하지 않은 칸(크롭) · `done` = 누끼 성공(누끼 파일) · `failed` = 요청했지만 실패(크롭 — 칸별 대체).
+                  누끼 파일의 실제 크기가 누끼 결과 크기와 다르면 저장할 때 `failed` 로 둔다(크기 보장). 실패 원인은 공개하지 않는다.
         render:
-          type: [object, 'null']
+          type: object
+          required: [inputFingerprint, attempt, result, isCurrent]
           description: >
-            모듈 판정 렌더 상태. **구조 미결**(③ A8 판정 필드 · A11 — 측정 형식 · 판정 상자 · 적용값 구조가 정해진 뒤).
-            서버 모듈 렌더가 작업 흐름에 연결되지 않아 지금 서버는 늘 null이다.
+            [A+ · ③ A11 합의(12-04 BE 최종 제안 · FE 동의 12-05)] 모듈 측정 상태. `attempt` 와 `result` · `isCurrent` 는 서로 대신하지 않는다 —
+            진행 · 실패는 `attempt`, 현재 입력에 맞는 채택 결과가 있는지는 `result` · `isCurrent` 로 본다. 새 시도가 진행 중 · 실패 · 채택 불가라는
+            것만으로 기존 채택 결과가 무효가 되지 않는다. 서버는 조회 때 계산할 뿐 알려 주지 않는다 — `attempt.status` 가 pending · running 인
+            동안 aplusGet 을 다시 부르고(FE 2초 간격) 끝나면 멈추는 것은 FE 동작이다. 겹침 판정 필드는 없다(원본 판정 이름이 정해진 뒤).
+          properties:
+            inputFingerprint:
+              type: [string, 'null']
+              pattern: '^[0-9a-f]{64}$'
+              description: >
+                모듈의 현재 렌더 입력 지문(섹션 `inputFingerprint` 와 같은 SHA-256 소문자 64자). 이미지 URL · `bucket` 은 넣지 않는다 — 제외 · 복원은
+                지문을 바꾸지 않는다. null = 비교할 수 없음(작업 판 고정 · 렌더 환경이 없을 때 등).
+            attempt:
+              type: [object, 'null']
+              required: [status, inputFingerprint]
+              description: '가장 최근 측정 시도. null = 시도 없음(취소된 시도 · N4 자동 조판 시도는 내지 않는다)'
+              properties:
+                status: { $ref: '#/components/schemas/RenderStatus' }
+                inputFingerprint: { type: string, pattern: '^[0-9a-f]{64}$', description: '그 시도의 입력 지문' }
+            result:
+              type: [object, 'null']
+              required: [inputFingerprint, overflow]
+              description: '서버가 채택한 측정 결과 중 마지막 것. null = 채택 결과 없음'
+              properties:
+                inputFingerprint: { type: string, pattern: '^[0-9a-f]{64}$', description: '이 결과를 만든 입력의 지문' }
+                overflow:
+                  type: [object, 'null']
+                  additionalProperties: { type: boolean }
+                  description: >
+                    textSlotId(문자열) → 글자 넘침. 모양 · 규칙은 `PreviewRenderResult.overflow` 와 같다 — `isCurrent` 가 true 일 때만 값을 싣고
+                    false 면 null. 판정할 수 없는 칸(판정 상자가 없는 쌓는 글 칸 · 빈 칸 등)은 false 로 채우지 않고 키를 싣지 않는다.
+                    내부 진단값이다 — N5 에서 셀러에게 표시하지 않고, 이미지 경계 이탈(N6 `IMAGE_BOUNDARY_EXCEEDED`)이 아니며, 단독으로 확정을 막지 않는다.
+            isCurrent:
+              type: boolean
+              description: '`inputFingerprint` ≠ null ∧ `result` ≠ null ∧ `result.inputFingerprint` == `inputFingerprint` 일 때만 true(서버 계산)'
     AplusTextSlot:
       type: object
       required: [textSlotId, field, itemIndex, fieldPath, order, text, textOrigin, sourceBlockIds, revision, edited, layoutAdjust, autoAdjust, check, signals]
@@ -4076,8 +4132,14 @@ paths:
                               sourceBlockIds: [], revision: 1, edited: false, layoutAdjust: null, autoAdjust: null, check: null, signals: [] }
                           - { textSlotId: 7201, field: headline, itemIndex: null, fieldPath: headline, order: 2, text: 'Visibly brighter skin in 2 weeks',
                               textOrigin: composed, sourceBlockIds: [55012, 55013], revision: 1, edited: false, layoutAdjust: null, autoAdjust: null, check: null, signals: [] }
-                        images: []
-                        render: null
+                        images:
+                          - { imageSlotId: 7301, fieldPath: image, url: 'https://cdn.example.com/aplus/job-1/cutout/....png?X-Amz-Expires=300',
+                              width: 470, height: 300, aiFit: contain, cutout: done }
+                        render:
+                          inputFingerprint: 3f5a9c0e1b2d4f6a8c7e9b0d1f3a5c7e9b1d3f5a7c9e0b2d4f6a8c0e2b4d6f8a
+                          attempt: { status: done, inputFingerprint: 3f5a9c0e1b2d4f6a8c7e9b0d1f3a5c7e9b1d3f5a7c9e0b2d4f6a8c0e2b4d6f8a }
+                          result: { inputFingerprint: 3f5a9c0e1b2d4f6a8c7e9b0d1f3a5c7e9b1d3f5a7c9e0b2d4f6a8c0e2b4d6f8a, overflow: { '7201': false, '7202': false } }
+                          isCurrent: true
         '404': { $ref: '#/components/responses/NotFound' }
   /jobs/{jobId}/aplus/text-slots/{textSlotId}:
     parameters:
@@ -4684,7 +4746,10 @@ paths:
       operationId: deliverableList
       x-screen: 'N6'
       x-source: API-FIN-02
-      description: '이미지(presigned) + validation 요약 + components[]. 🟢9월.'
+      description: >
+        이미지(presigned) + validation 요약 + components[]. 🟢9월.
+        A+ 작업(결과 판이 있는 작업)은 원본 섹션 대신 포함 모듈당 1건(970×300 PNG)이고 모듈 표시 순서(`displayOrder`)대로 온다 — `usageType` 기본값 ·
+        `sourceImageId` null · 제외 모듈은 없다(docs/README.md 7.9 ①「A+ 최종 렌더 · 내보내기」 — 새 필드 없음).
       responses:
         '200':
           description: '산출물 + 구성요소'

@@ -138,6 +138,20 @@ def item_colors(db: Session, module_id: int) -> list[dict[str, Any]]:
         "SELECT item_index, color FROM aplus_item_color WHERE module_id = :m ORDER BY item_index"), {"m": module_id}).mappings().all()]
 
 
+def module_items(db: Session, module_id: int) -> list[dict[str, Any]]:
+    """모듈의 모든 항목 [{item_index, color | None}](item_index 순) — 5A 연결 방향(12-04 BE 제안 · FE 방향 합의 12-05): 항목이 있는 템플릿은
+    색이 없는 항목까지 모든 항목, 항목이 없으면 []. 항목 존재 = 글 칸 · 이미지 칸 · 색 세 표의 item_index 합집합(구성이 빈 항목을 빼고
+    0부터 다시 번호를 매겨 저장하므로 0..n-1 — 색만 있는 항목도 색 행으로 남는다). 내부 모양만 — 공개 · 요청 필드의 이름 · 자리는 FE 조립
+    확인 뒤 정한다(Q-③-2 — 그 전에는 응답 · 요청에 싣지 않는다)."""
+    return [dict(r) for r in db.execute(text(
+        "SELECT i.item_index, c.color FROM ("
+        "SELECT item_index FROM aplus_text_slot WHERE module_id = :m AND item_index IS NOT NULL UNION "
+        "SELECT item_index FROM aplus_image_slot WHERE module_id = :m AND item_index IS NOT NULL UNION "
+        "SELECT item_index FROM aplus_item_color WHERE module_id = :m) i "
+        "LEFT JOIN aplus_item_color c ON c.module_id = :m AND c.item_index = i.item_index ORDER BY i.item_index"),
+        {"m": module_id}).mappings().all()]
+
+
 # ── 공개 값 목록(README 7.9 ① A9 — FE 35ca8f8 구현 · AI-38 · PM 11-27 4-1 · 11-30 합의) ─────────────────────────────────
 # 이 모듈(save_result)은 값을 고르지 않는다 — 고르는 정책은 실행 연결(app.flows.aplus_flow.result_values)이고, 그 채택이 이 목록 밖 값을 거절한다.
 TEXT_ORIGIN_COMPRESSED = "compressed"  # 채택된 압축 결과(outcome=compressed)로 바뀐 칸

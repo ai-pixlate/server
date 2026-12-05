@@ -443,6 +443,10 @@ def test_5a_item_colors_saved_in_items_order_and_fingerprinted(env, monkeypatch)
              "SELECT item_index FROM aplus_image_slot WHERE module_id = :m AND item_index IS NOT NULL UNION "
              "SELECT item_index FROM aplus_item_color WHERE module_id = :m ORDER BY 1", m=mods["5A"])
     assert [r["item_index"] for r in idx] == [0, 1, 2, 3]  # 전체 항목 수 = 4 = 최댓값 + 1
+    with app_db.SessionLocal() as db:  # 모든 항목 · 색 없는 항목은 null(5A 연결 방향 — 내부 모양 · 공개 · 요청 필드는 FE 조립 확인 뒤)
+        assert aplus_result.module_items(db, mods["5A"]) == [{"item_index": 0, "color": "#A1B2C3"}, {"item_index": 1, "color": None},
+                                                             {"item_index": 2, "color": "#0F0F0F"}, {"item_index": 3, "color": "#123456"}]
+        assert aplus_result.module_items(db, mods["1A"]) == []  # 항목 없는 템플릿
     assert "colors" not in man1  # 색 없는 모듈의 고정 입력 · 지문은 이전과 같다
     _q("UPDATE aplus_item_color SET color = '#FFFFFF' WHERE module_id = :m AND item_index = 2", m=mods["5A"])
     with app_db.SessionLocal() as db:

@@ -1793,13 +1793,23 @@ components:
           oneOf: [ { $ref: '#/components/schemas/BlockCheck' }, { type: 'null' } ]
           description: >
             블록과 같은 `BlockCheck`(상태 5값 · `inputKey` 불투명). 출처 블록의 검사만으로 `settled`로 두지 않는다(FE 동의 12-01).
-            **슬롯 검사 기준 미결**(무엇을 입력으로 검사할지 — AI S2 · S3 · ③ I8) — 지금 서버는 늘 null이다.
+            [A+ · 기준 AI 회신(12-05) · 구현(미병합)] 칸 자체의 규칙 검사 상태(검사 단위 = 칸 · 출처 없는 칸도 규제 검사 대상 · 출처 1개 칸은
+            재검사와 같은 핵심 규칙). 판정은 원본 블록과 같은 함수다 — 문구 저장 직후 `in_progress`, 최신 입력의 결과가 채택되면 `settled`,
+            이전 입력의 결과만 있으면 `outdated`, 검사가 최종 실패하면 `failed`(용어를 받지 못함 등 — 통과로 바꾸지 않음), 아무 결과도 없으면 `missing`.
+            `inputKey`는 문구 · 출처 · 고정 공급의 열쇠다(배치 · 배율 · `revision`은 들지 않는다 — 배치만 바꾸면 상태가 그대로).
+            규칙 검사가 비활성인 실행이면 null(원본 블록과 같은 스위치).
+            재검사 대상: 결과 판 생성 때 모든 칸, 문구 저장 뒤에는 그 모듈에서 현재 입력의 결과(settled · 최종 failed)가 없는 칸만 — 다른 칸의 결과는 그대로 쓰고,
+            같은 문구 저장 · 배치만 저장 · 모듈 제외 · 복원은 다시 검사하지 않는다. 문구를 이전 값으로 되돌리면 그때의 결과가 다시 `settled`다.
+            확정과의 관계는 미결이다(③ S): 검사 최종 실패만으로는 확정을 막지 않고(원본과 같음), 검사 중 · 현재 입력 결과 없음은 원본 `check_not_settled`
+            정책과 대조해 정한다. 지금 서버는 이 상태로 확정을 막지 않는다(최종 정책 아님).
         signals:
           type: array
           items: { $ref: '#/components/schemas/ReviewSignal' }
           description: >
             원본 블록 신호와 같은 모양 · 같은 이름(`ReviewSignal` — 원본 신호 계약이 바뀌면 함께 바뀐다, FE 동의 12-01).
-            슬롯의 유효 검사 신호만 싣고, 출처 블록의 참고 신호는 섞지 않는다. 슬롯 검사 기준이 미결이라 지금 서버는 늘 빈 배열이다.
+            슬롯의 유효 검사 신호만 싣고, 출처 블록의 참고 신호는 섞지 않는다. `check.state`가 `settled`일 때만 싣는다(그 밖에는 빈 배열 —
+            원본 블록과 같은 함수). 위치(`locations`)는 그 칸 문구 기준 UTF-16이고, 강제 용어는 슬롯 영어 문구 전체에서 찾는다(AI 회신 12-05).
+            신호마다 출처 블록 키를 더하지 않는다.
     AplusLayoutBox:
       type: object
       required: [x, y, w, h]
@@ -4102,7 +4112,8 @@ paths:
         - 9. 적용(멱등 기록과 한 트랜잭션): revision+1 한 번. 문구가 바뀌면 `edited: true`. 블록의 `trans1` · revision은 바꾸지 않는다(FE v3 · PRD F-CFM-02a). 배치만 바뀌면 `edited` · 원문 블록 그대로.
           **원본 블록은 바꾸지 않는다** — 슬롯 저장은 원본 블록의 `blockStatus` · `trans1` · revision과 번역 처리(`translation_failed` 경고 · 번역 실패 재시도 · 자동 번역 채택 · 확정 확인)를 바꾸지 않는다.
           출처 블록의 A+ 「사용자수정」 표시는 슬롯 `edited` + `sourceBlockIds`로 FE가 만든다(FE 12-02) — 원본 `blockStatus`로 만들지 않는다. `edited` 상세 의미는 ③ A12.
-          슬롯 검사 등록 · 모듈 재판정 렌더는 미결 · 미연결이라 하지 않는다(`check` null · `rerenderTaskId` null 그대로).
+          문구가 바뀌면 슬롯 규칙 검사(내부 시도 — 규칙 검사 활성 실행에서 그 모듈의 현재 입력 결과가 없는 칸만)를 등록한다. 모듈 측정(내부 시도 —
+          작업 판 고정 뒤)은 문구 · 배치 변경 때 등록한다. 둘 다 공개 TaskType이 아니어서 `rerenderTaskId`는 null 그대로다(③ O4).
 
         - 키 범위 · 같은 요청: (판매자, 작업, 오퍼레이션 `aplusTextSlotPatch`, 키) · 대상 = 작업 · 슬롯 id · 정규화한 본문(생략과 null은 다른 요청).
 

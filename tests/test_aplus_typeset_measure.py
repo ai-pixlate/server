@@ -80,6 +80,14 @@ def test_images_only_when_caller_gives_paths():
     assert tm.measure_request(_base(image_paths=()), [], "k")["images"] == []
 
 
+def test_items_only_when_caller_gives_them_and_passed_as_is():
+    """요청 items[{itemIndex, color}](5A 최소 연결안 — FE c1e1382 measure-contract): 준 목록 그대로(순서 · null 색 유지) · None 이면 싣지 않는다."""
+    assert "items" not in tm.measure_request(_base(), [], "k")
+    items = ({"itemIndex": 0, "color": "#A1B2C3"}, {"itemIndex": 1, "color": None}, {"itemIndex": 2, "color": "#123456"})
+    assert tm.measure_request(_base(items=items), [], "k")["items"] == [dict(i) for i in items]
+    assert tm.measure_request(_base(items=()), [], "k")["items"] == []
+
+
 def test_trial_carries_only_changed_parts_against_base():
     base = _base(base={"headline": {"box": H_BOX, "style": H_STYLE}, "body": {"box": B_BOX, "style": B_STYLE}})
     wide = {**H_BOX, "w": 400}

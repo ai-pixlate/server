@@ -453,3 +453,55 @@ def test_5a_item_colors_saved_in_items_order_and_fingerprinted(env, monkeypatch)
         assert fingerprint(aplus_render.build_manifest(db, jid, mods["5A"], {}, {"bundle_id": "x"})) != fingerprint(man5)
     with pytest.raises(sqlalchemy.exc.IntegrityError):  # 형식 제약(AI 정규화와 같음 — 소문자 · 길이 다름 거절)
         _q("INSERT INTO aplus_item_color (module_id, item_index, color) VALUES (:m, 1, '#abcdef')", m=mods["5A"])
+
+
+def test_5a_items_same_list_in_public_internal_render_and_measure(env, monkeypatch):
+    """5A 최소 연결안(12-04 BE 제안 · FE c1e1382 · 사용자 지시 12-05): 공개 `items` · 내부 렌더 요청 `items` · N4 측정 요청 `items` 가
+    같은 목록 [{itemIndex, color}] 이다. 색만(3) · 사진만(4) · 글+색(0) · 글+사진(1) · 글+색+사진(2) 항목의 순서 · 개수 보존 · 색 없음 = null ·
+    색을 만들거나 고치지 않음. 항목 없는 1A 는 []. 합성 구성 출력(실제 AI 출력 아님) · 이미지 칸 행은 시험이 직접 넣는다."""
+    from app import db as app_db
+    from app.flows import aplus_render, aplus_result
+    from app.flows import aplus_typeset_measure as tm
+
+    c, brand, _ = _seller()
+    jid = _job(c, brand)
+    m5 = SimpleNamespace(template="5A", layout="default", mode=None, mirror=False, label=None, headline=_text("Shades"),
+                         subheadline=None, body=None,
+                         items=[SimpleNamespace(title=_text("Rose"), body=None, color="#A1B2C3"),
+                                SimpleNamespace(title=_text("Plain"), body=None, color=None),
+                                SimpleNamespace(title=_text("Sky"), body=None, color="#0F0F0F"),
+                                SimpleNamespace(title=None, body=None, color="#123456"),
+                                SimpleNamespace(title=None, body=None, color=None)])  # 4 = 사진만(이미지 칸 행은 아래에서 넣음)
+    m1 = SimpleNamespace(template="1A", layout="default", mode=None, mirror=False, label=None, headline=_text("Hi"),
+                         subheadline=None, body=None, items=[])
+    plan = SimpleNamespace(status="ok", error=None, slots=[SimpleNamespace(slot=5, template="5A", module=m5, errors=[]),
+                                                          SimpleNamespace(slot=1, template="1A", module=m1, errors=[])])
+    values = aplus_result.ResultValues(module_state=lambda m: "ok", text_origin=lambda m, s: "composed",
+                                       omitted_reason=lambda p: "no_material")
+    with app_db.SessionLocal() as db:
+        aplus_result.save_result(db, jid, aplus_result.draft_from_plan(plan), values)
+        db.commit()
+    mods = {r["template"]: r["id"] for r in _q("SELECT m.id, m.template FROM aplus_module m JOIN aplus_result r ON r.id = m.result_id "
+                                               "WHERE r.job_id = :j", j=jid)}
+    for idx in (1, 2, 4):
+        sha = f"{idx}".ljust(64, "a")
+        _q("INSERT INTO aplus_image_slot (module_id, field, item_index, field_path, source_section_id, crop_bbox, ai_fit, cutout_requested, "
+           "crop_source, crop_key, crop_sha256, crop_width, crop_height, cutout_status) VALUES (:m, 'image', :i, :p, 1, "
+           "CAST('{\"x\": 0, \"y\": 0, \"w\": 40, \"h\": 30}' AS jsonb), 'cover', false, 'erased', :k, :s, 40, 30, 'none')",
+           m=mods["5A"], i=idx, p=f"items[{idx}].image", k=f"aplus/job-{jid}/crop/{sha}.png", s=sha)
+    want = [{"itemIndex": 0, "color": "#A1B2C3"}, {"itemIndex": 1, "color": None}, {"itemIndex": 2, "color": "#0F0F0F"},
+            {"itemIndex": 3, "color": "#123456"}, {"itemIndex": 4, "color": None}]
+    pub = {m["template"]: m for m in c.get(f"/v1/jobs/{jid}/aplus").json()["modules"]}
+    assert pub["5A"]["items"] == want and pub["1A"]["items"] == []
+    pin = {"spec_version": "s/1", "spec_sha256": "s" * 64, "design_version": "d/1", "design_sha256": "d" * 64, "renderer_id": "r/1"}
+    with app_db.SessionLocal() as db:
+        req5 = aplus_render.render_request(db, jid, mods["5A"], pin, lambda k: k)
+        req1 = aplus_render.render_request(db, jid, mods["1A"], pin, lambda k: k)
+        base5 = aplus_render.module_base(db, jid, mods["5A"], pin, {"bundle_id": None})
+        base1 = aplus_render.module_base(db, jid, mods["1A"], pin, {"bundle_id": None})
+    assert req5["items"] == want and req1["items"] == []
+    assert tm.measure_request(base5, [], "k")["items"] == want and tm.measure_request(base1, [], "k")["items"] == []
+    assert tm.measure_request(base5, [], "k")["images"] == [{"fieldPath": f"items[{i}].image"} for i in (1, 2, 4)]
+    assert [(i["itemIndex"], i["field"]) for i in req5["images"]] == [(1, "image"), (2, "image"), (4, "image")]
+    assert _q("SELECT item_index, color FROM aplus_item_color WHERE module_id = :m ORDER BY 1", m=mods["5A"]) == [
+        {"item_index": 0, "color": "#A1B2C3"}, {"item_index": 2, "color": "#0F0F0F"}, {"item_index": 3, "color": "#123456"}]  # 저장값 그대로

@@ -141,8 +141,8 @@ def item_colors(db: Session, module_id: int) -> list[dict[str, Any]]:
 def module_items(db: Session, module_id: int) -> list[dict[str, Any]]:
     """모듈의 모든 항목 [{item_index, color | None}](item_index 순) — 5A 연결 방향(12-04 BE 제안 · FE 방향 합의 12-05): 항목이 있는 템플릿은
     색이 없는 항목까지 모든 항목, 항목이 없으면 []. 항목 존재 = 글 칸 · 이미지 칸 · 색 세 표의 item_index 합집합(구성이 빈 항목을 빼고
-    0부터 다시 번호를 매겨 저장하므로 0..n-1 — 색만 있는 항목도 색 행으로 남는다). 내부 모양만 — 공개 · 요청 필드의 이름 · 자리는 FE 조립
-    확인 뒤 정한다(Q-③-2 — 그 전에는 응답 · 요청에 싣지 않는다)."""
+    0부터 다시 번호를 매겨 저장하므로 0..n-1 — 색만 있는 항목도 색 행으로 남는다 · 사진만 있는 항목은 이미지 칸 행으로 남는다).
+    내부 모양 — 공개 · 요청 필드 모양은 `wire_items`."""
     return [dict(r) for r in db.execute(text(
         "SELECT i.item_index, c.color FROM ("
         "SELECT item_index FROM aplus_text_slot WHERE module_id = :m AND item_index IS NOT NULL UNION "
@@ -150,6 +150,15 @@ def module_items(db: Session, module_id: int) -> list[dict[str, Any]]:
         "SELECT item_index FROM aplus_item_color WHERE module_id = :m) i "
         "LEFT JOIN aplus_item_color c ON c.module_id = :m AND c.item_index = i.item_index ORDER BY i.item_index"),
         {"m": module_id}).mappings().all()]
+
+
+def wire_items(db: Session, module_id: int) -> list[dict[str, Any]]:
+    """`items: [{itemIndex, color}]` — 공개 AplusModule.items · FE 내부 렌더 요청 · N4 측정 요청이 같은 목록을 쓴다(12-04 BE 제안
+    「FE발송-A+측정연결·N6연결」 5A 최소 연결안 · FE c1e1382 `public-response.ts` · `internal-render.ts` · `measure-contract.ts` 가 같은 모양을 읽음 ·
+    사용자 지시 12-05). 항목이 있는 템플릿은 모든 항목(색만 · 사진만 · 혼합 · 글만)을 itemIndex 순서로, 없으면 []. color = AI 출력 그대로
+    (#RRGGBB) · 없으면 null — 서버가 색을 만들거나 고치지 않고, 셀러 색 편집은 없다(읽기 전용). 지문은 따로 넣지 않는다 — 항목 존재는
+    글 칸 · 이미지 칸(이미 고정 입력에 있음), 색은 `build_manifest` `colors` 로 이미 들어간다."""
+    return [{"itemIndex": r["item_index"], "color": r["color"]} for r in module_items(db, module_id)]
 
 
 # ── 공개 값 목록(README 7.9 ① A9 — FE 35ca8f8 구현 · AI-38 · PM 11-27 4-1 · 11-30 합의) ─────────────────────────────────

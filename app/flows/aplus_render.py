@@ -190,7 +190,9 @@ def module_base(db: Session, job_id: int, module_id: int, pinned: Mapping[str, s
     `measure-contract.ts` 입력)는 그 모듈에 저장된 이미지 칸 전부를 저장 순서(id)로 싣는다(없으면 빈 목록 — FE 에서 생략과 같다).
     FE 는 이 경로로 사진 장애물을 그리고 항목 자리(items[n].image)를 세므로, 빼면 사진만 있는 항목이 사라지거나 번호가 빈다.
     다른 모듈의 칸 · 파일 주소 · 크기는 싣지 않는다(측정은 이미지를 그리지 않는다). 이미지 칸은 고정 입력(build_manifest `images`)에
-    이미 들어 있어 지문은 바뀌지 않는다. 모듈이 그 작업의 현재 결과 판에 없으면 None."""
+    이미 들어 있어 지문은 바뀌지 않는다. 항목 목록(`items` → 요청 `items[{itemIndex, color}]`)은 공개 조회 · 내부 렌더와 같은 목록
+    (aplus_result.wire_items — 5A 최소 연결안 · FE c1e1382 `measure-contract.ts` items)이다. 모듈이 그 작업의 현재 결과 판에 없으면 None."""
+    from app.flows.aplus_result import wire_items
     from app.flows.aplus_typeset_measure import ModuleBase
 
     r = db.execute(text("SELECT m.id, m.result_id, m.position, m.template, m.layout, m.mode, m.mirror FROM aplus_module m "
@@ -202,7 +204,8 @@ def module_base(db: Session, job_id: int, module_id: int, pinned: Mapping[str, s
                       mode=r["mode"], mirror=r["mirror"], pinned=dict(pinned), bundle_id=env["bundle_id"],
                       canvas=(am.CANVAS_WIDTH, am.CANVAS_HEIGHT),
                       texts=tuple({"textSlotId": t["id"], "fieldPath": t["field_path"], "text": t["text"]} for t in _texts(db, module_id)),
-                      image_paths=tuple(i["field_path"] for i in _images(db, module_id)))
+                      image_paths=tuple(i["field_path"] for i in _images(db, module_id)),
+                      items=tuple(wire_items(db, module_id)))
 
 
 def request_measure(db: Session, job_id: int, module_id: int) -> int | None:
@@ -242,7 +245,10 @@ def render_request(db: Session, job_id: int, module_id: int, pinned: Mapping[str
     """FE 내부 렌더 요청. `url_for(key)` = 이미지 파일을 읽을 주소(측정 워커가 정한다). 모듈이 그 작업의 현재 결과 판에 없으면 None.
     배치(layoutAdjust)는 서버 합성 적용값(`applied_input` — 항목별 셀러 → 자동 → 기본, FE 12-04 합의)을 조회 응답과 같은 모양
     `{box, fontScale}` 으로, 문구는 렌더 문구(줄바꿈 적용이면 개행을 푼 문구 — 저장 문구는 그대로)로 넘긴다.
-    적용 여부는 응답에서 검증한다(measured_from_fe · 판정 기대값도 같은 적용값)."""
+    적용 여부는 응답에서 검증한다(measured_from_fe · 판정 기대값도 같은 적용값).
+    `items[{itemIndex, color}]` = 공개 조회와 같은 항목 목록(5A 최소 연결안 — aplus_result.wire_items · FE c1e1382 `internal-render.ts` items)."""
+    from app.flows.aplus_result import wire_items
+
     m = _module(db, job_id, module_id)
     if m is None:
         return None
@@ -257,7 +263,8 @@ def render_request(db: Session, job_id: int, module_id: int, pinned: Mapping[str
             "template": m["template"], "layout": m["layout"], "mode": m["mode"], "mirror": m["mirror"],
             "texts": [{"textSlotId": t["id"], "field": t["field"], "itemIndex": t["item_index"], "text": ai["text"],
                        "layoutAdjust": ai["layoutAdjust"]} for t in _texts(db, module_id) for ai in (applied_input(t),)],
-            "images": images}
+            "images": images,
+            "items": wire_items(db, module_id)}
 
 
 def applied_input(t: Mapping[str, Any]) -> dict[str, Any]:

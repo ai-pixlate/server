@@ -3,6 +3,7 @@
 - 조회: 작업의 현재 결과 판(aplus_result 한 행). 없으면 200 + resultId null · 빈 배열(D4). 모듈은 displayOrder(만든 모듈만 position 차례 1부터 — D1),
   슬롯은 order(기본 순서 — D2) 오름차순. 모듈 images[] · render = ③ A11(12-04 BE 최종 제안 · FE 동의 12-05 — app/flows/aplus_render
   `public_images` · `public_render`). pending · running 동안 다시 조회하는 것(2초)은 FE 동작이다 — 서버는 조회 때 값을 계산할 뿐 밀어 주지 않는다.
+  모듈 items[{itemIndex, color}] = 5A 최소 연결안(12-04 BE 제안 · FE c1e1382 — app/flows/aplus_result.wire_items · 읽기 전용).
   슬롯 check · signals = 슬롯 규칙 검사(app/flows/aplus_slot_check — ③ S · AI 회신 12-05). 규칙 검사 비활성 실행이면 null · [](원본 블록과 같은 스위치).
 - 저장: 블록 PATCH 「저장 공통」 처리 순서 그대로(형식 422 → 소유 404 → 작업 잠금 503 → N5 아니면 409 → 멱등 → 대상 슬롯 404 → revision 409
   → 업무 검증 400 → 같은 값 → 적용). 원본 블록은 바꾸지 않는다 — 출처 블록의 A+ 「사용자수정」 표시는 위치 · 수단 미정이라 미구현(README 7.9 ③ A12).
@@ -144,10 +145,12 @@ def _module_dict(m, display_order: int, slot_rows, checks: dict | None, media: d
 
 
 def _media(db: Session, job_id: int, module_id: int, pin_env: tuple) -> dict:
-    """공개 images[] · render(③ A11 — 12-04 BE 최종 제안 · FE 동의 12-05 — app/flows/aplus_render.public_images · public_render)."""
-    from app.flows import aplus_render
+    """공개 images[] · items[] · render(③ A11 — 12-04 BE 최종 제안 · FE 동의 12-05 — app/flows/aplus_render.public_images · public_render ·
+    5A 최소 연결안 items[{itemIndex, color}] — app/flows/aplus_result.wire_items · FE c1e1382 · 사용자 지시 12-05)."""
+    from app.flows import aplus_render, aplus_result
 
     return {"images": aplus_render.public_images(db, module_id),
+            "items": aplus_result.wire_items(db, module_id),
             "render": aplus_render.public_render(db, job_id, module_id, *pin_env)}
 
 

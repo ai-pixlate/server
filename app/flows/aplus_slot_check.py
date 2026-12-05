@@ -35,7 +35,10 @@ AI 회신(12-05 — 사용자 전달)으로 정한 것:
 - 제외 모듈: 제외 상태에서도 그 모듈 칸 문구를 저장하면 위 규칙대로 검사한다(bucket 은 입력 밖). 복원(include)은 등록하지 않고, 의미 입력이 그대로인
   칸은 기존 결과를 그대로 쓴다.
 
-확정 · N5 진입과의 관계(사용자 지시 12-05 보완 ② — 원본 규칙 검사 정책과 대조): `app/flows/final.py` 확정 머리의 주석과 README 7.9 ③ S.
+확정 · N5 진입과의 관계(Q-S-1 — FE c1e1382 회신 · 사용자 12-05): 포함 모듈 칸이 검사 중 · 현재 입력 결과 없음(missing · outdated)이면
+확정은 원본과 같은 409 `check_not_settled`(`details.blocks` · `registeredBlockIds` 에 칸 id 를 넣지 않음 — 칸만 걸리면 빈 배열)이고,
+missing · outdated 칸의 모듈은 확정 요청이 보조 등록(EDIT 와 같은 대상 규칙)한다. 검사 최종 실패는 막지 않는다. `app/flows/final.py`
+`_require_checks_settled` · README 7.9 ③ S.
 활성 검사에 규칙(rule)이 없는 실행이면 등록하지 않고 공개 `check` 는 null 이다(원본 블록과 같은 스위치 — `text_check.run_active_checks`).
 """
 from __future__ import annotations
@@ -329,7 +332,7 @@ class AplusSlotCheckHandler:
         return AdoptOutcome(status="done", verify_result={"slot_check": {"slots": entries}})
 
     def after_done(self, db: Session, att: dict[str, Any]) -> list[int]:
-        return []  # 후속 시도 없음(N5 진입 · 확정과 엮지 않는다 — final.py 확정 주석)
+        return []  # 후속 시도 없음(확정은 칸 상태를 읽는다 — final.py `_require_checks_settled`)
 
     def after_failure(self, db: Session, att: dict[str, Any], error_code: str, retryable: bool) -> list[int]:
         return []  # 실패는 그 의미 입력의 최종 결과(자동 · 복구 재실행 없음)

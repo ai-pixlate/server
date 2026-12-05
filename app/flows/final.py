@@ -137,18 +137,40 @@ class ChecksNotSettled(ConfirmRejected):
     """409 check_not_settled. 이 요청이 등록한 검사는 이미 커밋됐다(확정만 거절)."""
 
 
-def _require_checks_settled(db: Session, job_id: int) -> None:
-    """OpenAPI confirmReview 「규칙 검사 연결」 확정 조건. 포함 섹션 검사 대상 블록이 모두 settled · failed 면 통과.
-    그 밖이면 missing · outdated 블록의 섹션에 검사를 등록(보조 복구 경로)해 커밋하고 409 로 거절한다.
-    조회와 같은 판정 함수(text_check.job_block_states)를 쓴다. 검사 오류(공급 · 입력 · 데이터 오류 · 보고/요청 무결성 포함)는 failed 로
-    통과한다(PM 11-10) — 확인 집합 · taskId 등 다른 확정 조건은 아래에서 그대로 본다."""
-    from app.flows import text_check
+def _aplus_unsettled_slots(db: Session, job_id: int) -> dict[int, list[tuple[int, str]]]:
+    """A+ 포함 모듈 칸 중 슬롯 규칙 검사 상태가 settled · failed 가 아닌 칸 {모듈 id: [(칸 id, 상태)]}(README 7.9 ③ S · Q-S-1 FE 회신
+    c1e1382 · 사용자 12-05). 조회와 같은 판정 함수(`aplus_slot_check.job_slot_states`)를 쓴다 — 칸 문구 · 출처 · 고정 공급이 지금 값인
+    결과만 settled 이므로, 검사가 끝난 뒤 문구가 바뀐 칸은 옛 결과로 통과하지 않는다(문구 저장도 같은 작업 잠금 아래에서 바뀐다).
+    제외 모듈 칸은 보지 않는다(원본의 제외 섹션 · FE 「판정 중」이 포함 모듈만 세는 것과 같음). 규칙 검사 비활성 실행이면 빈 값."""
+    from app.flows import aplus_slot_check, text_check
 
-    states = text_check.job_block_states(db, job_id)
+    mods = list(db.execute(text("SELECT m.id FROM aplus_module m JOIN aplus_result r ON r.id = m.result_id "
+                                "WHERE r.job_id = :j AND m.bucket = 'include' ORDER BY m.id"), {"j": job_id}).scalars())
+    states = aplus_slot_check.job_slot_states(db, job_id, mods) if mods else None
     if not states:
-        return
+        return {}
+    mod_of = {r[0]: r[1] for r in db.execute(text("SELECT id, module_id FROM aplus_text_slot WHERE module_id = ANY(:m)"), {"m": mods}).all()}
+    out: dict[int, list[tuple[int, str]]] = {}
+    for sid, v in sorted(states.items()):
+        if v["state"] not in text_check.PASSING:
+            out.setdefault(mod_of[sid], []).append((sid, v["state"]))
+    return out
+
+
+def _require_checks_settled(db: Session, job_id: int) -> None:
+    """OpenAPI confirmReview 「규칙 검사 연결」 확정 조건. 포함 섹션 검사 대상 블록과 A+ 포함 모듈 칸이 모두 settled · failed 면 통과.
+    그 밖이면 missing · outdated 블록의 섹션 · 칸의 모듈에 검사를 등록(보조 복구 경로)해 커밋하고 409 로 거절한다.
+    조회와 같은 판정 함수(text_check.job_block_states · aplus_slot_check.job_slot_states)를 쓴다. 검사 오류(공급 · 입력 · 데이터 오류 ·
+    보고/요청 무결성 포함)는 failed 로 통과한다(PM 11-10) — 확인 집합 · taskId 등 다른 확정 조건은 아래에서 그대로 본다.
+    A+ 칸(Q-S-1 — FE c1e1382 회신 · 사용자 12-05): 같은 409 `check_not_settled` 를 쓰고 새 오류 필드 · 상태를 만들지 않는다.
+    `details.blocks` · `registeredBlockIds` 는 원본 블록 id 자리라 칸 id 를 넣지 않는다 — 칸만 걸리면 두 값은 빈 배열이고, FE 는 A+ 결과를
+    다시 조회해 칸 `check.state` 로 본다. 측정 결과 없음 · 측정 실패는 이 조건과 무관하다(P9 · B2 — 측정 상태를 읽지 않는다)."""
+    from app.flows import aplus_slot_check, text_check
+
+    states = text_check.job_block_states(db, job_id) or {}
     blocked = sorted((b, v["state"]) for b, v in states.items() if v["state"] not in text_check.PASSING)
-    if not blocked:
+    slots = _aplus_unsettled_slots(db, job_id)
+    if not blocked and not slots:
         return
     need = {b for b, st in blocked if st in (text_check.MISSING, text_check.OUTDATED)}
     sec_of = {r[0]: r[1] for r in db.execute(text("SELECT id, section_id FROM text_block WHERE id = ANY(:ids)"),
@@ -161,11 +183,16 @@ def _require_checks_settled(db: Session, job_id: int) -> None:
             targets = {t["block_id"] for t in json_value(db.execute(
                 text("SELECT input_manifest FROM job_async_task WHERE id = :t"), {"t": aid}).scalar())["targets"]}
             registered += sorted(b for b, s_ in sec_of.items() if s_ == sid and b in targets)
+    for mid in sorted(m for m, ss in slots.items() if any(st in (text_check.MISSING, text_check.OUTDATED) for _, st in ss)):
+        # 칸의 보조 등록 — 문구 저장 뒤 재검사와 같은 대상 규칙(그 모듈에서 현재 입력의 끝난 결과가 없는 칸만 · 진행 중 시도와 같으면 그대로)
+        aid = aplus_slot_check.register(db, job_id, mid, trigger=aplus_slot_check.EDIT)
+        if aid:
+            ids.append(aid)
     if not ids:
         # 보조 등록이 실행할 시도를 하나도 만들지 않았다(예: 요청 객체 저장 실패를 그 입력의 실패로 기록) — 같은 잠금 · 트랜잭션에서 다시
         # 판정해 모두 settled · failed 면 확정을 이어 간다(PM 11-10 — 검사 오류로 확정을 막지 않는다). 커밋은 확정 끝에서 한 번
         again = text_check.job_block_states(db, job_id) or {}
-        if all(v["state"] in text_check.PASSING for v in again.values()):
+        if all(v["state"] in text_check.PASSING for v in again.values()) and not _aplus_unsettled_slots(db, job_id):
             return
     db.commit()
     execution.dispatch(ids)
@@ -206,10 +233,9 @@ def confirm(db: Session, job_id: int, seller_id: int, acknowledged: list[dict[st
             text("SELECT count(*) FROM job_async_task WHERE parent_task_id = :r AND is_current AND status IN ('pending', 'running') "
                  "AND stage NOT IN ('preview', 'text_check', 'translation_review', 'aplus_render', 'aplus_slot_check')"), {"r": run["id"]}
             # LLM 판정 중이어도 확정(FE 12-03) · A+ 측정 중이어도 확정 — ③ P9 새 409 없음(12-03). A+ 슬롯 규칙 검사(README 7.9 ③ S)는
-            # 이 목록에서 빼고 아래 `_require_checks_settled`(블록 단위)에도 넣지 않았다 — 현 구현이 고른 동작: 칸이 검사 중(in_progress) ·
-            # 결과 없음(missing) · 이전 입력 결과(outdated)여도 확정을 막지 않는다 — 최종 정책 아님(미결 · 사용자 12-05: 원본 check_not_settled
-            # 정책과 대조해 후속 변경. 기존 details 는 블록 id 뿐이라 칸 표현을 FE 와 확인 중). 검사 최종 실패는 원본과 같이 막지 않는다
-            # (PM 11-10 · ③ P4). N5 진입은 검사를 기다리지 않는다(원본과 같음)
+            # 원본 규칙 검사(text_check)와 같이 이 목록에서 빼고 아래 `_require_checks_settled` 가 칸 상태로 본다(Q-S-1 — FE c1e1382 회신 ·
+            # 사용자 12-05): 포함 모듈 칸이 검사 중(in_progress) · 결과 없음(missing) · 이전 입력 결과(outdated)면 409 check_not_settled.
+            # 검사 최종 실패는 원본과 같이 막지 않는다(PM 11-10 · ③ P4). N5 진입은 검사를 기다리지 않는다(원본과 같음)
         ).scalar()
         if busy:
             raise ConfirmRejected(409, "INVALID_STATE", "진행 중인 번역 재시도가 있다")

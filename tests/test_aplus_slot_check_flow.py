@@ -10,7 +10,12 @@ S3 워커 → 채택 settled · 금지 표현 · 강제 용어 신호(출처 1�
 S4 배치만 저장 → 시도 없음 · settled 유지                    S5 문구 재저장 → 진행 시도 취소(세대 +1) · 늦은 결과 거절 · 새 결과 채택
 S6 실행 전 문구 변경 → INPUT_CHANGED(검사 결과 아님 — 이전 상태 판정)   S7 중복 전달 → 재실행 · 재채택 없음
 S8 용어 받지 못함 → 그 칸 failed · 신호 없음                   S9 취소 작업 → 채택 거절
-S10 자동 · 복구 재시도 없음 · JOB-08 밖 · 확정 진행 중 검사에 들지 않음(현 구현 — 최종 정책 아님 · 미결, final.py 확정 주석)
+S10 자동 · 복구 재시도 없음 · JOB-08 밖 · 진행 중 칸 검사는 「진행 중인 번역 재시도」 거절이 아니라 check_not_settled(Q-S-1)
+Q1 검사 중 칸 → 409 check_not_settled · blocks/registeredBlockIds 빈 배열 · 새 등록 없음 · N5 유지
+Q2 결과 없는(missing) 칸 → 확정이 그 모듈을 보조 등록(EDIT 대상) · 409 빈 배열 · 다시 확정해도 중복 등록 없음 · 검사 끝나면 통과
+Q3 settled · failed(검사 실패) 칸만 → 통과(측정 결과 없음도 무관) · 규칙 검사 비활성 실행 → 통과
+Q4 검사 완료 직후 문구 변경: 저장 경로 → in_progress 로 거절 · 등록 없이 바뀐 문구(outdated) → 옛 결과로 통과하지 않고 보조 등록 · 거절
+Q5 제외 모듈 칸은 보지 않는다 · 복원하면 다시 본다          Q6 원본 블록과 함께 걸리면 details 에는 원본 블록만
 R1 최초(N4) = 모든 칸 · 수정 뒤(N5) = 결과 없는 칸만          R2 한 칸 수정 → 그 칸만 재검사 · 다른 칸 결과 재사용
 R3 진행 중 검사 + 연속 편집 → 취소 · 두 칸 모두 새 대상 · 늦은 결과 거절   R4 문구 되돌림 → 이전 결과 재사용(등록 없음)
 R5 실패 칸: 같은 문구 저장 · 다른 칸 수정으로 재등록 없음 · 그 칸 의미 입력 변경 때만 재검사
@@ -263,7 +268,7 @@ def test_result_slot_set_must_match_fixed_targets(env, supply):
 
 
 # S10
-def test_no_auto_retry_not_in_job08_and_confirm_not_blocked(env, supply):
+def test_no_auto_retry_not_in_job08_and_pending_check_is_check_not_settled(env, supply):
     from app import db as app_db
     from app.flows import aplus_pin, downstream
 
@@ -284,7 +289,149 @@ def test_no_auto_retry_not_in_job08_and_confirm_not_blocked(env, supply):
         assert aplus_pin.pin_job(db, e["job"])
         db.commit()
     r = e["c"].post(f"/v1/jobs/{e['job']}/confirm", json={"acknowledgedWarnings": []})
-    assert "진행 중인 번역 재시도" not in r.text, r.text  # 현 구현: 진행 중 슬롯 검사는 확정을 막지 않는다(최종 정책 아님 · 미결 — final.py)
+    assert "진행 중인 번역 재시도" not in r.text, r.text  # 진행 중 시도 거절 목록 밖(원본 text_check 와 같음)
+    assert r.status_code == 409 and r.json()["error"]["details"]["reason"] == "check_not_settled", r.text  # 칸 상태로 거절(Q-S-1)
+
+
+# ── Q-S-1 확정 차단(FE c1e1382 회신 · 사용자 12-05) ────────────────────────────────────────────────────────────────────
+class _ReachedRender(Exception):
+    """확정 검사를 모두 통과해 최종 렌더 시작에 도달했다(이 하네스는 렌더 시작 대신 이 예외로 멈춘다 — 커밋 없음)."""
+
+
+@pytest.fixture
+def reach(monkeypatch):
+    from app.flows import final
+
+    def stop(db, job_id):
+        raise _ReachedRender(job_id)
+
+    monkeypatch.setattr(final, "start_confirmed_render", stop)
+
+
+def _pin(e):
+    from app import db as app_db
+    from app.flows import aplus_pin
+
+    with app_db.SessionLocal() as db:
+        assert aplus_pin.pin_job(db, e["job"])
+        db.commit()
+
+
+def _confirm(e):
+    return e["c"].post(f"/v1/jobs/{e['job']}/confirm", json={"acknowledgedWarnings": []})
+
+
+def _not_settled(r, blocks=()):
+    """기존 409 계약 그대로 — 새 필드 없음. 칸 id 는 blocks · registeredBlockIds 에 넣지 않는다(칸만 걸리면 빈 배열)."""
+    assert r.status_code == 409, r.text
+    err = r.json()["error"]
+    assert err["code"] == "INVALID_STATE"
+    assert err["details"] == {"reason": "check_not_settled", "blocks": list(blocks), "registeredBlockIds": []}, err
+
+
+def _step(e):
+    return _q("SELECT current_step, status FROM job WHERE id = :j", j=e["job"])[0]
+
+
+def _passes(e):
+    with pytest.raises(_ReachedRender):
+        _confirm(e)
+    assert dict(_step(e)) == {"current_step": "N5", "status": "review"}
+
+
+def _settle_all(e):
+    for m in (e["m1"], e["m4"]):
+        _initial(e, m)
+
+
+# Q1
+def test_in_progress_slot_blocks_confirm_with_empty_arrays(env, supply, reach):
+    e = _setup(supply)
+    _settle_all(e)
+    _patch(e, e["h1"], 1, text="This will cure dryness")  # 저장 → 그 칸 in_progress
+    _pin(e)
+    before = _checks(e, e["m1"])
+    env["q"].messages.clear()
+    _not_settled(_confirm(e))
+    assert _checks(e, e["m1"]) == before and env["q"].messages == []  # 진행 중 시도와 같은 대상 — 새 등록 · 전송 없음
+    assert dict(_step(e)) == {"current_step": "N5", "status": "review"}
+    assert _slots(e)[e["h1"]]["check"]["state"] == "in_progress"  # FE 재조회로 칸 상태를 본다
+
+
+# Q2
+def test_missing_slot_confirm_registers_module_once_then_passes_after_check(env, supply, reach):
+    e = _setup(supply)
+    _initial(e, e["m4"])
+    _pin(e)
+    assert _slots(e)[e["h1"]]["check"]["state"] == "missing"  # 최초 검사 없이 만든 판(정상 흐름 밖 — 보조 복구 경로)
+    env["q"].messages.clear()
+    _not_settled(_confirm(e))  # 칸만 걸림 — registeredBlockIds 도 빈 배열(칸 id 를 넣지 않음)
+    a = _checks(e, e["m1"])
+    assert len(a) == 1 and a[0]["status"] == "pending" and a[0]["target_count"] == 2
+    m = _q("SELECT input_manifest FROM job_async_task WHERE id = :t", t=a[0]["id"])[0]["input_manifest"]
+    assert m["trigger"] == "edit" and sorted(int(x) for x in m["targets"]) == [e["h1"], e["body1"]]
+    assert env["q"].messages == [("app.tasks.run_aplus_slot_check", [a[0]["id"]])]  # 등록은 커밋 · 전송됐다(확정만 거절)
+    assert {_slots(e)[s]["check"]["state"] for s in (e["h1"], e["body1"])} == {"in_progress"}
+    _not_settled(_confirm(e))  # 다시 확정 — 진행 중 시도와 같은 대상이라 중복 등록 없음
+    assert len(_checks(e, e["m1"])) == 1
+    assert aplus_slot_check.execute_slot_check(a[0]["id"])["status"] == "done"
+    _passes(e)
+
+
+# Q3
+def test_settled_and_failed_slots_pass_and_inactive_rule_passes(env, supply, reach):
+    e = _setup(supply)
+    supply["gloss"][e["b1"]] = None  # 헤드라인 칸은 검사 실패(용어 받지 못함)
+    _settle_all(e)
+    s = _slots(e)
+    assert (s[e["h1"]]["check"]["state"], s[e["body1"]]["check"]["state"], s[e["label4"]]["check"]["state"]) == ("failed", "settled", "settled")
+    _pin(e)  # 이 하네스에는 모듈 측정 결과가 없다(측정 결과 없음) — 확정 판정은 측정 상태를 읽지 않는다
+    _passes(e)  # 검사 실패 자체로는 막지 않는다(PM 11-10 · 원본과 같음) · 측정 결과 없음도 무관
+    off = _setup(supply, active=())
+    _pin(off)
+    assert all(t["check"] is None for t in _slots(off).values())
+    _passes(off)  # 규칙 검사 비활성 실행 — 칸 상태가 없으므로 막지 않는다(원본 블록과 같은 스위치)
+
+
+# Q4
+def test_text_change_right_after_check_never_confirms_on_old_result(env, supply, reach):
+    e = _setup(supply)
+    _settle_all(e)
+    _pin(e)
+    rev = _slots(e)[e["h1"]]["revision"]
+    _patch(e, e["h1"], rev, text="Now it will cure everything")  # 검사 완료 직후 저장(같은 작업 잠금 아래 문구 · 등록 함께 커밋)
+    _not_settled(_confirm(e))
+    assert _slots(e)[e["h1"]]["check"]["state"] == "in_progress"
+    aplus_slot_check.execute_slot_check(_checks(e, e["m1"])[-1]["id"])
+    _passes(e)
+    _q("UPDATE aplus_text_slot SET text = 'changed without save path' WHERE id = :t", t=e["body1"])  # 등록 없이 바뀐 문구(경합 대역)
+    assert _slots(e)[e["body1"]]["check"]["state"] == "outdated"  # 이전 입력 결과만 있음 — 통과로 쓰지 않는다
+    n = len(_checks(e, e["m1"]))
+    _not_settled(_confirm(e))
+    a = _checks(e, e["m1"])
+    assert len(a) == n + 1 and _targets(a[-1]["id"]) == [e["body1"]]  # 보조 등록 — 바뀐 칸만(다른 칸 결과 재사용)
+
+
+# Q5
+def test_excluded_module_slots_are_not_read_and_restore_counts_again(env, supply, reach):
+    e = _setup(supply)
+    _initial(e, e["m1"])  # 모듈 4(라벨)는 결과 없음(missing)
+    _pin(e)
+    _q("UPDATE aplus_module SET bucket = 'exclude' WHERE id = :m", m=e["m4"])
+    _passes(e)
+    assert _checks(e, e["m4"]) == []  # 제외 모듈은 보조 등록도 하지 않는다
+    _q("UPDATE aplus_module SET bucket = 'include' WHERE id = :m", m=e["m4"])
+    _not_settled(_confirm(e))
+    assert len(_checks(e, e["m4"])) == 1
+
+
+# Q6
+def test_with_original_blocks_details_list_only_blocks(env, supply, reach, monkeypatch):
+    e = _setup(supply)
+    _patch(e, e["h1"], 1, text="This will cure dryness")
+    _pin(e)
+    monkeypatch.setattr(text_check, "job_block_states", lambda db, job_id: {e["b2"]: {"state": "in_progress", "inputKey": None}})
+    _not_settled(_confirm(e), blocks=[{"blockId": e["b2"], "state": "in_progress"}])  # 원본 블록만 · 칸 id 없음
 
 
 # R1

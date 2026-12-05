@@ -1,7 +1,8 @@
 """A+ 결과 판 조회 · 텍스트 슬롯 저장 — 정본 docs/openapi.yaml aplusGet · aplusTextSlotPatch, docs/README.md 7.9 ①(FE 12-01 D1 ~ D6).
 
 - 조회: 작업의 현재 결과 판(aplus_result 한 행). 없으면 200 + resultId null · 빈 배열(D4). 모듈은 displayOrder(만든 모듈만 position 차례 1부터 — D1),
-  슬롯은 order(기본 순서 — D2) 오름차순. 서버가 아직 채우지 않는 것: 모듈 render(null) · images([]) — README 7.9 ③ A11 · M 미결.
+  슬롯은 order(기본 순서 — D2) 오름차순. 모듈 images[] · render = ③ A11(12-04 BE 최종 제안 · FE 동의 12-05 — app/flows/aplus_render
+  `public_images` · `public_render`). pending · running 동안 다시 조회하는 것(2초)은 FE 동작이다 — 서버는 조회 때 값을 계산할 뿐 밀어 주지 않는다.
   슬롯 check · signals = 슬롯 규칙 검사(app/flows/aplus_slot_check — ③ S · AI 회신 12-05). 규칙 검사 비활성 실행이면 null · [](원본 블록과 같은 스위치).
 - 저장: 블록 PATCH 「저장 공통」 처리 순서 그대로(형식 422 → 소유 404 → 작업 잠금 503 → N5 아니면 409 → 멱등 → 대상 슬롯 404 → revision 409
   → 업무 검증 400 → 같은 값 → 적용). 원본 블록은 바꾸지 않는다 — 출처 블록의 A+ 「사용자수정」 표시는 위치 · 수단 미정이라 미구현(README 7.9 ③ A12).
@@ -113,17 +114,19 @@ def result_view(db: Session, job_id: int) -> dict:
     if isinstance(omitted, str):
         omitted = json.loads(omitted)
     checks = _checks(db, job_id, [m["id"] for m in mods])
+    pin_env = _pin_env(db, job_id)
     return {
         "resultId": res["id"],
         "omittedPositions": sorted(omitted, key=lambda o: o["position"]),
-        "modules": [_module_dict(m, n, slots.get(m["id"], []), checks) for n, m in enumerate(mods, start=1)],
+        "modules": [_module_dict(m, n, slots.get(m["id"], []), checks, _media(db, job_id, m["id"], pin_env))
+                    for n, m in enumerate(mods, start=1)],
     }
 
 
 _MODULE_COLS = "id, result_id, position, state, template, layout, mode, mirror, bucket, revision"
 
 
-def _module_dict(m, display_order: int, slot_rows, checks: dict | None = None) -> dict:
+def _module_dict(m, display_order: int, slot_rows, checks: dict | None, media: dict) -> dict:
     return {
         "moduleId": m["id"],
         "position": m["position"],
@@ -136,9 +139,22 @@ def _module_dict(m, display_order: int, slot_rows, checks: dict | None = None) -
         "mode": m["mode"],
         "mirror": m["mirror"],
         "texts": _ordered_slots(slot_rows, checks),
-        "images": [],  # 이미지 슬롯 생성 미연결(③ A11)
-        "render": None,  # 모듈 판정 렌더 미연결(③ A11 · M)
+        **media,
     }
+
+
+def _media(db: Session, job_id: int, module_id: int, pin_env: tuple) -> dict:
+    """공개 images[] · render(③ A11 — 12-04 BE 최종 제안 · FE 동의 12-05 — app/flows/aplus_render.public_images · public_render)."""
+    from app.flows import aplus_render
+
+    return {"images": aplus_render.public_images(db, module_id),
+            "render": aplus_render.public_render(db, job_id, module_id, *pin_env)}
+
+
+def _pin_env(db: Session, job_id: int) -> tuple:
+    from app.flows import aplus_render
+
+    return aplus_render.pinned_render(db, job_id), aplus_render.render_env()
 
 
 def _module_view(db: Session, module_id: int, job_id: int) -> dict:
@@ -147,7 +163,7 @@ def _module_view(db: Session, module_id: int, job_id: int) -> dict:
     n = db.execute(text("SELECT count(*) FROM aplus_module WHERE result_id = :r AND (position, id) <= (:p, :m)"),
                    {"r": m["result_id"], "p": m["position"], "m": module_id}).scalar()
     rows = db.execute(text(f"SELECT {_SLOT_COLS} FROM aplus_text_slot ts WHERE ts.module_id = :m"), {"m": module_id}).mappings().all()
-    return _module_dict(m, n, rows, _checks(db, job_id, [module_id]))
+    return _module_dict(m, n, rows, _checks(db, job_id, [module_id]), _media(db, job_id, module_id, _pin_env(db, job_id)))
 
 
 @router.get("/jobs/{job_id}/aplus", summary="A+ 결과 판 조회(모듈 · 텍스트 슬롯)")

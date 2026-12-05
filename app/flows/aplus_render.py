@@ -232,7 +232,8 @@ def request_measure(db: Session, job_id: int, module_id: int) -> int | None:
 #                  lineCount, domDelta, baseFontSizePx, appliedFontSizePx(빈 칸 둘 다 null) }],
 #          images[{ imageSlotId, fieldPath, status drawn|omitted, box, appliedFit, reason, naturalWidth · Height }] }
 #   실패 { ok: false, reason, detail, fieldPath(식별할 수 있을 때) + 판 식별 } — 모듈 단위 실패
-# 이 내부 응답은 공개 AplusModule.render · images 계약을 대신하지 않는다(③ A11 · A13 — 결정 대기).
+# 이 내부 응답은 공개 AplusModule.render · images 계약을 대신하지 않는다 — 공개 값은 아래 `public_images` · `public_render`(③ A11 —
+# FE 동의 12-05)이고, 그 overflow 는 이 응답의 `overflow`(DOM 호환값)가 아니라 판정 `ink_overflow` 다.
 def render_request(db: Session, job_id: int, module_id: int, pinned: Mapping[str, str], url_for: Any) -> dict[str, Any] | None:
     """FE 내부 렌더 요청. `url_for(key)` = 이미지 파일을 읽을 주소(측정 워커가 정한다). 모듈이 그 작업의 현재 결과 판에 없으면 None.
     배치(layoutAdjust)는 서버 합성 적용값(`applied_input` — 항목별 셀러 → 자동 → 기본, FE 12-04 합의)을 조회 응답과 같은 모양
@@ -602,6 +603,65 @@ def current_measure(db: Session, module_id: int) -> dict[str, Any] | None:
     if m is None or fingerprint(m) != row["input_fingerprint"]:
         return None
     return dict(row)
+
+
+# ── 공개 AplusModule.images · render(README 7.9 ③ A11 — 12-04 BE 최종 제안 · FE 동의 12-05) ─────────────────────────────────────
+# 제안의 필드 · 값만 낸다(새 필드 · 상태 없음). 읽기만 한다 — 조회는 호출자가 한 조회 시점으로 연다(preview_view.read_snapshot).
+_RENDER_STATUSES = ("pending", "running", "done", "failed")  # 기존 RenderStatus 그대로 — 그 밖(취소 등)의 현재 시도는 내지 않는다(섹션 선례)
+
+
+def public_images(db: Session, module_id: int) -> list[dict[str, Any]]:
+    """모듈의 이미지 칸 전부(제외 모듈 포함 · 따로 거르지 않음). url · width · height = 실제로 쓰는 파일 하나(누끼 done 이면 누끼, 아니면 크롭 —
+    측정 · 최종 렌더와 같은 `_used_file`)의 서명 URL(기존 이미지와 같은 만료)과 저장한 실제 픽셀 크기. 누끼 실패 원인은 내지 않는다."""
+    from app import s3
+
+    out = []
+    for i in _images(db, module_id):
+        _kind, key, _sha, w, h = _used_file(i)
+        out.append({"imageSlotId": i["id"], "fieldPath": i["field_path"], "url": s3.presigned_get(key), "width": w, "height": h,
+                    "aiFit": i["ai_fit"], "cutout": i["cutout_status"]})
+    return out
+
+
+def public_render(db: Session, job_id: int, module_id: int, pinned: Mapping[str, str] | None, env: Mapping[str, Any] | None
+                  ) -> dict[str, Any]:
+    """`render = {inputFingerprint, attempt, result, isCurrent}`.
+    - inputFingerprint: 지금 DB 값으로 만든 측정 고정 입력의 지문(측정 시도와 같은 `build_manifest` — 이미지 URL · bucket 없음).
+      판 고정 · 렌더 환경이 없거나 모듈이 현재 결과 판에 없으면 null(비교할 수 없음).
+    - attempt: 최근 실행의 현재 측정 시도 {status, inputFingerprint}. 없거나 · 조판 시도(N4 — 측정 시도 아님)거나 · 상태가 RenderStatus 밖이면 null.
+    - result: 채택된 측정 중 마지막 것(adoptable — 수집 완료 + 입력 불일치 없음) {inputFingerprint, overflow}. 새 시도가 진행 중 · 실패 ·
+      채택 불가라는 것만으로 이 값을 버리지 않는다. overflow = textSlotId → 글자 넘침(판정 `ink_overflow` — `PreviewRenderResult.overflow`
+      와 같은 규칙: isCurrent 일 때만 싣고 아니면 null). 판정할 수 없는 칸(ink_overflow None — 판정 상자 없음 · 빈 칸 등)은 false 로
+      채우지 않고 키를 싣지 않는다. 내부 진단값 — N5 표시 · 이미지 경계 · 단독 확정 차단의 근거가 아니다.
+    - isCurrent: inputFingerprint ≠ null ∧ result ≠ null ∧ result.inputFingerprint == inputFingerprint."""
+    fp = None
+    if pinned is not None and env is not None:
+        m = build_manifest(db, job_id, module_id, pinned, env)
+        fp = fingerprint(m) if m is not None else None
+    a = db.execute(text(
+        "SELECT t.status, t.input_fingerprint, t.input_manifest ->> 'kind' AS kind FROM job_async_task t "
+        "WHERE t.job_id = :j AND t.stage = :s AND t.unit_id = :m AND t.is_current ORDER BY t.parent_task_id DESC LIMIT 1"),
+        {"j": job_id, "s": STAGE, "m": module_id}).mappings().first()
+    attempt = None
+    if a is not None and a["kind"] != TYPESET_KIND and a["status"] in _RENDER_STATUSES:
+        attempt = {"status": a["status"], "inputFingerprint": a["input_fingerprint"]}
+    r = db.execute(text(
+        "SELECT mm.input_fingerprint, mm.result FROM aplus_module_measure mm JOIN job_async_task t ON t.id = mm.task_id "
+        "WHERE mm.module_id = :m AND mm.adoptable AND t.job_id = :j AND t.status = 'done' ORDER BY mm.id DESC LIMIT 1"),
+        {"m": module_id, "j": job_id}).mappings().first()
+    is_current = fp is not None and r is not None and r["input_fingerprint"] == fp
+    result = None
+    if r is not None:
+        overflow = None
+        if is_current:
+            judged = (json_value(r["result"]) or {}).get("texts") or {}
+            overflow = {}
+            for t in _texts(db, module_id):
+                v = (judged.get(t["field_path"]) or {}).get("ink_overflow")
+                if isinstance(v, bool):
+                    overflow[str(t["id"])] = v
+        result = {"inputFingerprint": r["input_fingerprint"], "overflow": overflow}
+    return {"inputFingerprint": fp, "attempt": attempt, "result": result, "isCurrent": is_current}
 
 
 execution.register_handler(STAGE, AplusRenderHandler())

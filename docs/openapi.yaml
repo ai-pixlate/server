@@ -965,7 +965,10 @@ components:
         name: { type: string }
         specType: { $ref: '#/components/schemas/SpecType' }
         description: { type: [string, 'null'] }
-        isActive: { type: boolean }
+        isActive:
+          type: boolean
+          description: >
+            활성 여부. 규격 목록(`masterChannelSpecs`)은 활성 행만 돌려주므로 이 목록의 각 행에는 항상 `true` 로 싣는다.
         release: { type: [string, 'null'] }
     SalesSiteCheck:
       type: object

@@ -56,6 +56,27 @@ def test_0021_seeds_one_inactive_aplus_site_channel(env):
     assert "amazon_us_aplus" not in [x["code"] for x in c.get("/v1/master/channel-specs").json()]  # 비활성 — MST-05 에 안 나옴
 
 
+def test_mst05_rows_carry_is_active_true_and_aplus_appears_once_active(env):
+    """MST-05 는 활성 행만 돌려주고 각 행에 isActive(계약 ChannelSpec 의 기존 속성)를 싣는다.
+    FE 는 A+ 채널을 code 로 찾아 isActive === true · specType site 일 때만 고른다 — 빠지면 N1 사이즈 변경이 막힌다."""
+    c, _, _ = _seller()
+    aplus_id = _aplus_row()[0]["id"]  # id 는 환경마다 다르다 — 숫자를 박지 않는다
+    hidden = _channel("site", False)
+    _q("UPDATE channel_spec SET is_active = true WHERE id = :i", i=aplus_id)
+    try:
+        r = c.get("/v1/master/channel-specs")
+    finally:  # 모듈 공용 DB — 뒤 시험(비활성 A+ 거절)을 위해 되돌린다
+        _q("UPDATE channel_spec SET is_active = false WHERE id = :i", i=aplus_id)
+    assert r.status_code == 200, r.text
+    rows = r.json()
+    assert rows and all(x["isActive"] is True for x in rows)  # 키가 있는지만이 아니라 값이 true
+    aplus = [x for x in rows if x["code"] == "amazon_us_aplus"]
+    assert len(aplus) == 1 and aplus[0]["id"] == aplus_id and aplus[0]["specType"] == "site"
+    assert hidden not in [x["id"] for x in rows]  # 비활성 행은 계속 빠진다
+    after = c.get("/v1/master/channel-specs").json()  # 다시 끄면 목록에서 빠진다
+    assert "amazon_us_aplus" not in [x["code"] for x in after] and all(x["isActive"] is True for x in after)
+
+
 def test_0021_sequence_rerun_and_downgrade_guard():
     with fresh_database("0020") as url:  # DATABASE_URL 이 이 DB 를 가리킨다
         eng = create_engine(url)

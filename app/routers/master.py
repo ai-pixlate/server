@@ -72,9 +72,11 @@ def categories(db: Session = Depends(get_db)):
 @router.get("/master/channel-specs", summary="API-MST-05 규격(채널) 목록 (DB)")
 def channel_specs(db: Session = Depends(get_db)):
     rows = db.execute(
-        text("SELECT id, code, name, spec_type FROM channel_spec WHERE is_active = true ORDER BY id"),
+        text("SELECT id, code, name, spec_type, is_active FROM channel_spec WHERE is_active = true ORDER BY id"),
     ).mappings().all()
-    return [{"id": r["id"], "code": r["code"], "name": r["name"], "specType": r["spec_type"]} for r in rows]
+    # isActive 는 계약 ChannelSpec 의 기존 속성 — 활성 행만 돌려주므로 항상 true 지만 FE 가 A+ 채널 판정에 쓰므로 싣는다
+    return [{"id": r["id"], "code": r["code"], "name": r["name"], "specType": r["spec_type"],
+             "isActive": bool(r["is_active"])} for r in rows]
 
 
 @router.get("/master/sales-sites", summary="판매 사이트 목록 (DB · masterSalesSites)")

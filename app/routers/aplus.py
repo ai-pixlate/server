@@ -1,11 +1,11 @@
 """A+ 결과 판 조회 · 텍스트 슬롯 저장 — 정본 docs/openapi.yaml aplusGet · aplusTextSlotPatch, docs/README.md 7.9 ①(FE 12-01 D1 ~ D6).
 
 - 조회: 작업의 현재 결과 판(aplus_result 한 행). 없으면 200 + resultId null · 빈 배열(D4). 모듈은 displayOrder(만든 모듈만 position 차례 1부터 — D1),
-  슬롯은 order(기본 순서 — D2) 오름차순. 서버가 아직 채우지 않는 것: 모듈 render(null) · images([]) · 슬롯 check(null) · signals([])
-  — README 7.9 ③ A11 · M · S 미결.
+  슬롯은 order(기본 순서 — D2) 오름차순. 서버가 아직 채우지 않는 것: 모듈 render(null) · images([]) — README 7.9 ③ A11 · M 미결.
+  슬롯 check · signals = 슬롯 규칙 검사(app/flows/aplus_slot_check — ③ S · AI 회신 12-05). 규칙 검사 비활성 실행이면 null · [](원본 블록과 같은 스위치).
 - 저장: 블록 PATCH 「저장 공통」 처리 순서 그대로(형식 422 → 소유 404 → 작업 잠금 503 → N5 아니면 409 → 멱등 → 대상 슬롯 404 → revision 409
   → 업무 검증 400 → 같은 값 → 적용). 원본 블록은 바꾸지 않는다 — 출처 블록의 A+ 「사용자수정」 표시는 위치 · 수단 미정이라 미구현(README 7.9 ③ A12).
-  슬롯 검사 등록 · 모듈 재판정 렌더는 미결 · 미연결이라 하지 않는다(rerenderTaskId 는 늘 null).
+  문구가 바뀌면 그 모듈의 슬롯 규칙 검사를 다시 등록한다(내부 시도 — 공개 TaskType 아님). 모듈 재판정 렌더는 미결 · 미연결(rerenderTaskId 는 늘 null).
 - 배치는 블록과 같은 저장 모양 · 같은 생략/null 의미(app/layout_adjust). C-1 은 A+ 슬롯에 한정해 적용한다(FE 12-04 합의 — 원본 블록 계약은
   그대로): `fontScale` 1.0 은 null 로 바꾸지 않고 셀러 값으로 저장한다(「원래 크기 고정」 — 자동 배율보다 우선). 서버는 템플릿 기본 글 영역을
   모르므로 상자도 null 로 바꾸지 않는다(D6). null · 안쪽 null = 셀러 값 해제 → 적용값은 자동 조판값(`autoAdjust`)이 있으면 그 값, 없으면 기본.
@@ -49,7 +49,11 @@ def _slot_rank(r) -> tuple:
     return (2, 0, 0, r["field_path"], r["id"])
 
 
-def _slot_dict(r, order: int) -> dict:
+def _slot_dict(r, order: int, checks: dict | None = None) -> dict:
+    """`checks` = 칸별 슬롯 규칙 검사 상태(app.flows.aplus_slot_check.job_slot_states). None = 규칙 검사 비활성(원본 블록과 같은 스위치) — check null."""
+    from app.flows import aplus_slot_check
+
+    check, signals = aplus_slot_check.public(None if checks is None else checks.get(r["id"]), r["text"])
     return {
         "textSlotId": r["id"],
         "field": r["field"],
@@ -63,8 +67,9 @@ def _slot_dict(r, order: int) -> dict:
         "edited": r["edited"],
         "layoutAdjust": layout.layout_view(layout.parse(r["layout_adjust"])),
         "autoAdjust": layout.aplus_auto_view(layout.parse(r["layout_adjust"])),  # 자동 조판 결과(system) — 셀러 값과 구분(FE 12-04)
-        "check": None,  # 슬롯 검사 기준 미결(README 7.9 ③ S) — 출처 블록 검사로 채우지 않는다
-        "signals": [],  # 같은 이유 — 출처 블록의 참고 신호는 섞지 않는다
+        # 슬롯 규칙 검사(README 7.9 ③ S — AI 회신 12-05): 칸 자체의 검사 상태 · 유효 신호. 출처 블록 검사로 채우지 않는다(AI-13)
+        "check": check,
+        "signals": signals,
     }
 
 
@@ -72,17 +77,24 @@ _SLOT_COLS = ("ts.id, ts.module_id, ts.field, ts.item_index, ts.field_path, ts.t
               "ts.revision, ts.edited, ts.layout_adjust")
 
 
-def _ordered_slots(rows) -> list[dict]:
+def _ordered_slots(rows, checks: dict | None = None) -> list[dict]:
     """한 모듈의 슬롯 행 → 계약 AplusTextSlot 목록(order 1부터 · 배열 순서 = order)."""
-    return [_slot_dict(r, i) for i, r in enumerate(sorted(rows, key=_slot_rank), start=1)]
+    return [_slot_dict(r, i, checks) for i, r in enumerate(sorted(rows, key=_slot_rank), start=1)]
 
 
-def _slot_view(db: Session, slot_id: int) -> dict:
+def _checks(db: Session, job_id: int, module_ids: list[int] | None = None) -> dict | None:
+    from app.flows import aplus_slot_check
+
+    return aplus_slot_check.job_slot_states(db, job_id, module_ids)
+
+
+def _slot_view(db: Session, slot_id: int, job_id: int) -> dict:
     """슬롯 하나를 조회 응답과 같은 모양 · 같은 order 로(같은 모듈 슬롯 전체로 순서를 센다)."""
     rows = db.execute(text(
         f"SELECT {_SLOT_COLS} FROM aplus_text_slot ts "
         "WHERE ts.module_id = (SELECT module_id FROM aplus_text_slot WHERE id = :t)"), {"t": slot_id}).mappings().all()
-    return next(s for s in _ordered_slots(rows) if s["textSlotId"] == slot_id)
+    checks = _checks(db, job_id, [rows[0]["module_id"]]) if rows else None
+    return next(s for s in _ordered_slots(rows, checks) if s["textSlotId"] == slot_id)
 
 
 def result_view(db: Session, job_id: int) -> dict:
@@ -100,17 +112,18 @@ def result_view(db: Session, job_id: int) -> dict:
     omitted = res["omitted_positions"]
     if isinstance(omitted, str):
         omitted = json.loads(omitted)
+    checks = _checks(db, job_id, [m["id"] for m in mods])
     return {
         "resultId": res["id"],
         "omittedPositions": sorted(omitted, key=lambda o: o["position"]),
-        "modules": [_module_dict(m, n, slots.get(m["id"], [])) for n, m in enumerate(mods, start=1)],
+        "modules": [_module_dict(m, n, slots.get(m["id"], []), checks) for n, m in enumerate(mods, start=1)],
     }
 
 
 _MODULE_COLS = "id, result_id, position, state, template, layout, mode, mirror, bucket, revision"
 
 
-def _module_dict(m, display_order: int, slot_rows) -> dict:
+def _module_dict(m, display_order: int, slot_rows, checks: dict | None = None) -> dict:
     return {
         "moduleId": m["id"],
         "position": m["position"],
@@ -122,19 +135,19 @@ def _module_dict(m, display_order: int, slot_rows) -> dict:
         "layout": m["layout"],
         "mode": m["mode"],
         "mirror": m["mirror"],
-        "texts": _ordered_slots(slot_rows),
+        "texts": _ordered_slots(slot_rows, checks),
         "images": [],  # 이미지 슬롯 생성 미연결(③ A11)
         "render": None,  # 모듈 판정 렌더 미연결(③ A11 · M)
     }
 
 
-def _module_view(db: Session, module_id: int) -> dict:
+def _module_view(db: Session, module_id: int, job_id: int) -> dict:
     """모듈 하나를 조회 응답(aplusGet modules[])과 같은 모양 · 같은 displayOrder 로."""
     m = db.execute(text(f"SELECT {_MODULE_COLS} FROM aplus_module WHERE id = :m"), {"m": module_id}).mappings().one()
     n = db.execute(text("SELECT count(*) FROM aplus_module WHERE result_id = :r AND (position, id) <= (:p, :m)"),
                    {"r": m["result_id"], "p": m["position"], "m": module_id}).scalar()
     rows = db.execute(text(f"SELECT {_SLOT_COLS} FROM aplus_text_slot ts WHERE ts.module_id = :m"), {"m": module_id}).mappings().all()
-    return _module_dict(m, n, rows)
+    return _module_dict(m, n, rows, _checks(db, job_id, [module_id]))
 
 
 @router.get("/jobs/{job_id}/aplus", summary="A+ 결과 판 조회(모듈 · 텍스트 슬롯)")
@@ -220,7 +233,7 @@ def update_text_slot(
         db.rollback()
         raise HTTPException(status_code=404, detail="text slot not found")
     if cur["revision"] != body.revision:
-        latest = _slot_view(db, text_slot_id)
+        latest = _slot_view(db, text_slot_id, job_id)
         db.rollback()
         raise HTTPException(status_code=409, detail={"code": "REVISION_CONFLICT", "message": "text slot was changed", "current": latest})
 
@@ -252,14 +265,21 @@ def update_text_slot(
         from app.flows import aplus_render
 
         measure_id = aplus_render.request_measure(db, job_id, cur["module_id"])
-    # rerenderTaskId 는 null 그대로 — 모듈 측정은 공개 TaskType 이 아니다(③ O4 · A 결정 12-03)
-    resp: dict[str, Any] = {"textSlot": _slot_view(db, text_slot_id), "rerenderTaskId": None}
+    check_id = None
+    if text_changed:  # 슬롯 규칙 검사(③ S — AI 회신 12-05): 수정 뒤 재검사 — 그 모듈에서 현재 의미 입력의 끝난 결과가 없는 칸만 등록
+        # (같은 문구 저장 · 배치만 저장은 여기 오지 않는다 — 등록 없음)
+        from app.flows import aplus_slot_check
+
+        check_id = aplus_slot_check.register(db, job_id, cur["module_id"], trigger=aplus_slot_check.EDIT)
+    # rerenderTaskId 는 null 그대로 — 모듈 측정 · 슬롯 검사는 공개 TaskType 이 아니다(③ O4 · A 결정 12-03)
+    resp: dict[str, Any] = {"textSlot": _slot_view(db, text_slot_id, job_id), "rerenderTaskId": None}
     if idempotency_key is not None:
         idem.record(db, seller_id=seller_id, job_id=job_id, operation=_OP_SLOT_PATCH, key=idempotency_key, sha=sha,
                     status_code=200, response=resp)
     db.commit()
-    if measure_id is not None:
-        execution.dispatch([measure_id])  # app.tasks.run_aplus_render(큐 cpu) — FE 준비 전이면 워커가 미룬다(pending 유지)
+    queued = [x for x in (measure_id, check_id) if x is not None]
+    if queued:
+        execution.dispatch(queued)  # 측정 app.tasks.run_aplus_render(FE 준비 전이면 워커가 미룬다) · 검사 app.tasks.run_aplus_slot_check
     return resp
 
 
@@ -313,13 +333,13 @@ def update_module(
         db.rollback()
         raise HTTPException(status_code=404, detail="module not found")
     if cur["revision"] != body.revision:
-        latest = _module_view(db, module_id)
+        latest = _module_view(db, module_id, job_id)
         db.rollback()
         raise HTTPException(status_code=409, detail={"code": "REVISION_CONFLICT", "message": "module was changed", "current": latest})
     want = "exclude" if body.action == "exclude" else "include"
     if cur["bucket"] != want:  # 실제 bucket 변경에만 revision +1 — 같은 상태는 200 변경 없음(멱등 기록 대상)
         db.execute(text("UPDATE aplus_module SET bucket = :b, revision = revision + 1 WHERE id = :m"), {"b": want, "m": module_id})
-    resp = _module_view(db, module_id)
+    resp = _module_view(db, module_id, job_id)
     if idempotency_key is not None:
         idem.record(db, seller_id=seller_id, job_id=job_id, operation=_OP_MODULE_PATCH, key=idempotency_key, sha=sha,
                     status_code=200, response=resp)

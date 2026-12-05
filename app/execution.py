@@ -59,6 +59,10 @@ STAGE_TASK.update({s: (APLUS_TASK_TYPE, "job") for s in APLUS_STAGES})
 # 모델 호출 단계(APLUS_STAGES)와 따로 둔다. 큐 작업 = app.tasks.run_aplus_render(큐 cpu — 원본 미리보기 · N6 렌더와 같은 서버 Chromium 워커).
 APLUS_RENDER_STAGE = "aplus_render"
 STAGE_TASK[APLUS_RENDER_STAGE] = (APLUS_TASK_TYPE, "aplus_module")
+# A+ 슬롯 규칙 검사(README 7.9 ③ S · AI 회신 12-05 · 마이그레이션 0026): 하류 실행 안 모듈 단위 시도 · 칸 단위 결과 · 같은 내부 task_type
+# (공개 상태 · JOB-08 밖). 측정과 현재 시도를 나누려고 단계를 따로 둔다. 큐 작업 = app.tasks.run_aplus_slot_check(큐 cpu · 모델 호출 없음).
+APLUS_SLOT_CHECK_STAGE = "aplus_slot_check"
+STAGE_TASK[APLUS_SLOT_CHECK_STAGE] = (APLUS_TASK_TYPE, "aplus_module")
 STAGE_RUN_KIND = {
     "analyze": "analysis", "judge": "analysis",
     "label": "downstream", "logo": "downstream", "inpaint": "downstream", "style": "downstream",
@@ -66,6 +70,7 @@ STAGE_RUN_KIND = {
     "final_render": "final_render",
     **{s: "downstream" for s in APLUS_STAGES},
     APLUS_RENDER_STAGE: "downstream",
+    APLUS_SLOT_CHECK_STAGE: "downstream",
 }
 CONTRACT_VERSION = "1"  # 인계 봉투 형식 버전(5.24 공통 인계 봉투의 BE 구현 1판)
 ADOPT_PENDING_OWNER = "adopt-pending"  # 원격 인계 등록 직후 BE 채택자가 인수하기 전의 소유자 표시
@@ -92,6 +97,7 @@ TASK_BY_STAGE = {
     "final_render": "app.tasks.run_render",
     **{s: "app.tasks.run_aplus_stage" for s in APLUS_STAGES},  # A+ 생성 단계(app.flows.aplus_flow)
     APLUS_RENDER_STAGE: "app.tasks.run_aplus_render",  # A+ 모듈 측정(app.flows.aplus_render.execute_render)
+    APLUS_SLOT_CHECK_STAGE: "app.tasks.run_aplus_slot_check",  # A+ 슬롯 규칙 검사(app.flows.aplus_slot_check.execute_slot_check)
 }
 ADOPT_TASK = "app.tasks.run_adopt"
 
@@ -463,6 +469,8 @@ def automatic_retry_allowed(attempt: dict[str, Any], origin: str = "auto") -> bo
     if stage in APLUS_STAGES:  # A+ 모델 호출 단계 — 자동 · 복구 재계산 금지(translate 선례 · E7 · A 결정 2026-12-02). 수동 재시도는 구조상 가능
         return False
     if stage == APLUS_RENDER_STAGE:  # A+ 모듈 측정 — 워커 실패 · 만료 복구 정책 결정 대기(README 7.9 ②). 정해질 때까지 자동 · 복구 재실행 없음
+        return False
+    if stage == APLUS_SLOT_CHECK_STAGE:  # A+ 슬롯 규칙 검사 — 재시도 정책을 새로 만들지 않는다(측정과 같음). 실패는 그 칸 failed 로 남고 다음 수정이 다시 등록한다
         return False
     if stage == "analyze":
         return origin == "auto" and attempt.get("error_code") in {

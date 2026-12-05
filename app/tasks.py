@@ -16,6 +16,7 @@
 | run_render | cpu | N6 최종 렌더(A+ 작업은 포함 모듈 단위 — FE A+ 내부 렌더 촬영, app.flows.final) |
 | run_aplus_stage | cpu | A+ 생성 단계(aplus_label · plan · compress · recheck · cutout+결과 판 — app.flows.aplus_flow) |
 | run_aplus_render | cpu | A+ 모듈 측정(aplus_render — 서버 Chromium · FE A+ 내부 렌더, app.flows.aplus_render) |
+| run_aplus_slot_check | cpu | A+ 슬롯 규칙 검사(aplus_slot_check — 모듈 단위 시도 · 칸 단위 결과, 모델 호출 없음, app.flows.aplus_slot_check) |
 | run_adopt | adopt | 원격 인계 검증·채택(모델 · 렌더 없음 — 전용 워커) |
 
 run_preview · run_render · run_aplus_render 는 시도를 임대하기 전에 FE 내부 렌더 경로 준비를 확인하고, 준비 전이면 시도를 잡지 않고 미룬다(_defer_render).
@@ -143,6 +144,13 @@ def run_aplus_render(attempt_id: int) -> dict:
         # 채택 · 후속의 기존 경로로 끝낸다(그 모듈은 기본 배치 · 자동 재시도 없음). 일반 측정은 위처럼 계속 미룬다
         return execute_render(attempt_id, fe_not_ready=deferred["reason"])
     return deferred
+
+
+@celery_app.task(name="app.tasks.run_aplus_slot_check")
+def run_aplus_slot_check(attempt_id: int) -> dict:
+    from app.flows.aplus_slot_check import execute_slot_check
+
+    return execute_slot_check(attempt_id)
 
 
 @celery_app.task(name="app.tasks.run_adopt")

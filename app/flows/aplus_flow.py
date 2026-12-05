@@ -253,6 +253,28 @@ def _regulation_rows(db: Session, run_id: int, handoff_id: int | None) -> list[A
             for e in ai["regulation"]["entries"] if e["regulatory_class"] in applied]
 
 
+def block_glossary(db: Session, run_id: int, block_id: int, scope: dict[str, Any]) -> dict[str, Any] | None:
+    """출처 블록 하나를 번역한 시도에 고정된 용어 공급(그 시도 명세의 선별 · 지문과 지금 다시 만든 공급이 같을 때만). 맞출 수 없으면 None
+    (받지 못함). 재검사(`_recheck_terms`)와 슬롯 규칙 검사(`aplus_slot_check`)가 같은 기준을 쓴다(I3 · AI-34)."""
+    from app.flows import downstream
+
+    sid = db.execute(text("SELECT section_id FROM text_block WHERE id = :b"), {"b": block_id}).scalar()
+    if sid is None:
+        return None
+    rows = db.execute(text("SELECT input_manifest FROM job_async_task WHERE parent_task_id = :r AND stage = 'translate' "
+                           "AND unit_id = :s AND status = 'done' ORDER BY id DESC"), {"r": run_id, "s": sid}).scalars().all()
+    man = next((json_value(x) for x in rows if any(t["block_id"] == block_id for t in json_value(x).get("targets") or [])), None)
+    if man is None or man.get("supply") is None:
+        return None
+    ids = {t["block_id"] for t in man["targets"]}
+    targets = [r for r in downstream._block_rows(db, sid) if r["id"] in ids]
+    glossary, selection = downstream._glossary_supply(db, scope["target_lang"], sid, targets)
+    if (glossary["status"] != "ok" or selection != man["supply"]["glossary_selection"]
+            or fingerprint(glossary) != man["supply"]["glossary_sha256"]):
+        return None
+    return glossary
+
+
 def _recheck_terms(db: Session, run_id: int, block_ids: list[int]) -> list[Any] | None:
     """I3: 바뀐 칸의 출처 블록별로 그 블록을 번역한 시도에 고정된 용어만. 고정 공급을 지금 다시 맞출 수 없으면 None(받지 못함 —
     AI 가 강제 용어를 검사하지 않았다고 남긴다). 같은 용어 id 의 내용이 다르면 입력 오류."""
@@ -262,19 +284,8 @@ def _recheck_terms(db: Session, run_id: int, block_ids: list[int]) -> list[Any] 
     scope = downstream._run_scope(db, run_id)
     by_id: dict[str, dict[str, Any]] = {}
     for bid in block_ids:
-        sid = db.execute(text("SELECT section_id FROM text_block WHERE id = :b"), {"b": bid}).scalar()
-        if sid is None:
-            return None
-        rows = db.execute(text("SELECT input_manifest FROM job_async_task WHERE parent_task_id = :r AND stage = 'translate' "
-                               "AND unit_id = :s AND status = 'done' ORDER BY id DESC"), {"r": run_id, "s": sid}).scalars().all()
-        man = next((json_value(x) for x in rows if any(t["block_id"] == bid for t in json_value(x).get("targets") or [])), None)
-        if man is None or man.get("supply") is None:
-            return None
-        ids = {t["block_id"] for t in man["targets"]}
-        targets = [r for r in downstream._block_rows(db, sid) if r["id"] in ids]
-        glossary, selection = downstream._glossary_supply(db, scope["target_lang"], sid, targets)
-        if (glossary["status"] != "ok" or selection != man["supply"]["glossary_selection"]
-                or fingerprint(glossary) != man["supply"]["glossary_sha256"]):
+        glossary = block_glossary(db, run_id, bid, scope)
+        if glossary is None:
             return None
         for t in glossary["terms"]:
             if t["glossary_id"] in by_id and by_id[t["glossary_id"]] != t:
@@ -485,8 +496,15 @@ class AplusCutoutResultHandler(AplusStepHandler):
         fixed = json_value(ctx.attempt["input_manifest"])
         refs = {"plan": fixed.get("plan"), "compress": fixed.get("compress")}
         typesets = [x for x in (aplus_render.request_typeset(db, job_id, mid, refs) for mid in mods) if x is not None]
-        return AdoptOutcome(status="done", verify_result={"cutout": out.verify_result, **res.verify_result, "typesets": len(typesets)},
-                            dispatch=typesets)
+        # 슬롯 규칙 검사(AI 회신 12-05 — 칸 단위 · 출처 없는 칸 포함): 최초 검사 — 모듈마다 모든 칸 등록(규칙 검사 비활성 실행이면 만들지 않는다).
+        # N5 진입은 검사를 기다리지 않는다(원본 규칙 검사와 같음 — final.py 확정 주석)
+        from app.flows import aplus_slot_check
+
+        checks = [x for x in (aplus_slot_check.register(db, job_id, mid, trigger=aplus_slot_check.INITIAL) for mid in mods)
+                  if x is not None]
+        return AdoptOutcome(status="done", verify_result={"cutout": out.verify_result, **res.verify_result, "typesets": len(typesets),
+                                                          "slotChecks": len(checks)},
+                            dispatch=typesets + checks)
 
 
 def _register() -> None:

@@ -204,8 +204,12 @@ def confirm(db: Session, job_id: int, seller_id: int, acknowledged: list[dict[st
     if run is not None:
         busy = db.execute(
             text("SELECT count(*) FROM job_async_task WHERE parent_task_id = :r AND is_current AND status IN ('pending', 'running') "
-                 "AND stage NOT IN ('preview', 'text_check', 'translation_review', 'aplus_render')"), {"r": run["id"]}
-            # LLM 판정 중이어도 확정(FE 12-03) · A+ 측정 중이어도 확정 — ③ P9 새 409 없음(12-03)
+                 "AND stage NOT IN ('preview', 'text_check', 'translation_review', 'aplus_render', 'aplus_slot_check')"), {"r": run["id"]}
+            # LLM 판정 중이어도 확정(FE 12-03) · A+ 측정 중이어도 확정 — ③ P9 새 409 없음(12-03). A+ 슬롯 규칙 검사(README 7.9 ③ S)는
+            # 이 목록에서 빼고 아래 `_require_checks_settled`(블록 단위)에도 넣지 않았다 — 현 구현이 고른 동작: 칸이 검사 중(in_progress) ·
+            # 결과 없음(missing) · 이전 입력 결과(outdated)여도 확정을 막지 않는다 — 최종 정책 아님(미결 · 사용자 12-05: 원본 check_not_settled
+            # 정책과 대조해 후속 변경. 기존 details 는 블록 id 뿐이라 칸 표현을 FE 와 확인 중). 검사 최종 실패는 원본과 같이 막지 않는다
+            # (PM 11-10 · ③ P4). N5 진입은 검사를 기다리지 않는다(원본과 같음)
         ).scalar()
         if busy:
             raise ConfirmRejected(409, "INVALID_STATE", "진행 중인 번역 재시도가 있다")

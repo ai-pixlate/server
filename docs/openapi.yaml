@@ -1705,7 +1705,7 @@ components:
           description: '[A+ · A9 확정(FE 35ca8f8 구현 · 11-30 합의)] 생략 사유. `no_material` = 채울 블록이 없어 모듈을 만들지 않은 자리(지금 정해진 유일한 사유 — `docs/README.md` 7.9 ①)'
     AplusModule:
       type: object
-      required: [moduleId, position, displayOrder, state, bucket, revision, template, layout, mode, mirror, texts, images, render]
+      required: [moduleId, position, displayOrder, state, bucket, revision, template, layout, mode, mirror, texts, images, items, render]
       properties:
         moduleId: { type: integer, format: int64, description: '서버 발급. 같은 결과 판 안에서 유지(반전이 바뀌어도 · 제외 · 복원해도)' }
         bucket:
@@ -1766,6 +1766,21 @@ components:
                 description: >
                   `none` = 누끼를 요청하지 않은 칸(크롭) · `done` = 누끼 성공(누끼 파일) · `failed` = 요청했지만 실패(크롭 — 칸별 대체).
                   누끼 파일의 실제 크기가 누끼 결과 크기와 다르면 저장할 때 `failed` 로 둔다(크기 보장). 실패 원인은 공개하지 않는다.
+        items:
+          type: array
+          description: >
+            [A+ · 5A 최소 연결안(12-04 BE 제안 · FE 12-05 c1e1382 구현 · 사용자 지시 12-05)] 반복 항목 목록. 항목이 있는 템플릿은 모든 항목을
+            `itemIndex` 오름차순으로 싣는다 — 글 칸 · 이미지 칸이 없는 항목(5A 색만 있는 항목)도 여기서 존재를 알 수 있고, 사진만 있는 항목도
+            빠지지 않는다. 항목이 없는 템플릿은 `[]`. 읽기 전용(셀러 색 편집 없음). 서버 내부 렌더 · 측정 요청도 같은 목록을 쓴다.
+          items:
+            type: object
+            required: [itemIndex, color]
+            properties:
+              itemIndex: { type: integer, minimum: 0, description: 'AI 출력 items 배열의 0부터 세는 순서 — 텍스트 · 이미지 칸의 `itemIndex` 와 같은 값' }
+              color:
+                type: [string, 'null']
+                pattern: '^#[0-9A-F]{6}$'
+                description: 'AI 가 낸 항목 색 그대로(5A 스와치). null = 색 없음 — 서버는 색을 만들거나 고치지 않는다'
         render:
           type: object
           required: [inputFingerprint, attempt, result, isCurrent]
@@ -4135,6 +4150,7 @@ paths:
                         images:
                           - { imageSlotId: 7301, fieldPath: image, url: 'https://cdn.example.com/aplus/job-1/cutout/....png?X-Amz-Expires=300',
                               width: 470, height: 300, aiFit: contain, cutout: done }
+                        items: []
                         render:
                           inputFingerprint: 3f5a9c0e1b2d4f6a8c7e9b0d1f3a5c7e9b1d3f5a7c9e0b2d4f6a8c0e2b4d6f8a
                           attempt: { status: done, inputFingerprint: 3f5a9c0e1b2d4f6a8c7e9b0d1f3a5c7e9b1d3f5a7c9e0b2d4f6a8c0e2b4d6f8a }

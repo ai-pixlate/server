@@ -361,6 +361,59 @@ def test_fe_request_shape_from_db(mjob, pinned):
     assert img["url"] == f"https://img.test/aplus/job-{e['job']}/crop/{'c' * 64}.png"
 
 
+def _img_slot(e, module, field, idx, path):
+    sha = f"{module % 10}{(idx or 0) % 10}".ljust(64, "e")
+    return _q("INSERT INTO aplus_image_slot (module_id, field, item_index, field_path, source_section_id, crop_bbox, ai_fit, cutout_requested, "
+              "crop_source, crop_key, crop_sha256, crop_width, crop_height, cutout_status) VALUES (:m, :f, :i, :p, 1, CAST(:b AS jsonb), "
+              "'contain', false, 'erased', :k, :s, 40, 30, 'none') RETURNING id", m=module, f=field, i=idx, p=path,
+              k=f"aplus/job-{e['job']}/crop/{sha}.png", s=sha, b='{"x": 0, "y": 0, "w": 40, "h": 30}')[0]["id"]
+
+
+def test_typeset_request_carries_own_module_image_paths(mjob, pinned):
+    """N4 자동 조판 측정 요청 `images[{fieldPath}]`(12-05 사용자 지시 — 기존 입력 누락 연결 · 새 필드 없음):
+    그 모듈에 저장된 이미지 칸 경로 전부 · 저장 순서(id) · 경로만(주소 · 크기 · 맞춤 없음) · 다른 모듈 칸은 섞이지 않는다 · 없으면 빈 목록.
+    사진만 있는 항목(가운데 · 마지막)의 경로도 빠지지 않는다. N5 · N6 내부 렌더 요청(이미 이미지 칸을 보냄)과 같은 칸 목록이다.
+    고정 입력(build_manifest)은 이미 이미지 칸을 담고 있어 이번 변경으로 지문 규칙은 그대로다(다른 모듈 칸이 생겨도 이 모듈 지문은 같다).
+    BE 는 템플릿을 보지 않는다 — 항목 자리 조립은 FE 몫이다(FE 0142ae4 소스 하네스로 따로 대조)."""
+    from app import db as app_db
+    from app.flows import aplus_typeset_measure as tm
+
+    e = mjob
+    env = aplus_render.render_env()
+
+    def read(m):
+        db = app_db.SessionLocal()
+        try:
+            base = aplus_render.module_base(db, e["job"], m, PIN, env)
+            render = aplus_render.render_request(db, e["job"], m, PIN, lambda k: "https://img.test/" + k)
+            fp = aplus_render.fingerprint(aplus_render.build_manifest(db, e["job"], m, PIN, env))
+            return base, render, fp
+        finally:
+            db.close()
+
+    def render_paths(r):
+        return tuple(i["field"] if i["itemIndex"] is None else f"items[{i['itemIndex']}].{i['field']}" for i in r["images"])
+
+    b4, r4, _fp = read(e["m4"])  # 이미지 칸 없음
+    assert b4.image_paths == () and tm.measure_request(b4, [], "k")["images"] == [] and r4["images"] == []
+    b1, r1, fp1 = read(e["m1"])  # 이미지 칸 하나
+    assert b1.image_paths == ("image",) == render_paths(r1)
+    assert tm.measure_request(b1, [], "k")["images"] == [{"fieldPath": "image"}]
+
+    # 여러 칸 · 사진만 있는 항목: items[0] 글 + 사진 · items[1] 사진만(가운데) · items[2] 글 + 사진 · items[3] 사진만(마지막)
+    for i in (0, 2):
+        _q("INSERT INTO aplus_text_slot (module_id, field, item_index, field_path, text, text_origin, revision) "
+           "VALUES (:m, 'title', :i, :p, :t, 't-origin', 1)", m=e["m4"], i=i, p=f"items[{i}].title", t=f"T{i}")
+    sids = [_img_slot(e, e["m4"], "image", i, f"items[{i}].image") for i in (0, 1, 2, 3)]
+    b4, r4, _fp = read(e["m4"])
+    want = ("items[0].image", "items[1].image", "items[2].image", "items[3].image")
+    assert b4.image_paths == want == render_paths(r4) and [i["imageSlotId"] for i in r4["images"]] == sids
+    assert tm.measure_request(b4, [], "k")["images"] == [{"fieldPath": p} for p in want]
+    assert [t["fieldPath"] for t in tm.measure_request(b4, [], "k")["texts"]] == ["body", "items[0].title", "items[2].title"]
+    b1b, _r, fp1b = read(e["m1"])
+    assert b1b.image_paths == ("image",) and fp1b == fp1  # 다른 모듈 칸이 섞이지 않고 이 모듈 지문도 그대로다
+
+
 def test_fe_response_checks_layout_adjust_fit_and_records(mjob, pinned):
     e = mjob
     _q("UPDATE aplus_text_slot SET layout_adjust = CAST(:a AS jsonb) WHERE id = :t",

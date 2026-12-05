@@ -186,8 +186,11 @@ def request_typeset(db: Session, job_id: int, module_id: int, refs: Mapping[str,
 
 def module_base(db: Session, job_id: int, module_id: int, pinned: Mapping[str, str], env: Mapping[str, Any]) -> Any:
     """FE 측정 요청의 모듈 고정부(`aplus_typeset_measure.ModuleBase`) — DB 저장값. 글 칸은 저장 문구 그대로 모두 싣는다(빈 칸 포함 —
-    FE 는 요청에 없는 칸을 모듈에 없는 칸으로 조립한다). 이미지 칸 경로(`images` — FE 추가 제안 · 결정 대기)는 싣지 않는다.
-    모듈이 그 작업의 현재 결과 판에 없으면 None."""
+    FE 는 요청에 없는 칸을 모듈에 없는 칸으로 조립한다). 이미지 칸 경로(`image_paths` → 요청 `images[{fieldPath}]` — FE 0142ae4
+    `measure-contract.ts` 입력)는 그 모듈에 저장된 이미지 칸 전부를 저장 순서(id)로 싣는다(없으면 빈 목록 — FE 에서 생략과 같다).
+    FE 는 이 경로로 사진 장애물을 그리고 항목 자리(items[n].image)를 세므로, 빼면 사진만 있는 항목이 사라지거나 번호가 빈다.
+    다른 모듈의 칸 · 파일 주소 · 크기는 싣지 않는다(측정은 이미지를 그리지 않는다). 이미지 칸은 고정 입력(build_manifest `images`)에
+    이미 들어 있어 지문은 바뀌지 않는다. 모듈이 그 작업의 현재 결과 판에 없으면 None."""
     from app.flows.aplus_typeset_measure import ModuleBase
 
     r = db.execute(text("SELECT m.id, m.result_id, m.position, m.template, m.layout, m.mode, m.mirror FROM aplus_module m "
@@ -198,7 +201,8 @@ def module_base(db: Session, job_id: int, module_id: int, pinned: Mapping[str, s
     return ModuleBase(result_id=r["result_id"], module_id=r["id"], slot=r["position"], template=r["template"], layout=r["layout"],
                       mode=r["mode"], mirror=r["mirror"], pinned=dict(pinned), bundle_id=env["bundle_id"],
                       canvas=(am.CANVAS_WIDTH, am.CANVAS_HEIGHT),
-                      texts=tuple({"textSlotId": t["id"], "fieldPath": t["field_path"], "text": t["text"]} for t in _texts(db, module_id)))
+                      texts=tuple({"textSlotId": t["id"], "fieldPath": t["field_path"], "text": t["text"]} for t in _texts(db, module_id)),
+                      image_paths=tuple(i["field_path"] for i in _images(db, module_id)))
 
 
 def request_measure(db: Session, job_id: int, module_id: int) -> int | None:

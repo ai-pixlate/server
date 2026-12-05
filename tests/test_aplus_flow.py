@@ -33,7 +33,8 @@ from app.flows import aplus_flow
 from app.manifest import sha256_bytes
 from pipeline.handoff import aplus as h
 from pipeline.handoff.envelope import Failure
-from pipeline.types import (AplusCompressResult, AplusCutout, AplusCutoutResult, AplusLabelResult, AplusPlan, BBox)
+from pipeline.types import (AplusCompressResult, AplusCutout, AplusCutoutResult, AplusLabelResult, AplusPlan, BBox, Section,
+                            TextBlock)
 from tests.exec_db import requires_db, seed_job
 from tests.exec_fakes import sample_source_png
 from tests.test_aplus_stage import VALUES
@@ -61,13 +62,18 @@ class FakeAplus:
         return h.stage_report(o, step=step, identity=identity, manifest=manifest)
 
     def label(self, i):
-        secs = i["sections"]
+        # 실제 계약(`pipeline.aplus.label.SectionInput`) — (Section, 그 섹션 TextBlock 목록) 쌍. job 97(12-06)은 맨 Section 을 받아 실패했다
+        pairs = i["sections"]
+        assert pairs and all(isinstance(p, tuple) and len(p) == 2 for p in pairs), pairs
+        assert all(isinstance(s, Section) and all(isinstance(b, TextBlock) and b.section_key == s.section_key for b in bs) for s, bs in pairs)
+        secs = [s for s, _ in pairs]
         r = AplusLabelResult.model_validate({"status": "ok", "checked": {**CHECKED, "sent_section_keys": [s.section_key for s in secs]},
                                              "labels": [{"section_key": s.section_key, "label": "hero", "confidence": "high", "reason": "r"}
                                                         for s in secs]})
         return h.AplusStageOutcome(outcome="completed", target_count=len(secs), result=r)
 
     def plan(self, i):
+        assert all(isinstance(s, Section) for s in i["sections"])  # 구성은 맨 Section(블록은 따로 — 구성 재료 블록)
         keys = [b.block_key for b in i["blocks"]]
         sec = i["sections"][0].section_key
         slots = [{"slot": n, "template": None, "why": "w", "module": None} for n in range(1, 8)]
@@ -104,6 +110,7 @@ class FakeAplus:
     def cutout(self, i):
         if self.empty:
             return h.AplusStageOutcome(outcome="skipped", target_count=0, skip_reason="no_targets", result=AplusCutoutResult(items=[]))
+        assert all(isinstance(s, Section) for s in i["sections"])  # 누끼는 맨 Section
         p = Path(i["out_dir"]) / "cut.png"
         Image.new("RGBA", (44, 34), (0, 0, 0, 0)).save(p)
         sec = i["sections"][0].section_key
@@ -169,7 +176,7 @@ def test_f1_aplus_job_runs_stages_to_n5(env, fake):
     assert _step(ids) == ("review", "N5")
     inc = [r["id"] for r in _q("SELECT id FROM section WHERE job_id = :j AND bucket = 'include' ORDER BY section_order, id", j=job)]
     calls = dict(fake.calls)
-    assert [s.section_key for s in calls["label"]["sections"]] == [f"sec_{i}" for i in inc]  # 포함 섹션만
+    assert [s.section_key for s, _ in calls["label"]["sections"]] == [f"sec_{i}" for i in inc]  # 포함 섹션만
     mats = _q("SELECT tb.id FROM text_block tb JOIN section s ON s.id = tb.section_id WHERE s.job_id = :j AND s.bucket = 'include' "
               "AND tb.is_excluded = false AND btrim(coalesce(tb.source_ko, '')) <> '' AND btrim(coalesce(tb.trans_1, '')) <> '' "
               "ORDER BY s.section_order, tb.block_order, tb.id", j=job)
@@ -536,6 +543,93 @@ def test_f5_zero_modules_is_n4_error(env, fake):
     ids = _to_n3(env)
     _run(env, ids)
     assert [a["status"] for a in _aplus_attempts(ids["job"])] == ["done"] * 5
+    assert _step(ids) == ("failed", "N4")
+
+
+# ── 라벨 입력(job 97 · 12-06): (Section, 그 섹션 블록 전부) 쌍 · 블록 지문 고정 · 실행 직전 대조 ───────────────────────────────────
+def _label_call(fake):
+    return dict(fake.calls)["label"]["sections"]
+
+
+def _section_blocks(sid):
+    return [f"blk_{r['id']}" for r in _q("SELECT id FROM text_block WHERE section_id = :s ORDER BY block_order, id", s=sid)]
+
+
+def test_f7_label_gets_every_block_of_included_sections_only(env, fake):
+    """라벨 블록 = 포함 섹션의 text_block 전부(docs/ai/aplus.md §1 ② · ③) — 제품 라벨(is_excluded true) · 판정 전(NULL)도 거르지 않는다.
+    제외 섹션은 섹션째 빠진다(#158 ③). 블록 순서 = block_order → id, 블록 section_key = 그 섹션."""
+    from tests.test_exec_downstream import _spatch
+
+    ids = _to_n3(env)
+    job = ids["job"]
+    s1, s2 = [r["id"] for r in _q("SELECT id FROM section WHERE job_id = :j ORDER BY section_order, id", j=job)]
+    assert _spatch(ids["c"], job, s2, {"action": "exclude", "revision": 0}).status_code == 200
+    assert ids["c"].post(f"/v1/jobs/{job}/sections/proceed").status_code in (200, 202)
+    env["q"].drain(skip={"app.tasks.run_aplus_stage"})  # 원본 N4 끝 · 라벨 시도는 만들어졌고 아직 돌지 않았다
+    lab = _q("SELECT id, input_manifest FROM job_async_task WHERE job_id = :j AND stage = 'aplus_label'", j=job)
+    assert len(lab) == 1 and [s["section_id"] for s in lab[0]["input_manifest"]["sections"]] == [s1]
+    assert all(isinstance(s["blocks_fp"], str) for s in lab[0]["input_manifest"]["sections"])
+    excl = _q("SELECT id FROM text_block WHERE section_id = :s AND is_excluded", s=s1)
+    assert excl, "표본의 가격 블록($)은 제품 라벨로 제외된다 — 그래도 라벨 입력에는 들어가야 한다"
+    other = _q("SELECT id FROM text_block WHERE section_id = :s AND is_excluded = false ORDER BY id LIMIT 1", s=s1)[0]["id"]
+    # 판정 전 값(is_excluded 는 생성 열 — 라벨 · 로고 판정이 둘 다 NULL 이면 NULL). 지문 · 블록 모양과 무관해 입력 변경이 아니다
+    _q("UPDATE text_block SET is_product_label = NULL, is_brand_logo = NULL WHERE id = :b", b=other)
+    assert _q("SELECT is_excluded FROM text_block WHERE id = :b", b=other)[0]["is_excluded"] is None
+    from app import tasks
+
+    tasks.run_aplus_stage(lab[0]["id"])
+    env["q"].drain()
+    pairs = _label_call(fake)
+    assert [s.section_key for s, _ in pairs] == [f"sec_{s1}"]
+    assert [b.block_key for b in pairs[0][1]] == _section_blocks(s1)
+    assert {f"blk_{r['id']}" for r in excl} | {f"blk_{other}"} <= {b.block_key for b in pairs[0][1]}
+    assert _aplus_attempts(job)[0]["status"] == "done"
+
+
+def test_f7b_included_section_without_blocks_stays_as_empty_list(env, fake):
+    """글 없는 포함 섹션도 이미지로 라벨을 받는다 — 섹션을 빼지 않고 (section, []) 로 넘긴다(블록 없음의 지문도 고정)."""
+    ids = _to_n3(env)
+    job = ids["job"]
+    s1, s2 = [r["id"] for r in _q("SELECT id FROM section WHERE job_id = :j ORDER BY section_order, id", j=job)]
+    _q("DELETE FROM text_block WHERE section_id = :s", s=s2)  # 분석 결과에 글이 없던 섹션(N3 — 하류 시작 전)
+    _run(env, ids)
+    pairs = _label_call(fake)
+    assert [(s.section_key, [b.block_key for b in bs]) for s, bs in pairs] == [(f"sec_{s1}", _section_blocks(s1)), (f"sec_{s2}", [])]
+    m = _q("SELECT input_manifest FROM job_async_task WHERE job_id = :j AND stage = 'aplus_label'", j=job)[0]["input_manifest"]
+    assert all(isinstance(s["blocks_fp"], str) for s in m["sections"])  # 빈 목록도 지문이 있다(누락과 구분)
+    assert _aplus_attempts(job)[0]["status"] == "done"
+
+
+def test_f7c_block_changed_after_pin_is_input_changed_without_call(env, fake):
+    """라벨 시도 고정 뒤 블록 원문이 바뀌면 실행 직전 대조에서 INPUT_CHANGED — 어댑터(LLM) 호출 없음 · 재시도 없음 · N4 오류."""
+    ids = _to_n3(env)
+    job = ids["job"]
+    assert ids["c"].post(f"/v1/jobs/{job}/sections/proceed").status_code in (200, 202)
+    env["q"].drain(skip={"app.tasks.run_aplus_stage"})
+    lab = _q("SELECT id FROM job_async_task WHERE job_id = :j AND stage = 'aplus_label'", j=job)[0]["id"]
+    _q("UPDATE text_block SET source_ko = source_ko || ' (바뀜)' WHERE id = (SELECT tb.id FROM text_block tb JOIN section s ON s.id = tb.section_id "
+       "WHERE s.job_id = :j ORDER BY tb.id LIMIT 1)", j=job)
+    from app import tasks
+
+    tasks.run_aplus_stage(lab)
+    env["q"].drain()
+    assert fake.calls == []
+    atts = _aplus_attempts(job)
+    assert [(a["stage"], a["status"], a["error_code"], a["retry_count"]) for a in atts] == [("aplus_label", "failed", "INPUT_CHANGED", 0)]
+    assert _step(ids) == ("failed", "N4")
+
+
+def test_f7d_old_manifest_without_block_fp_is_input_missing_without_call(env, fake, monkeypatch):
+    """이 수정 전에 만든 라벨 시도(블록 지문 없음)는 지금 DB 값으로 채우지 않고 INPUT_MISSING — 어댑터(LLM) 호출 없음."""
+    orig = aplus_flow._section_inputs
+    monkeypatch.setattr(aplus_flow, "_section_inputs", lambda db, run_id, job_id, with_blocks=False: orig(db, run_id, job_id))
+    ids = _to_n3(env)
+    _run(env, ids)
+    m = _q("SELECT input_manifest FROM job_async_task WHERE job_id = :j AND stage = 'aplus_label'", j=ids["job"])[0]["input_manifest"]
+    assert m["sections"] and all("blocks_fp" not in s for s in m["sections"])
+    assert fake.calls == []
+    atts = _aplus_attempts(ids["job"])
+    assert [(a["stage"], a["status"], a["error_code"], a["retry_count"]) for a in atts] == [("aplus_label", "failed", "INPUT_MISSING", 0)]
     assert _step(ids) == ("failed", "N4")
 
 

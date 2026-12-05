@@ -127,15 +127,22 @@ def _art_sha(db: Session, key: str | None) -> str | None:
                       {"k": key}).scalar()
 
 
-def _section_inputs(db: Session, run_id: int, job_id: int) -> list[dict[str, Any]]:
-    """구성에 쓰는 섹션(포함 섹션만 — #158 ③). 이미지 sha 는 검증 기록에서(없으면 None — 워커가 입력 누락으로 끝낸다)."""
+def _section_inputs(db: Session, run_id: int, job_id: int, *, with_blocks: bool = False) -> list[dict[str, Any]]:
+    """구성에 쓰는 섹션(포함 섹션만 — #158 ③). 이미지 sha 는 검증 기록에서(없으면 None — 워커가 입력 누락으로 끝낸다).
+    `with_blocks`(라벨 단계): 섹션 블록 지문(`blocks_fp`)도 고정한다 — 라벨은 섹션 글로 그 섹션 블록 원문 · 역할을 받는다(docs/ai/aplus.md §1
+    ② · ③). 블록은 섹션의 text_block 전부다(제품 라벨 · 로고 · 판정 전도 거르지 않음 — 그 제외는 ⑥ · ⑧ 규칙). 블록 없는 섹션도 빈 목록의 지문을 둔다."""
+    from app.flows import downstream
+
     out = []
     for s in common.visible_sections(db, job_id, include_only=True):
         inp = db.execute(text("SELECT status FROM job_async_task WHERE parent_task_id = :r AND stage = 'inpaint' AND unit_id = :s "
                               "AND is_current"), {"r": run_id, "s": s["id"]}).scalar()
         erased = s["inpaint_image_url"] if inp == "done" and s["inpaint_image_url"] else None
-        out.append({"section_id": s["id"], "image_key": s["image_key"], "image_sha256": _art_sha(db, s["image_key"]),
-                    "erased": None if erased is None else {"key": erased, "sha256": _art_sha(db, erased)}})
+        item = {"section_id": s["id"], "image_key": s["image_key"], "image_sha256": _art_sha(db, s["image_key"]),
+                "erased": None if erased is None else {"key": erased, "sha256": _art_sha(db, erased)}}
+        if with_blocks:
+            item["blocks_fp"] = downstream._blocks_fp(downstream._block_rows(db, s["id"]))
+        out.append(item)
     return out
 
 
@@ -153,7 +160,7 @@ def _manifest(db: Session, run: dict[str, Any], job_id: int, step: str) -> dict[
     m: dict[str, Any] = {"stage": _stage(step), "job_id": job_id, "spec_version": pin and pin["spec_version"],
                          "spec_sha256": pin and pin["spec_sha256"]}
     if step in ("label", "plan", "cutout"):
-        m["sections"] = _section_inputs(db, run["id"], job_id)
+        m["sections"] = _section_inputs(db, run["id"], job_id, with_blocks=step == "label")
     if step == "plan":
         m["label"] = _ref(db, run["id"], job_id, "label")
         m["blocks_fp"] = _compose_fp(db, job_id)
@@ -232,6 +239,23 @@ def _sections(db: Session, m: dict[str, Any], tmp: Path) -> tuple[list[Any], dic
             erased[section_key(row["id"])] = str(_download(s["erased"]["key"], s["erased"]["sha256"],
                                                            tmp / f"{section_key(row['id'])}-erased.png"))
     return secs, erased
+
+
+def _label_sections(db: Session, m: dict[str, Any], secs: list[Any]) -> list[tuple[Any, list[Any]]]:
+    """라벨 입력 — (AI `Section`, 그 섹션 `TextBlock` 목록) 쌍(`pipeline.aplus.label.SectionInput`). plan · cutout 은 맨 `Section` 을 받는다.
+    고정한 블록 지문과 대조한 그 행으로 블록을 만든다(대조 뒤 다시 읽지 않음). 지문이 없는 명세(이 수정 전에 만든 시도)는 지금 DB 값으로
+    채우지 않고 입력 누락으로 끝낸다. 보장 범위는 실행 직전 대조까지다(채택 때 다시 대조하지 않는다)."""
+    from app.flows import downstream
+
+    out = []
+    for s, sec in zip(m["sections"], secs, strict=True):
+        if s.get("blocks_fp") is None:
+            raise _missing(f"섹션 {s['section_id']} 블록 고정")
+        rows = downstream._block_rows(db, s["section_id"])
+        if downstream._blocks_fp(rows) != s["blocks_fp"]:
+            raise _changed(f"섹션 {s['section_id']} 블록")
+        out.append((sec, downstream._text_blocks(s["section_id"], rows)))
+    return out
 
 
 def _regulation_rows(db: Session, run_id: int, handoff_id: int | None) -> list[Any]:
@@ -340,6 +364,8 @@ def execute_aplus(attempt_id: int) -> dict[str, Any]:
                 skip = False
                 if step in ("label", "plan", "cutout"):
                     inputs["sections"], erased = _sections(db, m, tmp)
+                if step == "label":
+                    inputs["sections"] = _label_sections(db, m, inputs["sections"])
                 if step == "plan":
                     labels = _result_of(_report_of(db, run_id, m["job_id"], "label", m["label"]), AplusLabelResult)
                     if _compose_fp(db, m["job_id"]) != m["blocks_fp"]:

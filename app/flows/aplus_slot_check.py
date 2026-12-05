@@ -349,7 +349,8 @@ def module_states(db: Session, run: Mapping[str, Any], job_id: int, module_id: i
                   cache: dict[str, Any] | None = None) -> dict[int, dict[str, Any]]:
     """모듈 칸별 검사 상태(BlockCheck 모양 + 내부 값 `_flags` · `_textSha256` — settled 일 때만). 판정은 원본 블록과 같은 `decide`:
     - 결과: 현재 키와 같은 settled 결과가 어느 시도에든 있으면 그것(재사용), 없으면 가장 최근 settled(outdated 판정용).
-    - 시도: 현재 시도가 그 칸을 맡고 있으면(취소 · 입력 변경 실패 제외) 그 시도 상태, 아니면 같은 키의 지난 최종 실패(failed)."""
+    - 시도: 현재 시도가 그 칸을 현재 키로 맡고 있으면(취소 · 입력 변경 실패 제외) 그 시도 상태, 아니면 같은 키의 지난 최종 실패(failed).
+      등록(`register` · `_needs_check`)과 같은 기준이다 — 미등록(missing · outdated)으로 보이는 칸은 등록이 새 시도를 만든다."""
     from app.flows import text_check
 
     slots = _slots(db, job_id, module_id) or []
@@ -366,7 +367,10 @@ def module_states(db: Session, run: Mapping[str, Any], job_id: int, module_id: i
         res = next((e for e in settled if e.get("inputKey") == key), settled[0] if settled else None)
         status = akey = err = None
         done_without = False
-        if (cur is not None and sid in cur["tkeys"] and cur["status"] != "cancelled"
+        # 현재 시도는 그 칸을 **현재 키로** 맡을 때만 본다. 다른(이전) 키로 맡은 시도는 현재 입력의 결과가 아니므로(decide 도 키가 다르면
+        # 쓰지 않는다) 아래 「같은 키의 지난 최종 실패」를 본다 — 예전에 실패한 문구로 되돌린 칸이 미등록(missing · outdated)으로 보이면
+        # 등록(_needs_check — 그 실패를 끝난 결과로 본다)은 새 시도를 만들지 않아 확정 check_not_settled 가 풀리지 않는다(Q-S-1 확인 12-05)
+        if (cur is not None and cur["tkeys"].get(sid) == key and cur["status"] != "cancelled"
                 and not (cur["status"] == "failed" and cur["error_code"] in text_check.NOT_A_CHECK_RESULT)):
             status, akey, err = cur["status"], cur["tkeys"][sid], cur["error_code"]
             if status == "done":

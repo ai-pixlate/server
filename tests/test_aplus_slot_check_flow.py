@@ -16,6 +16,9 @@ Q2 결과 없는(missing) 칸 → 확정이 그 모듈을 보조 등록(EDIT 대
 Q3 settled · failed(검사 실패) 칸만 → 통과(측정 결과 없음도 무관) · 규칙 검사 비활성 실행 → 통과
 Q4 검사 완료 직후 문구 변경: 저장 경로 → in_progress 로 거절 · 등록 없이 바뀐 문구(outdated) → 옛 결과로 통과하지 않고 보조 등록 · 거절
 Q5 제외 모듈 칸은 보지 않는다 · 복원하면 다시 본다          Q6 원본 블록과 함께 걸리면 details 에는 원본 블록만
+Q7 포함 모듈 여러 개 missing → 모듈마다 필요한 칸 모두 등록    Q8 검사 실패 칸은 등록 · 차단 대상 아님(같은 모듈 outdated 칸만 등록)
+Q9 등록할 수 없으면(진행 중 실행 없음) 다시 판정해도 outdated 로 통과하지 않음
+Q10 예전에 실패한 문구로 되돌림 → failed(미등록 아님) · 확정 통과(현재 시도가 그 칸을 다른 입력으로 맡고 있어도)
 R1 최초(N4) = 모든 칸 · 수정 뒤(N5) = 결과 없는 칸만          R2 한 칸 수정 → 그 칸만 재검사 · 다른 칸 결과 재사용
 R3 진행 중 검사 + 연속 편집 → 취소 · 두 칸 모두 새 대상 · 늦은 결과 거절   R4 문구 되돌림 → 이전 결과 재사용(등록 없음)
 R5 실패 칸: 같은 문구 저장 · 다른 칸 수정으로 재등록 없음 · 그 칸 의미 입력 변경 때만 재검사
@@ -432,6 +435,71 @@ def test_with_original_blocks_details_list_only_blocks(env, supply, reach, monke
     _pin(e)
     monkeypatch.setattr(text_check, "job_block_states", lambda db, job_id: {e["b2"]: {"state": "in_progress", "inputKey": None}})
     _not_settled(_confirm(e), blocks=[{"blockId": e["b2"], "state": "in_progress"}])  # 원본 블록만 · 칸 id 없음
+
+
+# Q7
+def test_missing_in_several_included_modules_registers_every_needed_cell(env, supply, reach):
+    e = _setup(supply)
+    _pin(e)
+    env["q"].messages.clear()
+    _not_settled(_confirm(e))  # 두 포함 모듈 모두 결과 없음(missing)
+    a1, a4 = _checks(e, e["m1"]), _checks(e, e["m4"])
+    assert len(a1) == 1 and len(a4) == 1  # 모듈마다 시도 하나
+    assert _targets(a1[0]["id"]) == [e["h1"], e["body1"]] and _targets(a4[0]["id"]) == [e["label4"]]  # 필요한 칸 빠짐없이
+    assert sorted(m[1][0] for m in env["q"].messages) == sorted([a1[0]["id"], a4[0]["id"]])
+    assert {t["check"]["state"] for t in _slots(e).values()} == {"in_progress"}
+    for a in (a1[0], a4[0]):
+        assert aplus_slot_check.execute_slot_check(a["id"])["status"] == "done"
+    _passes(e)
+
+
+# Q8
+def test_failed_cell_is_not_registered_or_blocking_next_to_outdated_cell(env, supply, reach):
+    e = _setup(supply)
+    supply["gloss"][e["b1"]] = None  # 헤드라인 칸 검사 최종 실패
+    _settle_all(e)
+    _pin(e)
+    _passes(e)  # failed 만 있으면 통과 — 등록도 없음
+    assert len(_checks(e, e["m1"])) == 1
+    _q("UPDATE aplus_text_slot SET text = 'light changed' WHERE id = :t", t=e["body1"])  # 등록 없이 바뀐 문구 → outdated
+    s = _slots(e)
+    assert (s[e["h1"]]["check"]["state"], s[e["body1"]]["check"]["state"]) == ("failed", "outdated")
+    _not_settled(_confirm(e))
+    a = _checks(e, e["m1"])
+    assert len(a) == 2 and _targets(a[-1]["id"]) == [e["body1"]]  # 실패 칸은 다시 등록하지 않는다(그 입력의 최종 결과)
+
+
+# Q9
+def test_no_new_attempt_possible_still_rejects_and_never_passes_on_old_result(env, supply, reach):
+    """보조 등록이 시도를 하나도 만들지 못하는 경우(진행 중 하류 실행 없음 — 등록은 active_run 만 본다) — 다시 판정해도 이전 입력
+    결과(outdated)는 통과하지 않는다(409 · 빈 배열 · 시도 없음)."""
+    e = _setup(supply)
+    _settle_all(e)
+    _pin(e)
+    _q("UPDATE aplus_text_slot SET text = 'light changed' WHERE id = :t", t=e["body1"])
+    _q("UPDATE job_async_task SET status = 'done', finished_at = now() WHERE id = :r", r=e["run"])
+    assert _slots(e)[e["body1"]]["check"]["state"] == "outdated"
+    n = len(_checks(e, e["m1"]))
+    _not_settled(_confirm(e))
+    assert len(_checks(e, e["m1"])) == n
+
+
+# Q10
+def test_revert_to_text_whose_check_failed_is_failed_not_missing(env, supply, reach):
+    """문구를 예전에 검사가 최종 실패한 문구로 되돌리면 그 실패가 다시 현재 결과다(failed) — 현재 시도가 그 칸을 다른 입력으로 맡고 있어도
+    미등록(missing · outdated)으로 보지 않는다. 등록(register)도 그 입력을 끝난 결과로 보므로, 미등록으로 보이면 확정이 영영 풀리지 않는다."""
+    e = _setup(supply)
+    supply["gloss"][e["b1"]] = None  # 헤드라인 칸은 어떤 문구든 검사 실패(용어 받지 못함)
+    _settle_all(e)
+    _pin(e)
+    assert _slots(e)[e["h1"]]["check"]["state"] == "failed"
+    _patch(e, e["h1"], 1, text="Another headline")
+    a = _checks(e, e["m1"])[-1]
+    assert _targets(a["id"]) == [e["h1"]] and aplus_slot_check.execute_slot_check(a["id"])["status"] == "done"
+    _patch(e, e["h1"], 2, text="A moisturizing cream")  # 처음 문구로 되돌림 — 그 입력의 최종 실패가 있다
+    assert len(_checks(e, e["m1"])) == 2  # 재등록 없음(끝난 결과)
+    assert _slots(e)[e["h1"]]["check"]["state"] == "failed"
+    _passes(e)
 
 
 # R1

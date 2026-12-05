@@ -67,6 +67,22 @@ def test_request_seller_replaces_auto_per_item(mjob, pinned):
     assert _req_texts(e, e["m1"])[e["b1"]]["layoutAdjust"] == {"box": None, "fontScale": 0.85}  # 상자는 기본(null)
 
 
+# AR5 — 4B 라벨(③ Q-③-1 — AI 동의 12-05 · FE 동의 12-05): pill 칸 개행만 바꾼 자동 조판은 system 상자 = 입력 기본 상자 · 배율 1 이다.
+# FE 는 기본 상자 · 배율(null 또는 1)과 **정확히 같은** 값을 「배치 조정 없음」으로 받고 실제 미지원 조정만 거절한다. 그 비교가 성립하려면
+# BE 가 저장한 AI 값을 바꾸지 않고 그대로 넘겨야 한다 — 반올림 · 정수화 · 허용 오차(M6 좌표 오차 포함) · 기본값으로 맞추기 · 1 → null 없음.
+def test_label_default_equal_system_values_pass_through_exactly(mjob, pinned):
+    e = mjob
+    default_box = {"x": 56.25, "y": 123.875, "w": 340.5, "h": 99.9375}  # AI 입력 상자 그대로(실수 — 정수가 아닌 값으로 반올림 여부를 본다)
+    _set(e["b1"], layout.LayoutState(system={"layout_bbox": dict(default_box), "font_scale": 1.0, "line_break_applied": True}),
+         text="NEW\nARRIVAL")
+    t = _req_texts(e, e["m1"])[e["b1"]]
+    assert t["layoutAdjust"] == {"box": default_box, "fontScale": 1.0} and t["text"] == "NEW ARRIVAL"
+    assert all(type(v) is float for v in t["layoutAdjust"]["box"].values()) and type(t["layoutAdjust"]["fontScale"]) is float
+    near = dict(default_box, x=56.2500001)  # 기본 상자와 아주 조금 다른 값도 BE 가 기본값으로 맞추지 않는다(판단은 FE 정확 일치)
+    _set(e["b1"], layout.LayoutState(system={"layout_bbox": near, "font_scale": 1.0, "line_break_applied": True}))
+    assert _req_texts(e, e["m1"])[e["b1"]]["layoutAdjust"] == {"box": near, "fontScale": 1.0}
+
+
 # AR3
 def test_judgement_expects_auto_values(mjob, pinned):
     e = mjob

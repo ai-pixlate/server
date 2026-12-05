@@ -1469,8 +1469,9 @@ def job_retry_plan(db: Session, job_id: int, *, policy: dict[str, Any] | None = 
     atts = execution.current_attempts(db, run["id"])
     targets: dict[int, int] = {}
     for a in atts:
-        if a["status"] != "failed" or a["stage"] in execution.APLUS_STAGES or a["stage"] == execution.APLUS_RENDER_STAGE:
-            continue  # A+ 단계 · 모듈 측정은 JOB-08 분류 밖(내부 task_type · 수동 재시도 공개 경로는 계약 뒤 — A 결정 2026-12-02 · 12-03)
+        if a["status"] != "failed" or a["stage"] in execution.APLUS_STAGES or a["stage"] in (
+                execution.APLUS_RENDER_STAGE, execution.APLUS_SLOT_CHECK_STAGE):
+            continue  # A+ 단계 · 모듈 측정 · 슬롯 검사는 JOB-08 분류 밖(내부 task_type · 수동 재시도 공개 경로는 계약 뒤 — A 결정 2026-12-02 · 12-03)
         decision, reason = _classify(db, run, a, pol)
         item = {"taskId": a["id"], "stage": a["stage"], "sectionId": a["unit_id"], "errorCode": a["error_code"], "reason": reason,
                 "retryCount": a["retry_count"], "maxRetry": a["max_retry"]}

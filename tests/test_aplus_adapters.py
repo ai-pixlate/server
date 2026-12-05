@@ -94,4 +94,8 @@ def test_generation_and_render_stages_dispatched():
     assert execution.APLUS_RENDER_STAGE in execution.STAGE_TASK
     assert execution.TASK_BY_STAGE[execution.APLUS_RENDER_STAGE] == "app.tasks.run_aplus_render"
     assert celery_app.conf.task_routes["app.tasks.run_aplus_render"] == {"queue": "cpu"}  # run_preview · run_render 와 같은 워커
-    assert {s for s in execution.TASK_BY_STAGE if s.startswith("aplus")} == set(execution.APLUS_STAGES) | {execution.APLUS_RENDER_STAGE}
+    # 슬롯 규칙 검사(aplus_slot_check — AI 회신 12-05 · 0026)는 run_aplus_slot_check(큐 cpu — 모델 호출 없음)
+    assert execution.TASK_BY_STAGE[execution.APLUS_SLOT_CHECK_STAGE] == "app.tasks.run_aplus_slot_check"
+    assert celery_app.conf.task_routes["app.tasks.run_aplus_slot_check"] == {"queue": "cpu"}
+    assert {s for s in execution.TASK_BY_STAGE if s.startswith("aplus")} == (
+        set(execution.APLUS_STAGES) | {execution.APLUS_RENDER_STAGE, execution.APLUS_SLOT_CHECK_STAGE})

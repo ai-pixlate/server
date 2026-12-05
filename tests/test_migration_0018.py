@@ -40,14 +40,16 @@ def _load(name: str):
 
 
 def _head_guard() -> str:
-    """head(0025) 의 트리거 정의 — 0018 정의에서 하류 실행 허용 단계에 A+ 단계(aplus_* · 0021)와 측정 단계 aplus_render(0025)만
-    더한 것. 0022 ~ 0024 는 이 함수를 바꾸지 않는다(작업 열 · 판매 사이트 · OTC 종류)."""
+    """head(0026) 의 트리거 정의 — 0018 정의에서 하류 실행 허용 단계에 A+ 단계(aplus_* · 0021) · 측정 단계 aplus_render(0025) ·
+    슬롯 검사 단계 aplus_slot_check(0026)만 더한 것. 0022 ~ 0024 는 이 함수를 바꾸지 않는다(작업 열 · 판매 사이트 · OTC 종류)."""
     m21, m25 = _load("0021_aplus_channel_seed.py"), _load("0025_aplus_image_slot_measure.py")
-    g21, g25 = m21._exec_defs(True)[2], m25._exec_defs(True)[2]
+    m26 = _load("0026_aplus_slot_check_item_color.py")
+    g21, g25, g26 = m21._exec_defs(True)[2], m25._exec_defs(True)[2], m26._exec_defs(True)[2]
     g18 = _mig().guard_0018()
     assert g21.replace(", " + m21._APLUS_IN[1:-1], "") == g18  # A+ 단계 목록 말고는 0018 정의 그대로
     assert g25.replace(f", '{m25.STAGE}'", "") == g21  # 0025 는 측정 단계 하나만 더한다
-    return g25
+    assert g26.replace(f", '{m26.STAGE}'", "") == g25  # 0026 은 슬롯 검사 단계 하나만 더한다
+    return g26
 
 
 def _body(create_sql: str) -> str:
@@ -106,9 +108,9 @@ def test_head_function_is_0015_definition_with_only_the_terminal_condition_chang
     assert g18.replace(m.NEW_TERMINAL, m.OLD_TERMINAL) == g15  # 그 한 조건 말고는 0015 정의 그대로
     assert "'text_check', 'translation_review'" in g18  # 0015 가 더한 검사 단계 규칙 유지
     with db.connect() as c:
-        # head 는 0025 — 0019 · 0020 · 0022 ~ 0024 는 트리거를 바꾸지 않고, 0021 은 하류 허용 단계에 A+ 단계를, 0025 는 측정 단계
-        # aplus_render 하나를 더한다(종료 조건은 0018 그대로)
-        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0025"
+        # head 는 0026 — 0019 · 0020 · 0022 ~ 0024 는 트리거를 바꾸지 않고, 0021 은 하류 허용 단계에 A+ 단계를, 0025 는 측정 단계
+        # aplus_render 하나를, 0026 은 슬롯 검사 단계 aplus_slot_check 하나를 더한다(종료 조건은 0018 그대로)
+        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0026"
         assert _prosrc(c) == _body(_head_guard()) and m.NEW_TERMINAL in _head_guard()
 
 
@@ -219,7 +221,7 @@ def test_downgrade_restores_0015_function_only_then_upgrade_again(db):
     finally:
         command.upgrade(alembic_config(), "head")
     with db.connect() as c:
-        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0025"  # head(0021 · 0025 는 하류 허용 단계에 A+ · 측정 단계만 더함)
+        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0026"  # head(0021 · 0025 · 0026 은 하류 허용 단계에 A+ · 측정 · 슬롯 검사 단계만 더함)
         assert _prosrc(c) == _body(_head_guard())
     with db.begin() as c:
         _reopen_sql(c, reopened)  # 다시 허용

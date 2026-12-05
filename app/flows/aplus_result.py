@@ -51,6 +51,9 @@ class ModuleDraft:
     mirror: bool
     errors: tuple[str, ...]  # AI 칸 규칙 위반(PM 11-27 4-1 오류 모듈 — 공개 `state` error)
     texts: list[SlotDraft] = field(default_factory=list)
+    # 5A 스와치 항목 색 (item_index, "#RRGGBB") — 구성 모델 출력 `items[i].color` 그대로(AI 회신 12-05: 색 추출 · 검증 기능 없음).
+    # item_index = 결과 판 items 배열 순서(텍스트 칸 item_index 와 같은 차례 · 압축 · 재검사는 순서를 바꾸지 않음). 저장 표는 0026 `aplus_item_color`
+    colors: tuple[tuple[int, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -94,10 +97,13 @@ def draft_from_plan(plan: Any) -> ResultDraft:
             continue
         m, where = sp.module, f"slot{sp.slot}"
         texts = [_slot(n, None, getattr(m, n), where) for n in MODULE_TEXT_FIELDS if getattr(m, n) is not None]
+        colors: list[tuple[int, str]] = []
         for i, it in enumerate(m.items):
             texts += [_slot(n, i, getattr(it, n), where) for n in ITEM_TEXT_FIELDS if getattr(it, n) is not None]
+            if getattr(it, "color", None) is not None:  # 구성 모델 출력 그대로(AI 정규화 #RRGGBB — 여기서 다시 고르거나 고치지 않는다)
+                colors.append((i, it.color))
         modules.append(ModuleDraft(position=sp.slot, template=m.template, layout=m.layout, mode=m.mode, mirror=m.mirror,
-                                   errors=tuple(sp.errors), texts=texts))
+                                   errors=tuple(sp.errors), texts=texts, colors=tuple(colors)))
     return ResultDraft(modules=sorted(modules, key=lambda d: d.position), omitted_positions=sorted(omitted))
 
 
@@ -119,7 +125,40 @@ def save_result(db: Session, job_id: int, draft: ResultDraft, values: ResultValu
                 "INSERT INTO aplus_text_slot (module_id, field, item_index, field_path, text, text_origin, source_block_ids, revision) "
                 "VALUES (:m, :f, :i, :fp, :x, :o, :b, 0)"),
                 {"m": mid, "f": s.field, "i": s.item_index, "fp": s.field_path, "x": s.text, "o": values.text_origin(m, s), "b": s.source_block_ids})
+        for idx, color in m.colors:  # 5A 항목 색(0026 `aplus_item_color` — 형식 제약 ^#[0-9A-F]{6}$ 은 DB 가 본다)
+            db.execute(text("INSERT INTO aplus_item_color (module_id, item_index, color) VALUES (:m, :i, :c)"),
+                       {"m": mid, "i": idx, "c": color})
     return rid
+
+
+def item_colors(db: Session, module_id: int) -> list[dict[str, Any]]:
+    """모듈의 저장된 항목 색 [{item_index, color}](item_index 순). 측정 · 최종 렌더 고정 입력(지문)과 이후 FE 내부 요청이 같은 값을 쓴다.
+    FE 내부 요청 필드 이름 · 모양은 FE 확정 대기(Q-③-2)라 이 함수는 내부 모양만 돌려준다."""
+    return [dict(r) for r in db.execute(text(
+        "SELECT item_index, color FROM aplus_item_color WHERE module_id = :m ORDER BY item_index"), {"m": module_id}).mappings().all()]
+
+
+def module_items(db: Session, module_id: int) -> list[dict[str, Any]]:
+    """모듈의 모든 항목 [{item_index, color | None}](item_index 순) — 5A 연결 방향(12-04 BE 제안 · FE 방향 합의 12-05): 항목이 있는 템플릿은
+    색이 없는 항목까지 모든 항목, 항목이 없으면 []. 항목 존재 = 글 칸 · 이미지 칸 · 색 세 표의 item_index 합집합(구성이 빈 항목을 빼고
+    0부터 다시 번호를 매겨 저장하므로 0..n-1 — 색만 있는 항목도 색 행으로 남는다 · 사진만 있는 항목은 이미지 칸 행으로 남는다).
+    내부 모양 — 공개 · 요청 필드 모양은 `wire_items`."""
+    return [dict(r) for r in db.execute(text(
+        "SELECT i.item_index, c.color FROM ("
+        "SELECT item_index FROM aplus_text_slot WHERE module_id = :m AND item_index IS NOT NULL UNION "
+        "SELECT item_index FROM aplus_image_slot WHERE module_id = :m AND item_index IS NOT NULL UNION "
+        "SELECT item_index FROM aplus_item_color WHERE module_id = :m) i "
+        "LEFT JOIN aplus_item_color c ON c.module_id = :m AND c.item_index = i.item_index ORDER BY i.item_index"),
+        {"m": module_id}).mappings().all()]
+
+
+def wire_items(db: Session, module_id: int) -> list[dict[str, Any]]:
+    """`items: [{itemIndex, color}]` — 공개 AplusModule.items · FE 내부 렌더 요청 · N4 측정 요청이 같은 목록을 쓴다(12-04 BE 제안
+    「FE발송-A+측정연결·N6연결」 5A 최소 연결안 · FE c1e1382 `public-response.ts` · `internal-render.ts` · `measure-contract.ts` 가 같은 모양을 읽음 ·
+    사용자 지시 12-05). 항목이 있는 템플릿은 모든 항목(색만 · 사진만 · 혼합 · 글만)을 itemIndex 순서로, 없으면 []. color = AI 출력 그대로
+    (#RRGGBB) · 없으면 null — 서버가 색을 만들거나 고치지 않고, 셀러 색 편집은 없다(읽기 전용). 지문은 따로 넣지 않는다 — 항목 존재는
+    글 칸 · 이미지 칸(이미 고정 입력에 있음), 색은 `build_manifest` `colors` 로 이미 들어간다."""
+    return [{"itemIndex": r["item_index"], "color": r["color"]} for r in module_items(db, module_id)]
 
 
 # ── 공개 값 목록(README 7.9 ① A9 — FE 35ca8f8 구현 · AI-38 · PM 11-27 4-1 · 11-30 합의) ─────────────────────────────────

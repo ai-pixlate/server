@@ -9,11 +9,15 @@
   `graphics`). 이 모듈은 그 제안 모양을 한 곳에서만 읽고 쓴다 — 계약이 바뀌면 여기만 고친다. 확정 계약으로 문서에 올리지 않는다.
 - **결정 대기**(FE · AI 질문 — plans 「A+측정연결-FE·AI질문」): FE `excluded`(`no-judge-box` · `trial-unsupported` · `empty-text` ·
   `not-drawn` · `unsupported-placement`)를 AI 입력 · 결과에 어떻게 대응할지 · AI `layout` 이 「값 있는 글 칸 전부」를 요구하는 것과
-  FE 가 그리지 않는 칸 · 빈 칸 · 요청 `images[{fieldPath}]`(FE 추가 제안). 그 전까지 이 모듈은 아래처럼 **보수적으로** 다룬다:
+  FE 가 그리지 않는 칸 · 빈 칸. 그 전까지 이 모듈은 아래처럼 **보수적으로** 다룬다:
   - FE `excluded` · `failed` 는 AI 에 측정 실패(`ok: False` · 사유 그대로)로 넘긴다 — 정상(넘침 없음)으로 바꾸지 않는다.
   - 기본 배치 측정에서 상자 · 스타일이 없는 칸(그리지 않는 칸 · 빈 칸)이 있으면 AI `layout` 을 만들지 않고 그 칸을 돌려준다(임의 상자를 만들거나
     칸을 조용히 빼지 않는다) — 호출자는 그 모듈을 자동 조판 없이(기본 배치) 둔다.
-  - 요청 `images` 는 넘길 경로를 호출자가 줄 때만 싣는다(기본 생략 — 생략하면 FE 는 이미지 칸이 없는 것으로 잰다).
+  - 요청 `images[{fieldPath}]`(FE 0142ae4 측정 입력 — 생략 = 빈 목록 = 이미지 칸 없음): 작업 흐름(N4 — `aplus_render.module_base`)은
+    그 모듈에 저장된 이미지 칸 경로 전부를 준다(사용자 지시 12-05 — 기존 입력 누락 연결 · 새 필드 없음). 기본 배치 측정 · AI 반복 측정이
+    같은 `ModuleBase` 로 요청을 만들므로 목록이 모든 측정에 같게 실린다. 이 순수 함수는 `image_paths` 가 None 이면 싣지 않는다.
+  - 요청 `items[{itemIndex, color}]`(5A 최소 연결안 — FE c1e1382 `measure-contract.ts` · 사용자 지시 12-05): `module_base` 가 공개 조회 ·
+    내부 렌더와 같은 항목 목록을 준다. 이 순수 함수는 `items` 가 None 이면 싣지 않는다.
 """
 from __future__ import annotations
 
@@ -41,7 +45,10 @@ class ModuleBase:
     bundle_id: str | None
     canvas: tuple[int, int]
     texts: tuple[Mapping[str, Any], ...]
-    image_paths: tuple[str, ...] | None = None  # FE 추가 제안 `images[{fieldPath}]` — None 이면 싣지 않는다(결정 대기)
+    image_paths: tuple[str, ...] | None = None  # 요청 `images[{fieldPath}]` — 그 모듈의 저장 이미지 칸 경로(module_base). None 이면 싣지 않는다
+    # 요청 `items[{itemIndex, color}]` — 공개 조회 · 내부 렌더와 같은 항목 목록(aplus_result.wire_items — 5A 최소 연결안 · FE c1e1382).
+    # None 이면 싣지 않는다(FE 는 5A 를 unsupported-variant 로 잰다)
+    items: tuple[Mapping[str, Any], ...] | None = None
     # 기본 배치 측정에서 받은 칸별 기본 상자 · 스타일(base_layout 의 layout). 시험값이 이 값과 같으면 그 항목을 trial 에 싣지 않는다 —
     # 값이 같으면 바꾸지 않은 것이다(FE 는 flow · pill 칸에 box · 배율이 실리기만 해도 trial-unsupported 로 잰다)
     base: Mapping[str, Mapping[str, Any]] | None = None
@@ -86,6 +93,8 @@ def measure_request(base: ModuleBase, trials: Sequence[Mapping[str, Any]], reque
     }
     if base.image_paths is not None:
         req["images"] = [{"fieldPath": f} for f in base.image_paths]
+    if base.items is not None:
+        req["items"] = [{"itemIndex": it["itemIndex"], "color": it["color"]} for it in base.items]
     return req
 
 

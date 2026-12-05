@@ -256,6 +256,8 @@ def test_f2_supplied_pin_typesets_then_measures_module_on_cpu(env, fake, monkeyp
     assert rec["fields"]["headline"]["status"] != "not_needed"  # 대역에서 headline 은 기본 상자에서 넘친다
     measures = [c["measure"] for c in html_render_session.calls if "measure" in c]
     assert measures and measures[0]["requestKey"].endswith(":base") and all(m["moduleId"] == measures[0]["moduleId"] for m in measures)
+    # 이미지 칸 경로(12-05 — 기존 입력 누락 연결): 기본 배치 측정 · AI 반복 측정 모두 그 모듈의 저장 이미지 칸(1A `image` 하나)을 싣는다
+    assert len(measures) >= 2 and all(m["images"] == [{"fieldPath": "image"}] for m in measures), [m.get("images") for m in measures]
     att = _measure_rows(ids["job"])
     assert len(att) == 1 and att[0]["status"] == "done" and att[0]["is_current"] and att[0]["unit_type"] == "aplus_module"
     assert sum(1 for n, _ in sent if n == "app.tasks.run_aplus_render") == 2  # 조판 · 적용 후 측정

@@ -11,6 +11,8 @@
    - **저장소 · 실행 오류**(파일 읽기 · 업로드 등)는 잡지 않는다 — 워커의 기존 분류(`_guard` 의 `<STAGE>_UNEXPECTED` · retryable)로 간다.
      입력 오류(input_invalid)로 묶지 않는다.
    - 누끼 실패 · 런타임 부재는 크롭으로 진행한다(AI-32 — 칸별 대체). 그 칸은 `cutout.status = failed` 와 원래 오류를 남긴다.
+     누끼 파일의 실제 픽셀 크기가 누끼 결과의 width · height 와 다르면(읽을 수 없음 포함) 같은 칸별 대체로 failed 다
+     (공개 images[] 크기 보장 — ③ A11 · 12-04 BE 제안 · FE 동의 12-05).
    - 채택이 실패하거나 삭제와 엇갈려 남은 파일은 작업 접두사 안에 있으므로 취소 · 카드 삭제 · 정리 재시도(접두사 단위)가 회수한다.
 
 2) `parse_images` · `save_image_slots` — 채택 트랜잭션 안(`AplusResultHandler.adopt`). 본문을 구성과 대조하고(자리 · 칸 경로 · 섹션 ·
@@ -91,6 +93,17 @@ def _png(image: Any) -> bytes:
     return buf.getvalue()
 
 
+def _file_size(data: bytes) -> tuple[int, int] | None:
+    """이미지 파일의 실제 픽셀 크기(머리만 읽는다). 이미지로 읽을 수 없으면 None(크기를 확인할 수 없음)."""
+    from PIL import Image, UnidentifiedImageError
+
+    try:
+        with Image.open(io.BytesIO(data)) as im:
+            return im.size
+    except (UnidentifiedImageError, OSError, ValueError):
+        return None
+
+
 def prepare_images(job_id: int, plan: Any, sections: Sequence[Any], erased_images: Mapping[str, Any],
                    cutout: Any | None, store: Any) -> list[dict[str, Any]]:
     """채택 인계 본문의 `images`. `sections` = 구성에 쓴 섹션(AI `Section`), `erased_images` = section_key → 글자 지운 섹션 이미지 경로,
@@ -130,8 +143,15 @@ def prepare_images(job_id: int, plan: Any, sections: Sequence[Any], erased_image
             flags += [x for x in c.flags if x not in flags]
             if c.status == "ok":
                 png = Path(c.image_path).read_bytes()  # 읽기 실패는 실행 오류(올린다)
-                item["cutout"] = {"status": "done", "source": c.source, **_upload(store, job_id, "cutout", png),
-                                  "width": c.width, "height": c.height}
+                real = _file_size(png)
+                if real != (c.width, c.height):
+                    # 공개 images[] width · height = url 파일의 실제 픽셀(③ A11 — 12-04 BE 제안 · FE 동의 12-05): 저장할 때 파일 크기와
+                    # 다시 대조하고, 다르면(읽을 수 없음 포함) 그 칸은 누끼 실패 — 크롭을 쓴다(칸별 대체 AI-32 와 같다). 원인은 내부 기록만(공개 안 함)
+                    item["cutout"] = {"status": "failed",
+                                      "error": f"cutout_size_mismatch: reported {c.width}x{c.height}, file {real}"}
+                else:
+                    item["cutout"] = {"status": "done", "source": c.source, **_upload(store, job_id, "cutout", png),
+                                      "width": c.width, "height": c.height}
             else:
                 item["cutout"] = {"status": "failed", "error": c.error}  # 칸별 대체 — 크롭을 쓴다(AI-32)
         item["flags"] = flags

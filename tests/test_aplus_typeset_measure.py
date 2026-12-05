@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 
 import pytest
 
@@ -71,12 +72,20 @@ def test_base_request_carries_every_text_and_pins_without_images():
         "texts": [{"textSlotId": 100, "fieldPath": "headline", "text": HEADLINE, "trial": None},
                   {"textSlotId": 101, "fieldPath": "body", "text": BODY, "trial": None}],
     }
-    assert "images" not in req  # images[{fieldPath}] 는 FE 추가 제안 — 결정 전에는 호출자가 경로를 줄 때만 싣는다
+    assert "images" not in req  # 순수 함수는 호출자가 image_paths 를 줄 때만 싣는다(작업 흐름은 module_base 가 늘 준다)
 
 
 def test_images_only_when_caller_gives_paths():
     assert tm.measure_request(_base(image_paths=("image",)), [], "k")["images"] == [{"fieldPath": "image"}]
     assert tm.measure_request(_base(image_paths=()), [], "k")["images"] == []
+
+
+def test_items_only_when_caller_gives_them_and_passed_as_is():
+    """요청 items[{itemIndex, color}](5A 최소 연결안 — FE c1e1382 measure-contract): 준 목록 그대로(순서 · null 색 유지) · None 이면 싣지 않는다."""
+    assert "items" not in tm.measure_request(_base(), [], "k")
+    items = ({"itemIndex": 0, "color": "#A1B2C3"}, {"itemIndex": 1, "color": None}, {"itemIndex": 2, "color": "#123456"})
+    assert tm.measure_request(_base(items=items), [], "k")["items"] == [dict(i) for i in items]
+    assert tm.measure_request(_base(items=()), [], "k")["items"] == []
 
 
 def test_trial_carries_only_changed_parts_against_base():
@@ -334,6 +343,21 @@ def test_typeset_module_ok_keeps_ai_result():
     assert got.ok is True and got.reason is None
     assert calls[0]["requestKey"] == "r9:base" and all(t["trial"] is None for t in calls[0]["texts"])
     assert set(got.result["fields"]) == {"headline", "body"}
+
+
+def test_typeset_module_same_image_paths_on_base_and_every_ai_trial():
+    """N4 이미지 칸 경로(12-05 사용자 지시 — 기존 입력 누락 연결): 기본 배치 측정과 AI 반복 측정이 모두 같은 `images` 를 싣는다
+    (시험 칸만 바뀌고 이미지 목록은 줄거나 바뀌지 않는다). 경로 순서는 받은 그대로다."""
+    pytest.importorskip("pipeline.aplus.typeset")
+    from pipeline.aplus.spec import load_spec
+
+    paths = ("image", "items[1].image", "items[0].image")
+    calls: list = []
+    got = tm.typeset_module(replace(_base_1b(), image_paths=paths), _module_1b(), _fake_fe(calls), load_spec(),
+                            {"aplus_typeset": {"margin_x": 20}}, key_prefix="r9")
+    assert got.ok is True
+    assert len(calls) >= 2 and calls[0]["requestKey"] == "r9:base"  # 기본 + AI 반복 측정 하나 이상
+    assert all(c["images"] == [{"fieldPath": p} for p in paths] for c in calls), [c.get("images") for c in calls]
 
 
 @pytest.mark.parametrize("at", [0, 1])

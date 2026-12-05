@@ -85,6 +85,24 @@ def test_prepare_original_fallback_keeps_flag_and_cutout_failure_uses_crop(tmp_p
     assert img["cutout"] == {"status": "failed", "error": "CutoutModelNotAvailable: no runtime"}  # 칸별 대체 — 크롭 사용(AI-32)
 
 
+@pytest.mark.parametrize("case", ["size", "unreadable"])
+def test_cutout_file_size_rechecked_mismatch_is_failed_uses_crop(tmp_path, case):
+    # 공개 images[] width · height = url 파일의 실제 픽셀(③ A11 — 12-04 BE 제안 · FE 동의 12-05): 저장 때 누끼 파일 크기를 다시 대조한다
+    cut = _cutout(tmp_path)
+    if case == "size":
+        _img(tmp_path / "cut.png", (45, 34), (0, 0, 0, 0), "RGBA")  # 보고 크기 44×34 와 다른 실제 파일
+    else:
+        (tmp_path / "cut.png").write_bytes(b"not an image")
+    store = MemoryStore()
+    out = aplus_images.prepare_images(9, _plan_img(), [_section(tmp_path)], {}, cut, store)
+    img = out[0]
+    assert img["cutout"]["status"] == "failed" and img["cutout"]["error"].startswith("cutout_size_mismatch: reported 44x34")
+    assert set(img["cutout"]) == {"status", "error"}  # 누끼 파일을 올리지 않고 크롭을 쓴다(칸별 대체)
+    assert not any("/cutout/" in k for k in store.keys())
+    rows = aplus_images.parse_images(9, aplus_images.image_fields(_plan_img()), out)  # 채택 대조도 그대로 통과(failed + error)
+    assert rows[0].cutout_status == "failed" and rows[0].cutout_width is None
+
+
 @pytest.mark.parametrize("case", ["outside", "size", "no_section", "no_cutout", "extra_cutout"])
 def test_crop_input_errors_are_input_invalid(tmp_path, case):
     plan, sec, erased, cut = _plan_img(), _section(tmp_path), {}, _cutout(tmp_path)

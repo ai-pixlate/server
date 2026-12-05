@@ -7,7 +7,8 @@
   fontScale 1.0 = 셀러 값으로 저장(C-1 A+ 한정 · FE 12-04 — 원본 블록은 1.0 → null 그대로) · 상자는 정규화 없음(D6) / 멱등 재전송 · 다른 요청 409.
 - 저장 표 downgrade 가드.
 미결이라 단언하지 않는 것: 모듈 state · omittedPositions reason · textOrigin 값(③ A9) — 시험 값은 임의 문자열이고 그대로 돌아오는지만 본다.
-render · images · check · signals 는 「아직 채우지 않음」(null · 빈 배열)만 본다(③ A11 · M · S) — 슬롯 검사가 구현됐다는 뜻이 아니다.
+check · signals 는 규칙 검사 비활성 값(null · 빈 배열)만 본다(③ S — 칸 검사는 tests/test_aplus_slot_check_flow.py).
+images · render 는 이미지 칸 · 판 고정이 없는 판의 값(빈 배열 · 비교할 수 없는 render)만 본다(③ A11 — 채운 값은 tests/test_aplus_public_media.py).
 캔버스 밖 상자 400(보정 없음) · revision 만 보낸 요청 422 · 부분 layoutAdjust 는 기존 값과 합성한 최종 상자 검사 — FE 동의 12-02(README 7.9 ①).
 해제 뒤 기본 상자는 서버가 모르는 값(고정 규격 · 디자인 판의 기본값)이라 검사하지 않는다 — 추정 값으로 단언하지 않는다.
 원본 블록 불변(번역 실패 경고 · 확인 없는 확정 409 · 재시도 대상 · 재시도 채택)은 tests/test_aplus_source_block_regression.py 가 본다(③ A12 결함 회귀).
@@ -28,7 +29,8 @@ from tests.test_n1_job_contract import _q, _seller, dburl, env  # noqa: F401 —
 
 pytestmark = requires_db
 
-D3_MODULE_KEYS = {"moduleId", "position", "displayOrder", "state", "bucket", "revision", "template", "layout", "mode", "mirror", "texts", "images", "render"}
+D3_MODULE_KEYS = {"moduleId", "position", "displayOrder", "state", "bucket", "revision", "template", "layout", "mode", "mirror", "texts", "images",
+                  "items", "render"}
 D3_SLOT_KEYS = {"textSlotId", "field", "itemIndex", "fieldPath", "order", "text", "textOrigin", "sourceBlockIds", "revision",
                 "edited", "layoutAdjust", "autoAdjust", "check", "signals"}  # autoAdjust — 자동 조판 결과 공개(FE 12-04)
 
@@ -101,8 +103,11 @@ def test_display_order_slot_order_and_fields(env):
     assert [(m["position"], m["displayOrder"]) for m in mods] == [(1, 1), (3, 2), (6, 3)]  # D1 — 빈 자리(2 · 4 · 5)는 번호를 먹지 않음
     for m in mods:
         assert set(m) == D3_MODULE_KEYS
-        assert m["images"] == [] and m["render"] is None and m["state"] == "t-state"
+        assert m["images"] == [] and m["state"] == "t-state"
+        assert m["render"] == {"inputFingerprint": None, "attempt": None, "result": None, "isCurrent": False}  # 판 고정 없음(③ A11)
         assert (m["bucket"], m["revision"]) == ("include", 0)  # 모듈 제외 기본값(12-03)
+    # 항목 목록(5A 최소 연결안 — 모든 템플릿 같은 규칙): 항목 칸이 있는 모듈은 모든 항목(색 없음 = null) · 없으면 []
+    assert [m["items"] for m in mods] == [[{"itemIndex": 0, "color": None}, {"itemIndex": 1, "color": None}], [], []]
     texts = mods[0]["texts"]
     assert [t["fieldPath"] for t in texts] == ["label", "headline", "subheadline", "body", "items[0].title", "items[0].body",
                                                 "items[1].title", "items[1].body"]  # D2

@@ -150,8 +150,8 @@ Docker 명령 실패, 옛 워커 정지 실패 시 live 차단, 모드 파일 �
 ### 로그 정제
 
 모든 앱 컨테이너는 `docker run --init … python /opt/pixlate/bin/redact_run.py -- <명령>`으로 실행합니다.
-래퍼가 표준 출력·오류를 한 줄씩 받아 연결 URL·AWS 호스트·서명·키 형태·`password=` 류·IPv4와
-환경변수에 실제로 들어 있는 비밀 값(DB·Redis URL, 비밀번호, JWT, Gemini 키, 버킷 이름)을 가린 뒤에만 내보냅니다.
+래퍼가 표준 출력·오류를 한 줄씩 받아 연결 URL·AWS 호스트·서명·키 형태·`password=` 류·`x-pixlate-internal-render:` 머리글 값·IPv4와
+환경변수에 실제로 들어 있는 비밀 값(DB·Redis URL, 비밀번호, JWT, Gemini 키, 버킷 이름, 내부 렌더 토큰)을 가린 뒤에만 내보냅니다.
 원문은 Docker 로그·journald·파일에 도달하지 않습니다. 정제에 실패한 줄과 64KiB를 넘는 줄은 버립니다.
 시그널(TERM·INT 등)은 그대로 자식에게 전달하고, 자식의 종료 코드(시그널 종료는 128+번호)를 그대로 돌려줍니다.
 

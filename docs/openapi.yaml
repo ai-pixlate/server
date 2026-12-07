@@ -1626,7 +1626,11 @@ components:
             oneOf:
               - { $ref: '#/components/schemas/TranslationBasisDictionaryAlternative' }
               - { $ref: '#/components/schemas/TranslationBasisGlossaryTerm' }
-            discriminator: { propertyName: kind }
+            discriminator:
+              propertyName: kind
+              mapping:
+                dictionary_alternative: '#/components/schemas/TranslationBasisDictionaryAlternative'
+                glossary_term: '#/components/schemas/TranslationBasisGlossaryTerm'
     TranslationBasisDictionaryAlternative:
       type: object
       required: [kind, itemKey, sourceText, alternatives, reason, basisArticle, evidenceUrl]

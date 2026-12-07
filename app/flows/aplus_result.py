@@ -302,3 +302,54 @@ def slot_check_state(result: Mapping[str, Any]) -> dict[str, Any]:
     if result.get("complete"):
         return {"state": "settled", "reasons": []}
     return {"state": "failed", "reasons": list(result.get("incomplete_reasons") or ["incomplete"])}
+
+
+def missing_required_text_rows(db: Session, job_id: int) -> list[int]:
+    """확정 차단용(PM 11-27 4-1 · 12-07 사용자 결정) — 포함(bucket include) 모듈 중 필수 글 칸의 **슬롯 행 자체가 없는** 모듈 id(자리 순서).
+
+    `empty_required_text_slots`(A7 — 행은 있고 문구가 빈 칸)가 보지 않는 나머지다. 행이 없는 칸은 셀러가 채울 수 없으므로 남는 길은 그 모듈의
+    제외다(README 7.9 ① 「셀러가 채우거나 그 모듈을 제외한다」). 확정 응답은 reason 없는 409 INVALID_STATE — 가리킬 슬롯 id 가 없어 A7 의
+    `textSlotIds` 를 쓰지 않는다(모듈 id 를 넣거나 없는 id 를 만들지 않는다).
+    - 입력 · 근거는 A7 과 같다: 포함 모듈의 현재 저장값 + 작업에 고정된 규격(`job_aplus_pin`). 결과 판이 없거나 포함 모듈이 없으면 [] ·
+      판정 근거가 없으면 `RequiredSlotBasisMissing`(A7 과 같이 확정을 막는다). 제외 모듈은 보지 않는다(복원하면 다시 본다).
+    - 모듈 칸: `requirements(template, layout, mode).required` 의 글 칸(`MODULE_TEXT_FIELDS`) 중 그 모듈에 `item_index` 없는 행이 없는 칸.
+    - 항목 칸: `items.required` 에 그 이름 그대로 있는 글 칸(`ITEM_TEXT_FIELDS` — `a|b` 묶음은 A7 과 같이 보지 않음) × **이미 있는 항목 번호만**.
+      항목 번호 = 그 모듈의 텍스트 슬롯 · 이미지 칸(`aplus_image_slot`) · 항목 색(`aplus_item_color`) 행의 `item_index` 합집합(FE `slot-assembly`
+      `declared` 와 같음). 없는 반복 항목을 만들어 보지 않는다 — 항목 수 부족은 여기서 막지 않는다.
+    - 필수 칸은 A7 과 같이 배치 변형 · 모드를 반영한 `requirements` 로 정한다. 규격에 없는 템플릿은 보지 않는다(필수라고 추측하지 않음).
+      이미지 칸 · 금지 배치 · 항목 수 오류 · 모듈 `state` 자체로는 막지 않는다(그 정책은 이 판정 밖).
+    """
+    from app.flows import aplus_pin
+    from pipeline.aplus.spec import AplusSpecError
+
+    modules = db.execute(text(
+        "SELECT m.id, m.template, m.layout, m.mode FROM aplus_module m JOIN aplus_result r ON r.id = m.result_id "
+        "WHERE r.job_id = :j AND m.bucket = 'include' ORDER BY m.position"), {"j": job_id}).mappings().all()
+    if not modules:
+        return []
+    pin = aplus_pin.job_pin(db, job_id)
+    if pin is None:
+        raise RequiredSlotBasisMissing(f"작업 {job_id} 에 A+ 판 고정이 없다")
+    try:
+        spec = aplus_pin.load_pinned_spec(pin["raw"], pin["spec_sha256"])
+    except (aplus_pin.PinnedSpecMismatch, AplusSpecError) as e:
+        raise RequiredSlotBasisMissing(f"작업 {job_id} 의 고정 규격을 쓸 수 없다 — {e}") from e
+    ids = [m["id"] for m in modules]
+    texts = db.execute(text("SELECT module_id, field, item_index FROM aplus_text_slot WHERE module_id = ANY(:m)"), {"m": ids}).all()
+    items = db.execute(text(
+        "SELECT module_id, item_index FROM aplus_text_slot WHERE module_id = ANY(:m) AND item_index IS NOT NULL "
+        "UNION SELECT module_id, item_index FROM aplus_image_slot WHERE module_id = ANY(:m) AND item_index IS NOT NULL "
+        "UNION SELECT module_id, item_index FROM aplus_item_color WHERE module_id = ANY(:m)"), {"m": ids}).all()
+    have = {(r.module_id, r.field, r.item_index) for r in texts}
+    out: list[int] = []
+    for m in modules:
+        if m["template"] not in spec.template_ids:
+            continue
+        req = spec.requirements(m["template"], layout=m["layout"], mode=m["mode"])
+        missing = any(f in req.required and (m["id"], f, None) not in have for f in MODULE_TEXT_FIELDS)
+        if not missing and req.items is not None:
+            indexes = sorted(i for mid, i in items if mid == m["id"])
+            missing = any(f in req.items.required and (m["id"], f, i) not in have for i in indexes for f in ITEM_TEXT_FIELDS)
+        if missing:
+            out.append(m["id"])
+    return out

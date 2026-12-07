@@ -216,10 +216,11 @@ def confirm(db: Session, job_id: int, seller_id: int, acknowledged: list[dict[st
             "SELECT EXISTS (SELECT 1 FROM aplus_result WHERE job_id = :j) AND NOT EXISTS (SELECT 1 FROM aplus_module m "
             "JOIN aplus_result r ON r.id = m.result_id WHERE r.job_id = :j AND m.bucket = 'include')"), {"j": job_id}).scalar():
         raise ConfirmRejected(409, "ALL_SECTIONS_EXCLUDED", "all A+ modules are excluded")
-    from app.flows.aplus_result import RequiredSlotBasisMissing, empty_required_text_slots
+    from app.flows.aplus_result import RequiredSlotBasisMissing, empty_required_text_slots, missing_required_text_rows
 
     try:
         empty = empty_required_text_slots(db, job_id)  # 결과 판 없는 원본 작업은 [](판 고정도 읽지 않음)
+        missing_rows = [] if empty else missing_required_text_rows(db, job_id)  # A7 이 먼저 — 행 있는 빈 칸의 응답은 그대로
     except RequiredSlotBasisMissing as e:
         # 사용자 12-04: A+ 필수 칸 판정 근거(작업 판 고정)를 확인할 수 없으면 통과가 아니라 거절. 새 reason 없이 기존 계약
         # 「reason 없는 INVALID_STATE = FE 일반 상태 오류」(openapi 409 구분)로 낸다
@@ -227,6 +228,12 @@ def confirm(db: Session, job_id: int, seller_id: int, acknowledged: list[dict[st
         raise ConfirmRejected(409, "INVALID_STATE", "A+ 필수 칸 판정 근거(작업 판 고정)를 확인할 수 없다") from e
     if empty:  # 비운 채 저장은 허용 · 그 상태의 확정은 거절(PM 11-27 A-1) — details 합의(FE 12-04 · ③ A7)
         raise ConfirmRejected(409, "INVALID_STATE", "필수 A+ 텍스트 슬롯이 비어 있다", _aplus_required_slots_empty_details(empty))
+    if missing_rows:
+        # 사용자 12-07(FE 요청 · PM 11-27 4-1 「채우거나 제외」): 포함 모듈의 필수 글 칸에 슬롯 행 자체가 없으면 채울 칸이 없어 N6 이 같은 규격 오류로
+        # 실패한다 — 확정을 막고 셀러가 그 모듈을 제외하게 한다. 새 reason · 필드 없이 reason 없는 INVALID_STATE(FE 는 재조회 후 C안 안내).
+        # 가리킬 슬롯 id 가 없으므로 details 를 두지 않는다(A7 textSlotIds 에 모듈 id 를 넣지 않음)
+        log.warning("A+ 필수 글 칸 슬롯 행 없음 — 확정 거절(job %s · 포함 모듈 %s)", job_id, missing_rows)
+        raise ConfirmRejected(409, "INVALID_STATE", "A+ 포함 모듈에 필수 글 칸 슬롯이 없다 — 그 모듈을 제외해야 한다")
     run = execution.active_run(db, job_id, "downstream")
     if run is not None:
         busy = db.execute(

@@ -67,12 +67,12 @@ def _setup(supply, *, active=("rule",)):
     _q("UPDATE text_block SET source_ko = '가벼운 제형' WHERE id = :b", b=b2)
     supply["gloss"].update({b1: {"status": "ok", "terms": [MOIST]}, b2: {"status": "ok", "terms": []}})
     rid, ids = _result(jid, [(1, [("headline", None, "headline", "A moisturizing cream", [b1]), ("body", None, "body", "light", [b2])]),
-                             (4, [("label", None, "label", "Cure all", [])])])
+                             (4, [("headline", None, "headline", "Daily care", []), ("label", None, "label", "Cure all", [])])])  # 1A 필수 headline 행(확정 B-1)
     sc = '{"section_ids": [], "active_checks": [%s]}' % ", ".join(f'"{a}"' for a in active)
     run = _q("INSERT INTO job_async_task (job_id, task_type, unit_type, unit_id, status, run_kind, run_scope, max_retry) "
              "VALUES (:j, 'translate', 'job', :j, 'running', 'downstream', CAST(:sc AS jsonb), 0) RETURNING id", j=jid, sc=sc)[0]["id"]
     return {"c": c, "job": jid, "run": run, "b1": b1, "b2": b2, "m1": ids[1]["module"], "m4": ids[4]["module"],
-            "h1": ids[1]["headline"], "body1": ids[1]["body"], "label4": ids[4]["label"]}
+            "h1": ids[1]["headline"], "body1": ids[1]["body"], "h4": ids[4]["headline"], "label4": ids[4]["label"]}
 
 
 def _patch(e, slot, rev, **body):
@@ -445,7 +445,7 @@ def test_missing_in_several_included_modules_registers_every_needed_cell(env, su
     _not_settled(_confirm(e))  # 두 포함 모듈 모두 결과 없음(missing)
     a1, a4 = _checks(e, e["m1"]), _checks(e, e["m4"])
     assert len(a1) == 1 and len(a4) == 1  # 모듈마다 시도 하나
-    assert _targets(a1[0]["id"]) == [e["h1"], e["body1"]] and _targets(a4[0]["id"]) == [e["label4"]]  # 필요한 칸 빠짐없이
+    assert _targets(a1[0]["id"]) == [e["h1"], e["body1"]] and _targets(a4[0]["id"]) == [e["h4"], e["label4"]]  # 필요한 칸 빠짐없이
     assert sorted(m[1][0] for m in env["q"].messages) == sorted([a1[0]["id"], a4[0]["id"]])
     assert {t["check"]["state"] for t in _slots(e).values()} == {"in_progress"}
     for a in (a1[0], a4[0]):

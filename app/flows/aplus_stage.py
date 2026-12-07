@@ -25,9 +25,13 @@
 - 값(A9): 모듈 `state` · 생략 `reason` 은 생성자에 넘긴 정책(`values_for` — 실행 연결은 `aplus_flow.result_values`)이 정한다 —
   이 모듈은 값을 만들지 않는다. 칸 출처는 AI-38 값(`text_origin_from_compress` — composed | compressed).
 - 재시도: `after_failure` 는 자동 재시도를 만들지 않는다(A+ 재시도 정책 = 수동만 — 제안). 보고의 retryable 은 기록일 뿐 자동 재시도 근거가 아니다.
+- 빠진 필수 글 칸(12-07 · README 7.9 ① PM 11-27 4-1): 작업에 고정된 규격(`job_aplus_pin`)을 읽을 수 있으면, 다른 구조 오류 없이 필수 글 칸만
+  빠진 모듈은 그 칸을 빈 슬롯으로 저장한다(`draft_from_plan(source, spec)`). 판 고정이 없거나 쓸 수 없으면 전과 같이 저장하고 경고만 남긴다 —
+  그 작업은 확정이 「필수 칸 판정 근거 없음」 409 로 막힌다(A7). 이미 저장된 결과 판은 바꾸지 않는다(채택 때 한 번 — 기존 작업 보완 없음).
 """
 from __future__ import annotations
 
+import logging
 from typing import Any, Callable
 
 from sqlalchemy import text
@@ -40,6 +44,24 @@ from app.flows import aplus_images
 from app.flows.aplus_result import AplusResultExists, ResultValues, draft_from_plan, save_result, text_origin_from_compress
 
 _COMPRESS_FALLBACK_KINDS = ("model_call_failed", "response_invalid")  # 첫 호출 실패 → 7칸 결과 그대로(aplus.md 4.7)
+
+log = logging.getLogger(__name__)
+
+
+def _pinned_spec(db: Session, job_id: int) -> Any:
+    """작업에 고정된 규격(빠진 필수 글 칸 판정용). 없거나 쓸 수 없으면 None — 다른 판으로 대체하지 않는다(AI-36)."""
+    from app.flows import aplus_pin
+    from pipeline.aplus.spec import AplusSpecError
+
+    pin = aplus_pin.job_pin(db, job_id)
+    if pin is None:
+        log.warning("A+ 채택: 작업 %s 판 고정 없음 — 빠진 필수 글 칸을 빈 슬롯으로 만들지 않는다", job_id)
+        return None
+    try:
+        return aplus_pin.load_pinned_spec(pin["raw"], pin["spec_sha256"])
+    except (aplus_pin.PinnedSpecMismatch, AplusSpecError) as e:
+        log.warning("A+ 채택: 작업 %s 고정 규격을 쓸 수 없다 — 빠진 필수 글 칸을 빈 슬롯으로 만들지 않는다: %s", job_id, e)
+        return None
 
 
 def _report(raw: Any) -> Any:
@@ -101,6 +123,9 @@ class AplusResultHandler:
             return parsed
         source, compressed, draft, images = parsed
         db.execute(text("SELECT 1 FROM job WHERE id = :j FOR UPDATE"), {"j": job_id})  # 동시 채택 직렬화
+        spec = _pinned_spec(db, job_id)
+        if spec is not None:  # 구조 검사는 _parse 의 draft_from_plan(source) 가 이미 했다 — 같은 입력에 빈 필수 글 칸만 더한다
+            draft = draft_from_plan(source, spec)
         base = self.values_for(source)
         values = ResultValues(module_state=base.module_state, text_origin=text_origin_from_compress(compressed),
                               omitted_reason=base.omitted_reason)

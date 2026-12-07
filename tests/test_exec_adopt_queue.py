@@ -39,11 +39,12 @@ def _state(ids):
 
 # ---- 라우팅 ---------------------------------------------------------------------------------------------------
 def test_routing_only_run_adopt_moves_to_adopt_queue():
-    expect = {"app.tasks.run_analyze": "ocr", "app.tasks.run_inpaint": "gpu", ADOPT: "adopt"}
-    names = sorted(set(execution.TASK_BY_STAGE.values()) | {ADOPT})
+    # A+ 누끼 전용 task(run_aplus_cutout)는 cutout 큐 — 스위치(PIXLATE_APLUS_CUTOUT_QUEUE)와 무관하게 라우팅 표에 있다(보내는 쪽만 스위치)
+    expect = {"app.tasks.run_analyze": "ocr", "app.tasks.run_inpaint": "gpu", ADOPT: "adopt", execution.APLUS_CUTOUT_TASK: "cutout"}
+    names = sorted(set(execution.TASK_BY_STAGE.values()) | {ADOPT, execution.APLUS_CUTOUT_TASK})
     got = {n: _queue_of(n) for n in names}
     assert got == {n: expect.get(n, "cpu") for n in names}
-    assert {q.name for q in celery_app.conf.task_queues} == {"ocr", "cpu", "gpu", "adopt"}
+    assert {q.name for q in celery_app.conf.task_queues} == {"ocr", "cpu", "gpu", "adopt", "cutout"}
     assert celery_app.conf.task_default_queue == "cpu"
     # 라우팅 표에 적힌 task 가 전부 위 이름 집합 안에 있다(표에만 있고 시험이 모르는 task 없음)
     assert set(celery_app.conf.task_routes) == set(names)

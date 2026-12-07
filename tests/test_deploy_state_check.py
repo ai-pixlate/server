@@ -1,8 +1,8 @@
 """deploy/bin/state_check.py — 인자 없는 기존 출력 유지, 유휴 관문, 실제 DB revision, 상태 지문(구현안 6판 2.4).
 
 DB 는 PIXLATE_TEST_DATABASE_URL, Redis 는 PIXLATE_TEST_REDIS_URL 이 있을 때만(없으면 해당 시험 skip — S3 목록 지문 시험은 항상 실행).
-Redis 는 다른 시험과 겹치지 않게 db 12 를 쓰고, 큐 키(ocr·cpu·gpu·adopt·celery·unacked·unacked_index)만 지운다.
---gate 의 큐 판정(adopt 포함)은 가짜 Redis · DB 로도 본다(시험 Redis 없이 실행).
+Redis 는 다른 시험과 겹치지 않게 db 12 를 쓰고, 큐 키(ocr·cpu·gpu·adopt·cutout·celery·unacked·unacked_index)만 지운다.
+--gate 의 큐 판정(adopt · cutout 포함)은 가짜 Redis · DB 로도 본다(시험 Redis 없이 실행).
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ sc = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(sc)
 
 REDIS_BASE = os.getenv("PIXLATE_TEST_REDIS_URL")
-KEYS = ("ocr", "cpu", "gpu", "adopt", "celery", "unacked", "unacked_index")
+KEYS = ("ocr", "cpu", "gpu", "adopt", "cutout", "celery", "unacked", "unacked_index")
 needs_db_redis = pytest.mark.skipif(not (ADMIN_URL and REDIS_BASE), reason="PIXLATE_TEST_DATABASE_URL·PIXLATE_TEST_REDIS_URL 필요")
 
 
@@ -122,7 +122,7 @@ def test_legacy_output_format_unchanged(env, capsys):
     assert sc.main([]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert lines == [
-        "redis queues: {'ocr': 0, 'cpu': 0, 'gpu': 0, 'adopt': 0, 'celery': 0} | unacked: 0 | unacked_index: 0",
+        "redis queues: {'ocr': 0, 'cpu': 0, 'gpu': 0, 'adopt': 0, 'cutout': 0, 'celery': 0} | unacked: 0 | unacked_index: 0",
         f"db revision: {revs[0]} | pending/running attempts: 0 | open handoffs: 0",
     ]
 
@@ -241,6 +241,50 @@ def test_gate_counts_adopt_queue_without_test_redis(capsys, monkeypatch):
     assert sc.main(["--gate"]) == 0
     out = capsys.readouterr().out
     assert "'adopt': 0" in out and out.strip().endswith("gate=idle")
+
+
+def test_gate_counts_cutout_queue_without_test_redis(capsys, monkeypatch):
+    # A+ 누끼 전용 큐(run_aplus_cutout). DB 진행 중 시도가 0 이어도(취소 · 끝난 시도의 남은 메시지 · 스위치 해제 뒤 잔여) 큐에 메시지가 있으면 busy
+    from app.celery_app import celery_app
+
+    assert {q.name for q in celery_app.conf.task_queues} - {"celery"} <= set(sc.QUEUES)  # 앱의 큐는 모두 관문이 센다(celery = 기본 이름)
+    r = FakeRedis()
+    monkeypatch.setattr(sc, "_redis", lambda: r)
+    monkeypatch.setattr(sc, "_engine", lambda: FakeEngine())
+    assert sc.main(["--gate"]) == 0
+    assert capsys.readouterr().out.strip().endswith("gate=idle")
+    r.rpush("cutout", "m")
+    assert sc.main(["--gate"]) == 2
+    out = capsys.readouterr().out
+    assert "'cutout': 1" in out and out.strip().endswith("gate=busy")
+    r.delete("cutout")
+    assert sc.main(["--gate"]) == 0
+    out = capsys.readouterr().out
+    assert "'cutout': 0" in out and out.strip().endswith("gate=idle")
+
+
+def test_snapshot_redis_keys_include_cutout():
+    r = FakeRedis()
+    r.rpush("cutout", "m")
+    snap = sc.redis_snapshot(r)
+    assert snap["queue:cutout"] == 1 and {f"queue:{k}" for k in sc.QUEUES} <= set(snap)
+
+
+@needs_db_redis
+def test_gate_cutout_queue_is_busy_until_drained(env, capsys):
+    _settle()
+    assert sc.main(["--gate"]) == 0
+    capsys.readouterr()
+    env["redis"].rpush("cutout", "m")
+    assert sc.main(["--gate"]) == 2
+    out = capsys.readouterr().out
+    assert "'cutout': 1" in out and out.strip().endswith("gate=busy")
+    assert sc.main([]) == 0
+    assert "'cutout': 1" in capsys.readouterr().out  # pixlate-mode status 출력에도 보인다
+    env["redis"].delete("cutout")
+    assert sc.main(["--gate"]) == 0
+    out = capsys.readouterr().out
+    assert "'cutout': 0" in out and out.strip().endswith("gate=idle")
 
 
 # ---- --db-revision ------------------------------------------------------------------------------------------

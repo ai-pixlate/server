@@ -1,0 +1,26 @@
+# Cutout worker extra lock (pip constraints) — on top of constraints.txt. Only the queue `cutout` worker image (Dockerfile.cutout) installs these.
+# Source: `pip freeze --all` diff (freeze-cutout minus freeze-base) of the measured image px-cutout-exp:c81bf2f, built 2026-12-07 on
+#   python:3.12-slim@sha256:a6e34c59… with `pip install -c constraints.txt -r pipeline/requirements-cutout.txt` — install rc 0, pip check 0,
+#   21 added packages, 0 changed/removed (freeze-cutout.txt sha256 778bab81aa935a45…). rembg/onnxruntime pins = pipeline/requirements-cutout.txt.
+# Check the built image with: cat constraints.txt constraints-cutout.txt > all.txt; python .github/scripts/assert_freeze.py all.txt pip-freeze.txt
+attrs==26.1.0
+flatbuffers==25.12.19
+ImageIO==2.38.2
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+lazy-loader==0.6
+llvmlite==0.50.0
+networkx==3.7
+numba==0.68.1
+onnxruntime==1.32.0
+platformdirs==4.14.9
+pooch==1.9.0
+protobuf==7.36.2
+PyMatting==1.1.16
+referencing==0.37.0
+rembg==2.0.87
+rpds-py==2026.9.1
+scikit-image==0.26.0
+scipy==1.18.1
+tifffile==2026.11.26
+tqdm==4.70.1

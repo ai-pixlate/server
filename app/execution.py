@@ -51,8 +51,10 @@ STAGE_TASK = {
 }
 # A+ 단계(A 결정 2026-12-02 · README 7.9 「A+ BE 실행 배치」): 하류 실행(N4) 안의 job 단위 · 내부 task_type 'aplus'(공개 TaskType 아님 —
 # 작업 상태 · JOB-08 분류에서 뺀다). 단계 이름은 AI-32 Stage(envelope). 진행 판정 생성 · 워커는 app.flows.aplus_flow(12-03 ①) —
-# 다섯 단계 모두 한 태스크(run_aplus_stage · 큐 cpu)가 단계 이름으로 나눠 실행한다.
+# 다섯 단계 모두 한 태스크(run_aplus_stage · 큐 cpu)가 단계 이름으로 나눠 실행한다. 단 누끼(aplus_cutout)는 전환 스위치가 켜지면
+# 전용 태스크(run_aplus_cutout · 큐 cutout · 누끼 워커)로 보낸다(`task_for` — 아래).
 APLUS_STAGES = ("aplus_label", "aplus_plan", "aplus_compress", "aplus_recheck", "aplus_cutout")
+APLUS_CUTOUT_STAGE = "aplus_cutout"
 APLUS_TASK_TYPE = "aplus"
 STAGE_TASK.update({s: (APLUS_TASK_TYPE, "job") for s in APLUS_STAGES})
 # A+ 모듈 측정(README 7.9 ② 「A+ 모듈 측정」 · A 결정 12-03 · 0025): 하류 실행 안 모듈 단위 · 같은 내부 task_type(공개 상태 · JOB-08 밖).
@@ -100,6 +102,23 @@ TASK_BY_STAGE = {
     APLUS_SLOT_CHECK_STAGE: "app.tasks.run_aplus_slot_check",  # A+ 슬롯 규칙 검사(app.flows.aplus_slot_check.execute_slot_check)
 }
 ADOPT_TASK = "app.tasks.run_adopt"
+# 누끼 전용 태스크(큐 cutout — app.celery_app). 단계 이름 · 시도 · 실행 권한 · 입력 대조 · 채택은 run_aplus_stage 와 같다(같은 execute_aplus).
+APLUS_CUTOUT_TASK = "app.tasks.run_aplus_cutout"
+CUTOUT_QUEUE_ENV = "PIXLATE_APLUS_CUTOUT_QUEUE"
+
+
+def cutout_queue_enabled() -> bool:
+    """누끼 전용 큐 전환 스위치(생산 쪽 — 시도를 큐에 보내는 API · 워커 · 복구 프로세스). "1" 만 켜짐, 없거나 다른 값이면 꺼짐(기존 경로).
+    누끼 워커를 먼저 띄워 확인한 뒤 켠다. 꺼도 cpu 의 run_aplus_stage 가 누끼 시도를 그대로 실행한다(되돌림 — 남은 cutout 큐 메시지는
+    실행 권한이 중복 실행을 막는다)."""
+    return os.getenv(CUTOUT_QUEUE_ENV, "0") == "1"
+
+
+def task_for(stage: str) -> str:
+    """시도를 보낼 태스크 이름. 누끼 단계만 스위치를 본다 — 나머지는 TASK_BY_STAGE 그대로."""
+    if stage == APLUS_CUTOUT_STAGE and cutout_queue_enabled():
+        return APLUS_CUTOUT_TASK
+    return TASK_BY_STAGE[stage]
 
 
 def _env_int(name: str, default: int) -> int:
@@ -331,7 +350,7 @@ def dispatch(attempt_ids: Iterable[int]) -> list[int]:
             if r["status"] != "pending" or r["stage"] not in TASK_BY_STAGE:
                 continue
             try:
-                _dispatcher(TASK_BY_STAGE[r["stage"]], [r["id"]])
+                _dispatcher(task_for(r["stage"]), [r["id"]])
             except Exception:  # noqa: BLE001 — 브로커 장애: 행은 pending 으로 남고 복구 대상
                 log.exception("dispatch 실패 attempt=%s", r["id"])
                 continue

@@ -181,6 +181,7 @@ npx @redocly/cli@1 lint docs/openapi.yaml
 | `translation_failed` 확인 기준 `taskId`(선택 필드) | FE 11-04 | `ConfirmRequest.acknowledgedWarnings[].taskId`·`ReviewSignal.taskId`·예시 `acknowledgeTranslationFailed` | 구현 완료·서버 배포 대기(생략 = 기존 판정, 명시적 null = 422) | `feature/confirm-ack-task-id` |
 | LLM 규제 판정 공개 상태 · 신호 — 블록 `llmCheck`(규칙 `check`와 같은 모양 · 다섯 값 · 독립, 확정을 막지 않음), 같은 `prohibited_expression` 신호(블록 × `itemKey`)의 LLM 축 `judgment` · `undeterminedReason` · `judgmentReason`(LLM 판단 이유) · `unverifiedConditions`(따로 표시). `reason` = 규칙 사전 사유(덮어쓰지 않음) · `regulationVerdict` = 판정 당시 고정 사전값 · 축마다 최신(settled)일 때만 · 두 축 모두 최신이고 같은 고정 묶음일 때만 한 신호로 결합 · 최신 규칙 신호는 LLM 진행 · 실패와 관계없이 유지 · 실패 표시는 서버가 지정한 검사 대상 블록에만 · 근거 · 문맥 부족은 「검사하지 못했습니다」(진행 중과 구분, 확정 영구 차단 없음). 진행 중 버튼 비활성은 FE 화면 정책(서버 확정 409 · 확인 이력 없음) | FE 12-03 · PM 12-02 · AI-11 · 12 · 12-1 · 30 · 31 · 사용자 결정 12-02 | `TextBlock.llmCheck` · `ReviewSignal` LLM 축 · confirmReview 「LLM 규제 판정 연결」 | 구현 완료·서버 배포 대기(기본 꺼짐 — 실제 모델 연결 · 운영 활성화 전에는 `llmCheck: null`) | 미커밋(브랜치 미정) |
 | LLM 검사 실패 · 재시도 · 오류 코드 · 미등록(BE 결정 12-03 · 사용자 지시) — **재시도**: 자동 재실행 · 만료 복구 재계산 없음(E7), 사용자 수동 재시도도 없음(검사 작업 `verify`는 재시도 API 대상이 아니다 — 기존 `task_type ∈ {translate, render}` 그대로, `maxRetry: 0` · `retryable: false`). 같은 입력의 최종 실패는 그대로이고 의미 입력이 바뀔 때(번역문 수정 · 섹션 복원 · 확정 화면 복귀) 새로 검사한다. failed는 확정을 막지 않으므로 재시도 경로를 두지 않는다. **오류 코드**(`/tasks` `errorCode`, 새 공개 필드 없음): AI 실패 보고 = `TRANSLATION_REVIEW_{KIND}`(AI 실패 분류 `failure.kind` 대문자 — 예: `MODEL_CALL_FAILED` · `RESPONSE_INVALID` · `INPUT_INVALID` · `BUNDLE_INVALID`, 규칙 검사 `TEXT_CHECK_{KIND}`와 같은 방식), 실행 때 요청 조립 불가 = `AI_ADAPTER_UNAVAILABLE`, 워커에 API 키 없음 = `TRANSLATION_REVIEW_CONFIG_INVALID`(AI `config_invalid` — 호출 없음), 요청 객체 저장 실패 = `CHECK_REQUEST_STORE_FAILED`, 요청 객체 유실 · 훼손 · 읽기 실패 = `CHECK_REQUEST_MISSING` · `CHECK_REQUEST_HASH_MISMATCH` · `CHECK_REQUEST_READ_FAILED`, 보고 무결성 = `CHECK_RESULT_INCOMPLETE` · `CHECK_RESULT_INVALID`, 채택 거절(그 입력의 결과 아님 — 상태 판정에서 시도 없음으로 봄) = `INPUT_CHANGED` · `CHECK_KEY_UNAVAILABLE`, 고정 묶음 인계 없음 = `INPUT_MISSING`, 예상 밖 예외 = `TRANSLATION_REVIEW_UNEXPECTED`(기존 `{STAGE}_UNEXPECTED` 규칙) — 규칙 검사 `CHECK_*`는 같은 뜻으로 쓴다. 모두 「⚠ 검사하지 못했습니다」(failed)이고 FE는 코드로 화면을 나누지 않는다. **미등록**: in_progress 로 남기지 않는다 — 키 계산 불가 · 요청 조립 실패는 시도 없이 failed(`inputKey` null), 요청 지문 계산 불가는 시도 없이 failed(현재 키), 요청 객체 저장 실패는 실행하지 않은 시도(`CHECK_REQUEST_STORE_FAILED`)로 failed. 어느 것도 완료 · 검사 불필요로 세지 않고 신호를 내지 않으며, N4→N5 는 기다리지 않는다 | 사용자 지시 12-03(7.1 수동 재시도 · 7.2 오류 코드 · 7.3 미등록 닫기) · E7 · PM 11-10 | `TextBlock.llmCheck` · `/tasks` | 구현 완료·서버 배포 대기(기본 꺼짐) | 미커밋(브랜치 미정) |
+| 최초 번역근거 `translationBasis` — 번역 당시 서버가 모델에 제공한 규제 대체 표현 지시 · 용어집(용어 예문 제외), `state` 3값(`available`은 항목 1개 이상일 때만), A+ 원문 카드는 출처 블록 근거를 블록별로 표시(칸 단위 합산 없음). 일부 원천만 확인된 옛 작업은 확인된 항목만(PM K1 12-08). 규제 검사 사유(`signals[]`)와 별개. 서버 흐름은 아래 「최초 번역근거(translationBasis)」 | 사용자 결정 12-08 · PM P2~P6 · PM 12-08(범위 축소 · K1) · FE C2~C5 동의 12-08 | `TextBlock.translationBasis` · `TranslationBasis` · `TranslationBasisDictionaryAlternative` · `TranslationBasisGlossaryTerm` | 구현(미병합) | `feature/translation-basis` |
 | 확인 기록 감사 로그 — 대상은 확정 요청의 필수 확인(`translation_failed`)뿐. 12월 규칙 · LLM 경고와 검사 실패 확인은 FE 화면에서만 하며 서버 기록 대상이 아니다(PM 12-02) | PM C3 · PM 12-02 | ConfirmRequest | 계약 확정·서버 구현 대기(대상·action 이름·revision 의미 미정) | 미정 |
 | 섹션 실행 실패 출력 — 인페인팅 실패 = 원본 위 번역문, 이전 성공 이미지가 있는 N5 재렌더 실패 = N6에서 확정 번역문으로 다시 렌더 | PM 11-04 | confirmReview 「섹션 실행 실패의 출력」 | 현행 | — |
 | 표시 결과 없이 렌더 시도가 실패한 섹션의 N5 원본 표시(화면 표시 조건 — N4 렌더 실패 판별이 아니다. N4 판별·N6 출력은 P14·P15) | PM 11-04·FE(client PR #44) | confirmReview 「섹션 실행 실패의 출력」·reviewPreview 「표시 결과가 없을 때」 | 화면 | — |
@@ -204,6 +205,65 @@ npx @redocly/cli@1 lint docs/openapi.yaml
 | HTTP `error.code` 15종 정리 — 서버 코드 11개를 공통 코드와 `details.reason`·`details.fields`로 변환(7.7) | FE 11-06 | `Error.details` | 구현 완료·서버 배포 대기 | `fix/int2-error-cancel-contract` |
 | 작업 취소 200 `{jobId, status}`·반복 취소 200·없는 작업/남의 작업 404 | FE 11-06 | jobCancel | 현행(서버 변경 없음, 명세·시험 보완) | `fix/int2-error-cancel-contract` |
 | `isExcluded` true·false·null 구분, null만으로 새 편집 차단 정책을 만들지 않음 | FE 11-06 | `TextBlock.isExcluded` | 현행 | — |
+
+#### 최초 번역근거(translationBasis) — F-CFM-04
+
+[F-CFM-04 · 사용자 결정 12-08 · PM P2~P6 · FE C2~C5 동의 12-08 · 구현(미병합)] 응답 계약(필드 · `state` · 정렬 · 중복)의 정본은 `openapi.yaml` `TextBlock.translationBasis` · `TranslationBasis`다. 이 절은 서버가 그 값을 만드는 흐름과 내부 기록만 적는다. 서버 반영 전 응답에는 키가 없다(FE 「—」).
+
+**두 기능은 별개다**
+- 규제 검사 사유 — 번역 **뒤** 검사가 만든 사유(`signals[]` · `judgmentReason` · `unverifiedConditions` · `llmCheck`). 최초 번역근거에 넣지 않는다.
+- 최초 번역근거 — 번역 **당시** 서버가 모델에 **제공한** 규제 대체 표현 지시 · 용어집 정보. AI가 만든 근거 문장이 아니다(성공한 번역의 AI 출력은 번역문뿐, 번역 출력 `reason`은 실패 사유). 반영 확인이 아니므로 「지시」 · 「제공」으로 설명한다(PM P3). AI 보고 `applied_instructions`는 넘긴 지시 ID 그대로라 계산에 쓰지 않는다.
+
+**원천(1.2.0 — PM P2)** — 현지 부적합 판정 사유 · AI 작성 근거 문장은 넣지 않는다.
+| 원천 | 읽는 곳 |
+|---|---|
+| 규제 대체 표현 지시(블록 · 사전 ID · 매칭 문자열) | 번역 시도 명세 `input_manifest.supply.instructions`(수정 불가 — 0008) |
+| 대체 표현 · 사유 · 조문 · 출처 주소 | 그 시도가 쓴 고정 사전 묶음(`supply.bundle_handoff_id` · `bundle_sha256` 대조) — 현재 사전이 아니다 |
+| 용어(강제 · 참고 — 예문 제외) | 번역 인계 `task_handoff.payload`의 내부 키 `basis`(아래) |
+
+**내부 키 `basis`(응답 계약 아님)**
+- 형식: `{rule: "translation-basis@2026-12-08.1", glossary_rules: <SELECT_RULES_VERSION>, blocks: {<block_key>: {glossary: [{glossary_id, term_ko, term_target, enforcement}]}}}`. 필수 = `rule` · `glossary_rules` · `blocks`. `blocks`에는 그 시도의 번역 대상 블록이 모두 있다(용어 0개면 빈 배열 — 「없음」과 「기록 없음」 구분).
+- `rule` = 이 형식과 블록별 선별 방식의 판. 형식 · 선별 방식이 바뀔 때만 올린다. 읽는 쪽은 아는 `rule`만 쓰고, **모르는 `rule`은 `basis` 없음과 같이** 다룬다.
+- 대체 표현 지시는 `basis`에 다시 넣지 않는다(시도 명세를 그대로 쓴다). 마이그레이션 · 새 테이블 · 열은 없고 JSONB 안 내부 키 1개 추가다. 모델 입력 · 명세 대조 · AI 계약은 바뀌지 않는다.
+- 보존 조건: ① 실행 때 고정 해시 대조를 통과해 **모델 호출에 넘긴 바로 그 공급**에서 만든다 ② 모델 호출 뒤 용어집을 다시 조회해 붙이지 않는다 ③ 조회 때는 **채택된 블록의 출처 인계**(`applied[].source_handoff`)의 `basis`만 쓴다(채택되지 않은 인계 · 다른 시도의 것은 보지 않음). `basis`가 없는 인계(배포 전 · 실패 인계)는 오류가 아니라 아래 옛 작업 경로다.
+- 이유: 조회 때 계산만으로는 용어집 재적재(행 `version` 증가 · 은퇴) 뒤 근거가 사라진다.
+
+**블록별 출처 찾기(「최초」 — PM P4)**
+- 실행 = `latest_run(job, 'downstream')`(가장 최근 하류 실행). N3 재진행은 새 실행이라 이전 실행 인계를 보지 않는다.
+- 그 실행 · 섹션의 `translate` 시도 중 채택 인계의 `verify_result.applied`를 인계 id 순으로 훑어 블록별 **마지막** 항목을 쓴다. `status=done`만 보지 않는다 — 부분 실패(TRANSLATE_PARTIAL) 인계도 채택이고 `applied`가 있다.
+- 부분 재번역에서 보존된 블록은 재시도 인계의 `preserved`에만 있어 원래 시도 항목이 남는다. 채택 전 재번역은 근거를 바꾸지 않는다. 현재 번역문 해시 · revision은 비교하지 않는다(셀러 편집 · 저장 · 재검사 뒤에도 유지).
+- 출처 인계 행이 없으면 근거를 만들지 않는다. 전체 취소 · 보관함 삭제는 `task_handoff`를 작업 단위로 지우므로 `basis`도 함께 지워지고, **남은 시도 명세(`supply.instructions`)만으로 복원하지 않는다.**
+
+**옛 작업(서버 반영 전 번역 — PM P6, 소급 저장 없음)**
+- 대체 표현: 시도 명세 `supply`가 있고 고정 묶음 대조가 맞으면 확인. 지시 규칙(`instructions_rule`) 이전 시도는 지시를 주지 않았으므로 「확인 · 0건」이다(확인 불가 아님).
+- 용어: 시도 명세의 선별 조건으로 재계산한 결과가 `glossary_sha256`과 같을 때만 확인. 선별 규칙 판 · 해시가 다르면 확인 불가 — 지금 용어집을 그때 공급으로 쓰지 않는다.
+- 원천 일부만 확인되면 **확인된 항목만** 낸다(PM K1 12-08). 확인하지 못한 원천의 항목은 만들지 않고, 별도 부분 표시 상태 · 필드 · 배지는 없다.
+
+**`state` 판정(블록)** — 위에서부터 처음 맞는 줄. 원인 코드는 시험용이며 응답에 나가지 않는다.
+| # | 경우 | `state` | 원인 코드 |
+|---|---|---|---|
+| 1 | 번역 대상 아님(라벨 · 로고 · 빈 원문 · 제외 판정 전) | null | `not_target` |
+| 2 | 채택 출처 있음 · 원천 모두 확인 · 항목 1개 이상 | `available` | `translated` |
+| 3 | 채택 출처 있음 · 원천 모두 확인 · 항목 0개 | `none` | `no_items` |
+| 4 | 채택 출처 있음 · 원천 일부 확인 불가 — 확인된 항목만(PM K1 12-08) | 확인된 항목 1개 이상 `available` · 0개 `none` | `partially_verified` |
+| 5 | 채택 출처 있음 · 원천 모두 확인 불가 | `none` | `record_unverified` |
+| 6 | 현재 실행에서 끝난 번역 시도가 이 블록을 실패로 남기고 이후 채택 없음(구조 · 호출 실패면 그 시도 대상 전체) — 셀러가 직접 입력해도 같음 | `not_applicable` | `translation_failed` |
+| 7 | 채택 출처 없음 · 실패 기록 없음 · 번역문 있음(옛 실행 · 출처 인계 형식 이전 · 기록 유실) | `none` | `record_missing` |
+| 8 | 채택 출처 없음 · 실패 기록 없음 · 번역문 없음(번역 전 · 진행 중 · 재시도 대기 · N3 재진행 직후) | null | `not_started` |
+- 4번은 응답에 부분 표시를 더하지 않는다 — 원인 코드 `partially_verified`는 내부(시험)용이다.
+- `available`은 항목이 1개 이상일 때만이다. 대조 · 중복 제거 뒤 0개면 `none` + `items: []`. null(1 · 8번)과 `not_applicable`(6번)은 항목이 비었다는 이유로 `none`으로 바꾸지 않는다.
+- 인식 실패: 서버에 블록 단위 인식 실패 상태는 없다. 번역 모델이 OCR 판독 불가로 번역을 실패하는 형태라 6번이다. 섹션 OCR 실패는 N2 실패라 N5 블록이 없다.
+- **근거 자료 확인 실패**(기록 없음 · 지원하지 않는 옛 형식 · 지문 불일치 · 저장 자료 모양을 해석하지 못함)는 그 블록 · 그 원천(지시 · 용어집)의 「확인 불가」로만 다룬다 — 4 · 5번. 확인된 항목은 남기고, 남는 항목이 없으면 `none`. 다른 블록 값은 그대로다(같은 고정 사전 묶음을 쓰는 블록들은 그 묶음의 지시만 함께 확인 불가). 모양을 해석하지 못한 경우 서버 로그에 종류 · 식별자(작업 · 블록 · 시도 · 인계 id)만 남기고 원문 · 번역문 · 자료 값은 남기지 않는다.
+- **근거를 읽지 못한 오류는 `none`이 아니다.** DB 오류 · 권한 오류 · 예상하지 못한 프로그램 오류는 성공 응답으로 숨기지 않는다: CFM-01 은 오류 응답. CFM-02 는 응답 `block`이 번역문 저장 · 수정 기록 · 재렌더 등록 · 멱등 기록과 한 트랜잭션이라 **저장 전체가 반영되지 않은 오류 응답**이다(저장만 되고 오류가 나가는 경우 없음 · 실패한 트랜잭션에서 계속하지 않음). 저장 검증(형식 422 · 404 · 상태 · revision · 배치 400/409)은 근거 계산 전에 정해져 근거 처리와 무관하다. 단 409 `REVISION_CONFLICT`의 `details.current`도 같은 블록 응답이라, 이때 근거를 읽지 못하면 오류 응답이 된다.
+
+**정렬 · 중복 · A+**
+- 블록: 대체 표현(원문에서 `sourceText` 처음 위치 → `itemKey`) → 용어 강제 → 용어 참고(매칭 시작 위치 → 용어 ID). 용어는 공급 전체가 아니라 그 블록 원문에 매칭된 것(`select_by_block` · 강제 용어 포함 억제 반영).
+- 중복 제거는 표시 필드가 **모두 같은 항목만** 합친다(대체 표현 `itemKey` · `sourceText` · `alternatives` · `reason` · `basisArticle` · `evidenceUrl`, 용어 `termKo` · `termTarget` · `enforcement`). 하나라도 다르면 둘 다 남긴다.
+- A+: 원문 카드는 출처 블록(`sourceBlockIds`)의 `/blocks` `TextBlock.translationBasis`를 블록별로 표시한다(칸 단위 합산 없음 — PM 12-08).
+
+**응답 연결 · 보존 기간**
+- 연결: blockList(CFM-01) · blockPatch(CFM-02) 응답과 충돌 `details.current`. 작업 단위로 한 번 계산한다(블록별 조회 없음).
+- 보존 기간: 정상 작업의 인계 행을 지우는 경로는 취소 · 보관함 삭제 · 자동 취소(꺼짐)뿐이다. 보존 기간 정책 문서는 확인하지 못했다 — 무기한 보존을 보장한다고 쓰지 않는다.
 
 ### 7.2 서버 미완료·의존 작업 추적
 

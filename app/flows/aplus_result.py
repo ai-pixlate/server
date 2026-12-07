@@ -83,8 +83,52 @@ def _slot(name: str, item_index: int | None, value: Any, where: str) -> SlotDraf
                      source_block_ids=_block_ids(list(value.origin_block_keys), f"{where}.{path}"))
 
 
-def draft_from_plan(plan: Any) -> ResultDraft:
-    """`AplusPlan`(status ok) → 저장할 모듈 · 슬롯 초안. 구성 실패(status failed)는 입력 오류 — 결과 판을 만들지 않는다."""
+def _empty_slot(name: str, item_index: int | None) -> SlotDraft:
+    """빠진 필수 글 칸의 빈 슬롯 — 문구 · 출처를 만들지 않는다(빈 문자열 · 출처 없음). 셀러가 N5 에서 채운다."""
+    path = name if item_index is None else f"items[{item_index}].{name}"
+    return SlotDraft(field=name, item_index=item_index, field_path=path, text="", source_block_ids=[])
+
+
+def missing_required_text_fields(module: Any, spec: Any) -> list[tuple[str, int | None]]:
+    """다른 구조 오류 없이 **필수 글 칸만** 빠진 모듈이면 그 칸 목록 (칸 이름, 항목 번호 | None), 아니면 [].
+
+    정본 README 7.9 ① 「필수 슬롯이 빠진 모듈은 자동으로 빼지 않고 N5에 보인다 — 셀러가 채우거나 그 모듈을 제외한다(PM 11-27 4-1)」 —
+    빠진 칸에 슬롯 행이 없으면 셀러가 채울 자리가 없다(FE 는 그 모듈을 그리지 못하고 확정은 통과해 N6 최종 렌더가 규격 오류로 실패했다 — job 101).
+    판정은 AI 오류 문장이 아니라 작업에 고정된 규격(`spec.requirements` — 배치 변형 · 모드 반영)과 실제 모듈 구조로 한다.
+    - 대상 칸: 모듈 칸 `required` 의 글 칸(`MODULE_TEXT_FIELDS`) · 항목 칸 `items.required` 에 이름이 그대로 있는 글 칸(`ITEM_TEXT_FIELDS` —
+      `a|b` 묶음은 글 칸 필수로 보지 않는다 · `empty_required_text_slots` 와 같은 규칙). 값이 None 인 칸만(빈 문자열 값은 AI 모델이 거절하므로 없다).
+    - 있는 항목의 칸만 본다 — 항목 자체가 없거나 모자라면(항목 수 · `items` 필수) 다른 구조 오류다. 항목을 만들지 않는다.
+    - 다른 구조 오류(템플릿 · 배치 · mode · 안 쓰는 칸 · 항목 수 · 필수 이미지 · 항목 필수 이미지 등)가 하나라도 있으면 [] — 빠진 글 칸에 자리표시
+      문구를 넣은 사본으로 AI 와 같은 검사(`pipeline.aplus.content.validate_module`)를 돌려 통과할 때만 그 칸들을 돌려준다(자리표시는 저장하지 않음).
+    """
+    from pipeline.aplus import content
+    from pipeline.types import AplusText
+
+    if module.template not in spec.template_ids:
+        return []
+    try:
+        req = spec.requirements(module.template, layout=module.layout, mode=module.mode)
+    except (ValueError, KeyError):  # 규격에 없는 배치 · 모드 조합 — 구조 오류
+        return []
+    missing: list[tuple[str, int | None]] = [(n, None) for n in MODULE_TEXT_FIELDS if n in req.required and getattr(module, n) is None]
+    if req.items is not None:
+        for i, it in enumerate(module.items):
+            missing += [(n, i) for n in ITEM_TEXT_FIELDS if n in req.items.required and getattr(it, n) is None]
+    if not missing:
+        return []
+    probe_text = AplusText(text="x")
+    items = [it.model_copy(update={n: probe_text for n, j in missing if j == i}) for i, it in enumerate(module.items)]
+    probe = module.model_copy(update={**{n: probe_text for n, j in missing if j is None}, "items": items})
+    return missing if not content.validate_module(probe, spec) else []
+
+
+def draft_from_plan(plan: Any, spec: Any = None) -> ResultDraft:
+    """`AplusPlan`(status ok) → 저장할 모듈 · 슬롯 초안. 구성 실패(status failed)는 입력 오류 — 결과 판을 만들지 않는다.
+
+    `spec`(작업에 고정된 규격)을 주면, 다른 구조 오류 없이 필수 글 칸만 빠진 모듈은 그 칸을 빈 슬롯으로 만든다
+    (`missing_required_text_fields` — 문구 · 출처는 만들지 않음 · 값이 있는 칸은 그대로). 그 빈 슬롯은 기존 빈 필수 칸 경로를 탄다:
+    FE 필수 칸 공란 경고 · 저장 차단, 확정 409 A7(`empty_required_text_slots`). 모듈 `errors`(공개 `state`)는 AI 판정 그대로 둔다.
+    `spec` 이 없으면 전과 같다(값이 있는 칸만 슬롯)."""
     if plan.status != "ok" or plan.slots is None:
         raise ValueError(f"구성 실패 결과로 결과 판을 만들지 않는다: {plan.status} · {plan.error}")
     modules, omitted, seen = [], [], set()
@@ -96,10 +140,13 @@ def draft_from_plan(plan: Any) -> ResultDraft:
             omitted.append(sp.slot)
             continue
         m, where = sp.module, f"slot{sp.slot}"
-        texts = [_slot(n, None, getattr(m, n), where) for n in MODULE_TEXT_FIELDS if getattr(m, n) is not None]
+        fill = set(missing_required_text_fields(m, spec)) if spec is not None else set()
+        texts = [_slot(n, None, getattr(m, n), where) if getattr(m, n) is not None else _empty_slot(n, None)
+                 for n in MODULE_TEXT_FIELDS if getattr(m, n) is not None or (n, None) in fill]
         colors: list[tuple[int, str]] = []
         for i, it in enumerate(m.items):
-            texts += [_slot(n, i, getattr(it, n), where) for n in ITEM_TEXT_FIELDS if getattr(it, n) is not None]
+            texts += [_slot(n, i, getattr(it, n), where) if getattr(it, n) is not None else _empty_slot(n, i)
+                      for n in ITEM_TEXT_FIELDS if getattr(it, n) is not None or (n, i) in fill]
             if getattr(it, "color", None) is not None:  # 구성 모델 출력 그대로(AI 정규화 #RRGGBB — 여기서 다시 고르거나 고치지 않는다)
                 colors.append((i, it.color))
         modules.append(ModuleDraft(position=sp.slot, template=m.template, layout=m.layout, mode=m.mode, mirror=m.mirror,
@@ -211,6 +258,7 @@ def empty_required_text_slots(db: Session, job_id: int) -> list[int]:
       보관 바이트의 해시가 고정 값과 다르거나(`PinnedSpecMismatch`), 규격 형식 검사를 통과하지 못하면(`AplusSpecError`) 이 경우다.
       이미지의 규격 등 다른 판으로 대체하지 않는다(AI-36). 결과 판이 없는(원본) 작업 · 포함 모듈 0개는 판 고정을 읽지 않으므로 해당 없다.
     - 슬롯 행이 아예 없는 필수 칸(AI 칸 규칙 위반 — 모듈 `state` error)은 가리킬 슬롯 id 가 없어 여기서 내지 않는다(FE 도 값이 있는 칸만 목록에 둔다).
+      다른 구조 오류 없이 필수 글 칸만 빠진 모듈은 채택 때 그 칸을 빈 슬롯으로 저장하므로(`draft_from_plan` spec — 12-07) 여기서 빈 칸으로 잡힌다.
     """
     from app.flows import aplus_pin
 
@@ -254,3 +302,54 @@ def slot_check_state(result: Mapping[str, Any]) -> dict[str, Any]:
     if result.get("complete"):
         return {"state": "settled", "reasons": []}
     return {"state": "failed", "reasons": list(result.get("incomplete_reasons") or ["incomplete"])}
+
+
+def missing_required_text_rows(db: Session, job_id: int) -> list[int]:
+    """확정 차단용(PM 11-27 4-1 · 12-07 사용자 결정) — 포함(bucket include) 모듈 중 필수 글 칸의 **슬롯 행 자체가 없는** 모듈 id(자리 순서).
+
+    `empty_required_text_slots`(A7 — 행은 있고 문구가 빈 칸)가 보지 않는 나머지다. 행이 없는 칸은 셀러가 채울 수 없으므로 남는 길은 그 모듈의
+    제외다(README 7.9 ① 「셀러가 채우거나 그 모듈을 제외한다」). 확정 응답은 reason 없는 409 INVALID_STATE — 가리킬 슬롯 id 가 없어 A7 의
+    `textSlotIds` 를 쓰지 않는다(모듈 id 를 넣거나 없는 id 를 만들지 않는다).
+    - 입력 · 근거는 A7 과 같다: 포함 모듈의 현재 저장값 + 작업에 고정된 규격(`job_aplus_pin`). 결과 판이 없거나 포함 모듈이 없으면 [] ·
+      판정 근거가 없으면 `RequiredSlotBasisMissing`(A7 과 같이 확정을 막는다). 제외 모듈은 보지 않는다(복원하면 다시 본다).
+    - 모듈 칸: `requirements(template, layout, mode).required` 의 글 칸(`MODULE_TEXT_FIELDS`) 중 그 모듈에 `item_index` 없는 행이 없는 칸.
+    - 항목 칸: `items.required` 에 그 이름 그대로 있는 글 칸(`ITEM_TEXT_FIELDS` — `a|b` 묶음은 A7 과 같이 보지 않음) × **이미 있는 항목 번호만**.
+      항목 번호 = 그 모듈의 텍스트 슬롯 · 이미지 칸(`aplus_image_slot`) · 항목 색(`aplus_item_color`) 행의 `item_index` 합집합(FE `slot-assembly`
+      `declared` 와 같음). 없는 반복 항목을 만들어 보지 않는다 — 항목 수 부족은 여기서 막지 않는다.
+    - 필수 칸은 A7 과 같이 배치 변형 · 모드를 반영한 `requirements` 로 정한다. 규격에 없는 템플릿은 보지 않는다(필수라고 추측하지 않음).
+      이미지 칸 · 금지 배치 · 항목 수 오류 · 모듈 `state` 자체로는 막지 않는다(그 정책은 이 판정 밖).
+    """
+    from app.flows import aplus_pin
+    from pipeline.aplus.spec import AplusSpecError
+
+    modules = db.execute(text(
+        "SELECT m.id, m.template, m.layout, m.mode FROM aplus_module m JOIN aplus_result r ON r.id = m.result_id "
+        "WHERE r.job_id = :j AND m.bucket = 'include' ORDER BY m.position"), {"j": job_id}).mappings().all()
+    if not modules:
+        return []
+    pin = aplus_pin.job_pin(db, job_id)
+    if pin is None:
+        raise RequiredSlotBasisMissing(f"작업 {job_id} 에 A+ 판 고정이 없다")
+    try:
+        spec = aplus_pin.load_pinned_spec(pin["raw"], pin["spec_sha256"])
+    except (aplus_pin.PinnedSpecMismatch, AplusSpecError) as e:
+        raise RequiredSlotBasisMissing(f"작업 {job_id} 의 고정 규격을 쓸 수 없다 — {e}") from e
+    ids = [m["id"] for m in modules]
+    texts = db.execute(text("SELECT module_id, field, item_index FROM aplus_text_slot WHERE module_id = ANY(:m)"), {"m": ids}).all()
+    items = db.execute(text(
+        "SELECT module_id, item_index FROM aplus_text_slot WHERE module_id = ANY(:m) AND item_index IS NOT NULL "
+        "UNION SELECT module_id, item_index FROM aplus_image_slot WHERE module_id = ANY(:m) AND item_index IS NOT NULL "
+        "UNION SELECT module_id, item_index FROM aplus_item_color WHERE module_id = ANY(:m)"), {"m": ids}).all()
+    have = {(r.module_id, r.field, r.item_index) for r in texts}
+    out: list[int] = []
+    for m in modules:
+        if m["template"] not in spec.template_ids:
+            continue
+        req = spec.requirements(m["template"], layout=m["layout"], mode=m["mode"])
+        missing = any(f in req.required and (m["id"], f, None) not in have for f in MODULE_TEXT_FIELDS)
+        if not missing and req.items is not None:
+            indexes = sorted(i for mid, i in items if mid == m["id"])
+            missing = any(f in req.items.required and (m["id"], f, i) not in have for i in indexes for f in ITEM_TEXT_FIELDS)
+        if missing:
+            out.append(m["id"])
+    return out

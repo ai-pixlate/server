@@ -438,15 +438,16 @@ def _add_image_slot(e, env, module, field_path, item_index, data):
               m=module, ix=item_index, p=field_path, k=key, s=sha, b='{"x": 0, "y": 0, "w": 40, "h": 30}')[0]["id"]
 
 
-def _add_module(rid, position, bucket):
+def _add_module(rid, position, bucket, template="1A"):
     return _q("INSERT INTO aplus_module (result_id, position, state, template, layout, mode, mirror, bucket) "
-              "VALUES (:r, :p, 't-state', '1A', 'default', NULL, false, :b) RETURNING id", r=rid, p=position, b=bucket)[0]["id"]
+              "VALUES (:r, :p, 't-state', :t, 'default', NULL, false, :b) RETURNING id", r=rid, p=position, b=bucket, t=template)[0]["id"]
 
 
 @pytest.fixture
 def files_job(mjob, pinned, env):
-    """m1 = 글 칸 2 · 이미지 칸 2(image · items[0].image) / m4 = 글 칸 1(선택 칸 빈 문구) · 이미지 0 /
-    m5 = 제외(글 칸 1 · 이미지 1) / m6 = 포함 · 글 칸 0 · 이미지 1."""
+    """m1 = 글 칸 2 · 이미지 칸 2(image · items[0].image) / m4 = 글 칸 2(필수 headline · 선택 칸 body 빈 문구) · 이미지 0 /
+    m5 = 제외(글 칸 1 · 이미지 1) / m6 = 포함 · 글 칸 0 · 이미지 1 — 모듈 필수 글 칸이 없는 2B(항목 0개라 항목 필수 칸도 없음).
+    포함 모듈은 고정 규격의 필수 글 칸 행을 가져야 확정된다(B-1) — 글 칸 0개 모듈은 필수 글 칸 없는 템플릿으로 둔다."""
     e = mjob
     _real_crop(e, env)
     _add_image_slot(e, env, e["m1"], "items[0].image", 0, b"crop-bytes-2")
@@ -455,9 +456,9 @@ def files_job(mjob, pinned, env):
     _q("INSERT INTO aplus_text_slot (module_id, field, item_index, field_path, text, text_origin, source_block_ids, revision) "
        "VALUES (:m, 'headline', NULL, 'headline', 'h5', 't-origin', '{}', 1)", m=m5)
     _add_image_slot(e, env, m5, "image", None, b"crop-bytes-excluded")
-    m6 = _add_module(rid, 6, "include")
+    m6 = _add_module(rid, 6, "include", template="2B")
     _add_image_slot(e, env, m6, "image", None, b"crop-bytes-6")
-    empty_slot = _q("SELECT id FROM aplus_text_slot WHERE module_id = :m", m=e["m4"])[0]["id"]
+    empty_slot = _q("SELECT id FROM aplus_text_slot WHERE module_id = :m AND field = 'body'", m=e["m4"])[0]["id"]
     _q("UPDATE aplus_text_slot SET text = '' WHERE id = :t", t=empty_slot)  # 선택 칸 빈 문구(시험 표본 — 필수 여부는 보지 않는다)
     _confirm(e, env)
     assert _finals(e["job"])[-1]["status"] == "done"
@@ -490,8 +491,8 @@ def test_csv_file_columns_rows_and_zip_entries_both_ways(files_job, env):
     assert (rep[c["textSlotId"]], rep[c["fieldPath"]], rep[c["text"]]) == ("", "", "")
     # NN = displayOrder 그대로 — m5(displayOrder 3)가 제외라 m6 은 04(빈 번호 03)
     assert (rep[c["bakedFile"]], rep[c["imageFiles"]]) == ("baked/module_04.png", "images/module_04_image_crop.png")
-    (m4,) = by_mod[str(e["m4"])]  # 슬롯 있는 빈 문구 = 그 슬롯의 정상 행(대표 행과 구분)
-    assert (m4[c["textSlotId"]], m4[c["text"]]) == (str(e["empty_slot"]), "") and m4[c["fieldPath"]]
+    (m4,) = [r for r in by_mod[str(e["m4"])] if r[c["textSlotId"]] == str(e["empty_slot"])]  # 슬롯 있는 빈 문구 = 그 슬롯의 정상 행(대표 행과 구분)
+    assert m4[c["text"]] == "" and m4[c["fieldPath"]] == "body" and len(by_mod[str(e["m4"])]) == 2  # headline 행 + 빈 body 행
     assert m4[c["imageFiles"]] == ""  # 이미지 0개 모듈 = 빈칸
     m1_images = by_mod[str(e["m1"])][0][c["imageFiles"]].split(";")
     assert len(m1_images) == 2 and m1_images[1] == "images/module_01_items-0-image_crop.png"  # 칸 id 순서 · 칸 이름 규칙(합의 FE 12-04)

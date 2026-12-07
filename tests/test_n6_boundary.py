@@ -25,8 +25,16 @@ from tests.test_n6_return import _return
 TEST_CODE = "IMAGE_BOUNDARY_EXCEEDED"  # 정본 값(docs/openapi.yaml FIN-01 · JobAsyncTaskItem.errorCode)
 
 
-def test_error_code_is_the_canonical_value():
-    assert boundary.ERROR_CODE == TEST_CODE and boundary.enforced()
+def test_release_default_is_switched_off():
+    """1.2.0(12-08) 기본값은 꺼짐 — 경계 이탈은 판정 · 내부 기록만 하고 N6 를 실패시키지 않는다."""
+    assert boundary.ERROR_CODE is None and not boundary.enforced()
+
+
+@pytest.fixture(autouse=True)
+def _boundary_on(request, monkeypatch):
+    """이 파일의 N6 사례는 다시 켤 때의 동작(켜짐 = TEST_CODE)을 지킨다. 꺼짐 동작은 사례 안에서 None 으로 따로 본다."""
+    if request.node.name != "test_release_default_is_switched_off":
+        monkeypatch.setattr(boundary, "ERROR_CODE", TEST_CODE)
 
 
 # ---- 순수 판정(DB 없음) ----------------------------------------------------------------------------------------------
@@ -218,6 +226,23 @@ def test_clip_is_recorded_but_not_failed_when_switched_off(env, html_render_sess
     assert boundary.clip_block_ids(p["renders"][str(secs[-1])]["boundary"]) == [last]
     (src,) = p["stacks"]
     assert p["boundary"][src]["violationBlockIds"] == [last] and p["targets"][src]  # 마지막 섹션 아래 = 최종 이미지 밖
+    assert _deliv(ids["job"])  # 잘린 결과도 산출물이 생긴다(1.2.0 꺼짐)
+    item = _render_item(ids)
+    assert (item["status"], item["errorCode"]) == ("done", None)
+
+
+@requires_db
+def test_switched_off_clip_with_other_render_failure_still_fails_with_that_code(env, ctl, html_render_session, monkeypatch):
+    """꺼짐 상태에서도 경계 이탈이 아닌 렌더 실패는 그대로 실패 — 오류 코드 · 재시도는 그 실패의 것(경계 코드로 바뀌지 않음) · 산출물 없음."""
+    monkeypatch.setattr(boundary, "ERROR_CODE", None)
+    ids = _to_n5(env)
+    secs = _secs(ids["job"])
+    html_render_session.measure_override[_blocks_by_section(ids)[secs[0]][0]["id"]] = _clip_bottom()
+    ctl["fail"] = {secs[1]}
+    _confirm(env, ids)
+    item = _render_item(ids)
+    assert (item["status"], item["errorCode"], item["retryable"]) == ("failed", "RENDER_UNEXPECTED", True)
+    assert _state(ids)[:2] == ("failed", "N6") and not _deliv(ids["job"])
 
 
 @requires_db
@@ -282,8 +307,10 @@ def test_boundary_failure_publishes_no_detail(env, html_render_session):
 
 
 @requires_db
-def test_ordinary_render_failure_keeps_existing_retry(env, ctl, html_render_session):
-    """경계 이탈이 아닌 렌더 실패(측정 실패 RENDER_UNEXPECTED)는 기존 그대로 — 재시도 가능 · FIN-01 202 · 재시도에서 성공."""
+@pytest.mark.parametrize("code", [TEST_CODE, None])
+def test_ordinary_render_failure_keeps_existing_retry(env, ctl, html_render_session, monkeypatch, code):
+    """경계 이탈이 아닌 렌더 실패(측정 실패 RENDER_UNEXPECTED)는 기존 그대로 — 재시도 가능 · FIN-01 202 · 재시도에서 성공. 켜짐 · 꺼짐 같음."""
+    monkeypatch.setattr(boundary, "ERROR_CODE", code)
     ids = _to_n5(env)
     secs = _secs(ids["job"])
     ctl["fail"] = {secs[1]}

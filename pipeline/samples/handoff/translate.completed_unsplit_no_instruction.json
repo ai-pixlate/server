@@ -659,9 +659,9 @@
         "temperature": 0,
         "timeout_s": 60
       },
-      "prompt_sha256": "907dee850908342be12c4c53ca6e2ee341a7403ca087b44fb84b01e0774968a2"
+      "prompt_sha256": "e807242c005949424f5ded3949ad867eb1e6ee5abf0bd66b8a638bdcce6d63d3"
     },
-    "input_manifest_sha256": "75c632bb9aac38be31f7859fed196067ecd7d11154ba0a7c704e3dc6d32f0d95",
+    "input_manifest_sha256": "42904aa2ad6027f39520f380d48e30b7038dd969afcc2ad87a908d8f85f79bc4",
     "outcome": "completed",
     "target_count": 3,
     "skip_reason": null,
@@ -720,7 +720,7 @@
     },
     "diagnostics": {
       "payload_sha256": "da7411e8f118cbcaceb8b9ba65c21505d939ffe3ed8c9d1430c0276a2673603d",
-      "prompt_sha256": "907dee850908342be12c4c53ca6e2ee341a7403ca087b44fb84b01e0774968a2",
+      "prompt_sha256": "e807242c005949424f5ded3949ad867eb1e6ee5abf0bd66b8a638bdcce6d63d3",
       "model": {
         "model": "gemini-3.8-flash",
         "temperature": 0,

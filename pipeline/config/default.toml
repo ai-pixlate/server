@@ -128,7 +128,7 @@ weight_min_glyph_px = 25       # 굵기 — 글자 높이가 이 값 미만인 �
 [translate]                    # ⑧ 로컬라이징 번역
 model = "gemini-3.8-flash"
 glossary = "rag"               # 용어는 BE가 검색해 실행 입력으로 공급한다(contract 5.1). AI가 검색하지 않는다
-prompt_path = "pipeline/prompts/translate.md"   # 초안 v1(실측 전). 확정은 #11 기술검증 후. 상대 경로는 레포 루트 기준
+prompt_path = "pipeline/prompts/translate.md"   # v4(2026-12-04 채택, 선별 20섹션 실측). 상대 경로는 레포 루트 기준
 temperature = 0                # 개발용 잠정값(③-1 · ④와 같은 계열)
 timeout_s = 90                 # 개별 API 요청 제한(초). 사용자 확정 · BE 동의 전달 2026-11-27
 

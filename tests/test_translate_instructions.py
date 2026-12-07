@@ -106,7 +106,9 @@ def _patch_supply(monkeypatch, bundle):
     glossary = {"status": "ok", "version": "db-sha256:0", "reason": None, "terms": []}
     monkeypatch.setattr(ds, "_run_scope", lambda db, run_id: {"analysis_task_id": 5, "target_lang": "en"})
     monkeypatch.setattr(ds, "_analysis_bundle", lambda db, aid: (7, bundle))
-    monkeypatch.setattr(ds, "_glossary_supply", lambda db, lang, sid, targets: (glossary, {"rules": "r", "target_lang": "en"}))
+    # 공급 · 근거가 같은 조회 행을 쓰도록 나뉜 함수(_glossary_supply_rows → (공급, 선별 입력, 행))를 바꾼다
+    monkeypatch.setattr(ds, "_glossary_supply_rows",
+                        lambda db, lang, sid, targets: (glossary, {"rules": "r", "target_lang": "en"}, []))
     return glossary
 
 

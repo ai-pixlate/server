@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app import edit_idempotency as idem
 from app import layout_adjust as layout
-from app import llm_review, render, s3
+from app import llm_review, render, s3, translation_basis
 from app.db import get_db
 from app.flows import preview_view, text_check
 from app.flows.common import VISIBLE, has_source, json_value
@@ -29,7 +29,8 @@ def _require_job_owned(db: Session, job_id: int, seller_id: int) -> None:
         raise HTTPException(status_code=404, detail="job not found")
 
 
-def _block_dict(r, signals: dict, fps: dict, checks: dict | None = None, llm_checks: dict | None = None) -> dict:
+def _block_dict(r, signals: dict, fps: dict, checks: dict | None = None, llm_checks: dict | None = None,
+                bases: dict | None = None) -> dict:
     adj = layout.parse(r["layout_adjust"])
     return {
         "id": r["id"],
@@ -61,6 +62,8 @@ def _block_dict(r, signals: dict, fps: dict, checks: dict | None = None, llm_che
         "check": text_check.public_check((checks or {}).get(r["id"])),
         # LLM 규제 판정 상태(규칙 check 와 같은 모양 · 독립 · 확정을 막지 않음) — 활성 LLM 검사가 없거나 검사 대상 밖이면 null
         "llmCheck": text_check.public_check((llm_checks or {}).get(r["id"])),
+        # 최초 번역근거(F-CFM-04 · app.translation_basis) — 번역 당시 제공한 지시 · 용어집. 위 signals(번역 뒤 검사)와 섞지 않는다
+        "translationBasis": (bases or {}).get(r["id"]),
     }
 
 
@@ -98,7 +101,8 @@ def _blocks(db: Session, job_id: int, *, section_id: Optional[int] = None, block
     fps = preview_view.section_fingerprints(preview_view.PreviewContext(db, job_id), secs) if secs else {}
     checks = text_check.job_block_states(db, job_id)
     llm_checks = llm_review.job_block_states(db, job_id)
-    return [_block_dict(r, signals, fps, checks, llm_checks) for r in rows]
+    bases = translation_basis.for_blocks(db, job_id, [dict(r) for r in rows])
+    return [_block_dict(r, signals, fps, checks, llm_checks, bases) for r in rows]
 
 
 # ── CFM-01: 실제 DB ───────────────────────────────────────────────

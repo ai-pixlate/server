@@ -566,19 +566,30 @@ def select_glossary(rows: list[dict[str, Any]], targets: list[dict[str, Any]], s
             "terms": terms}
 
 
-def _glossary_supply(db: Session, lang: str, sid: int, targets: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any]]:
-    """용어집 공급 — 대상 언어·적용 분류 행에서 이번 대상 블록에 나오는 용어만(통합 D10, PR #56 임시 '대상 언어 전체'를 대체).
-    반환: (AI에 넘길 공급, 공급 지문에 넣을 선별 입력)."""
+def glossary_rows(db: Session, lang: str, cats: list[str]) -> list[dict[str, Any]]:
+    """공급 후보 용어집 행(id 순). 공급 조회와 옛 인계 근거 재계산(app.translation_basis)이 같은 조회를 쓴다."""
+    return [dict(r) for r in db.execute(
+        text("SELECT id, term_ko, term_target, enforcement, internal_category, version, term_kind FROM glossary "
+             "WHERE target_lang = :l AND internal_category = ANY(:c) AND retired_at IS NULL ORDER BY id"),
+        {"l": lang, "c": cats},
+    ).mappings().all()]
+
+
+def _glossary_supply_rows(db: Session, lang: str, sid: int,
+                          targets: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any], list[dict[str, Any]]]:
     from pipeline import glossary as gl
 
     cats = _glossary_categories(db, sid)
     selection = {"rules": gl.SELECT_RULES_VERSION, "target_lang": lang, "categories": cats}
-    rows = db.execute(
-        text("SELECT id, term_ko, term_target, enforcement, internal_category, version, term_kind FROM glossary "
-             "WHERE target_lang = :l AND internal_category = ANY(:c) AND retired_at IS NULL ORDER BY id"),
-        {"l": lang, "c": cats},
-    ).mappings().all()
-    return select_glossary([dict(r) for r in rows], targets, selection), selection
+    rows = glossary_rows(db, lang, cats)
+    return select_glossary(rows, targets, selection), selection, rows
+
+
+def _glossary_supply(db: Session, lang: str, sid: int, targets: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """용어집 공급 — 대상 언어·적용 분류 행에서 이번 대상 블록에 나오는 용어만(통합 D10, PR #56 임시 '대상 언어 전체'를 대체).
+    반환: (AI에 넘길 공급, 공급 지문에 넣을 선별 입력)."""
+    glossary, selection, _ = _glossary_supply_rows(db, lang, sid, targets)
+    return glossary, selection
 
 
 def _translate_instructions(db: Session, sid: int, target_ids: set[int], bundle: dict[str, Any]) -> list[dict[str, Any]]:
@@ -613,12 +624,16 @@ def _translate_instructions(db: Session, sid: int, target_ids: set[int], bundle:
 def _translate_supply(db: Session, run_id: int, sid: int, targets: list[dict[str, Any]], *,
                       instructions: bool = True) -> dict[str, Any]:
     """instructions=False: 표현 지시 활성화 전 공급 규칙(지시 없음) — 그 전에 만든 시도의 대조·실행에만 쓴다."""
+    from app import translation_basis
+
     scope = _run_scope(db, run_id)
     hid, bundle = _analysis_bundle(db, scope["analysis_task_id"])
-    glossary, selection = _glossary_supply(db, scope["target_lang"], sid, targets)
+    glossary, selection, grows = _glossary_supply_rows(db, scope["target_lang"], sid, targets)
     ins = _translate_instructions(db, sid, {r["id"] for r in targets}, bundle) if instructions else []
+    # basis_glossary: 같은 조회 행 · 같은 공급에서 만든 블록별 용어(최초 번역근거). _supply_ref(지문) · 모델 입력에는 들어가지 않는다
     return {"bundle_handoff_id": hid, "bundle": bundle, "glossary": glossary, "glossary_selection": selection,
-            "instructions": ins, "instructions_rule": INSTRUCTIONS_RULE if instructions else None}
+            "instructions": ins, "instructions_rule": INSTRUCTIONS_RULE if instructions else None,
+            "basis_glossary": translation_basis.glossary_blocks(grows, targets, glossary)}
 
 
 def _supply_ref(supply: dict[str, Any]) -> dict[str, Any]:
@@ -686,9 +701,13 @@ def execute_translate(attempt_id: int) -> dict[str, Any]:
             return {"attemptId": attempt_id, "ran": True, "leaseLost": True}
         if not isinstance(out, ai_adapters.TranslateOutcome):
             out = ai_adapters.TranslateOutcome.model_validate(out)
+        # basis: 모델 호출에 넘긴 바로 그 공급(위 고정 해시 대조 통과)에서 만든 최초 번역근거 — 호출 뒤 용어집을 다시 읽지 않는다
         env = Envelope(outcome="done", target_count=len(m["targets"]), input_fingerprint=lease.fingerprint,
-                       impl_version=tr.impl_version, payload={"translate": out.model_dump(mode="json")})
+                       impl_version=tr.impl_version,
+                       payload={"translate": out.model_dump(mode="json"), "basis": translation_basis.basis_record(supply)})
         return report(attempt_id, submit(lease, env))
+
+    from app import translation_basis
 
     return _guard(attempt_id, work)
 

@@ -31,6 +31,8 @@ MAX_LINE = 64 * 1024
 SECRET_ENV = (
     "DATABASE_URL", "CELERY_BROKER_URL", "CELERY_RESULT_BACKEND", "REDIS_PASSWORD", "JWT_SECRET",
     "GEMINI_API_KEY", "S3_BUCKET", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
+    # 서버 렌더 → FE 내부 렌더 경로 인증 값(12-07 — Playwright 오류 문구가 요청 머리글째 기록된 사례)
+    "PIXLATE_INTERNAL_RENDER_TOKEN",
 )
 
 PATTERNS = [
@@ -44,6 +46,8 @@ PATTERNS = [
     (re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"), "<redacted-aws-key-id>"),
     (re.compile(r"\bAIza[0-9A-Za-z_\-]{35}\b"), "<redacted-api-key>"),
     (re.compile(r"(?i)\b(password|passwd|pwd|secret|token|api[_-]?key|requirepass)\b(\s*[=:]\s*|\s+)([^\s,;'\"]+)"), r"\1\2<redacted>"),
+    # 내부 렌더 인증 머리글(값이 이 프로세스 환경에 없어도 — 예: 다른 값으로 바뀐 뒤 남은 줄)
+    (re.compile(r"(?i)\b(x-pixlate-internal-render)(\s*[=:]\s*)([^\s,;'\"]+)"), r"\1\2<redacted>"),
     # IPv4
     (re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?\b"), "<ip>"),
 ]

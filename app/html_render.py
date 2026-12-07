@@ -26,9 +26,11 @@ import hashlib
 import io
 import logging
 import os
+import re
 import threading
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 log = logging.getLogger(__name__)
 
@@ -44,6 +46,16 @@ APLUS_READY_KEYS = ("aplusDesignVersion", "aplusDesignSha256", "aplusRendererVer
 APLUS_VIEWPORT = {"width": 1280, "height": 900}  # FE 1f14e6e 서버 실측(155칸) 때의 창 크기 — 모듈 캔버스 970×300 보다 크다
 TOKEN_HEADER = "x-pixlate-internal-render"
 INTERNAL_PREFIX = "/internal/"  # FE 가 토큰을 확인하는 경로(FE `proxy.ts` matcher) — 토큰은 여기에만 싣는다
+_TOKEN_HEADER_RE = re.compile(re.escape(TOKEN_HEADER) + r"""\s*[:=]\s*[^\s,;'"]+""", re.I)
+
+
+def scrub(text: str) -> str:
+    """로그 · 사유에 싣는 문자열에서 내부 렌더 토큰을 가린다 — 값 자체와 `x-pixlate-internal-render: …` 머리글 형태 둘 다.
+    Playwright 오류 문구(call log)는 보낸 요청 머리글을 그대로 담는다(12-07 V1 재현)."""
+    tok = os.environ.get("PIXLATE_INTERNAL_RENDER_TOKEN", "")
+    if tok:
+        text = text.replace(tok, "<redacted>")
+    return _TOKEN_HEADER_RE.sub(TOKEN_HEADER + ": <redacted>", text)
 BG_PREFIX = "http://render.local/bg/"
 FONT_PREFIX = "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/"
 FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts" / "pretendard-web-1.3.9"
@@ -151,7 +163,18 @@ class _Session:
             # /_next 파일이 막힌다(12-03 FE 8ba8ca70 실측) — 그래서 같은 원점은 전부 같은 방식으로 받는다.
             internal = url.startswith(fe_origin() + INTERNAL_PREFIX)
             headers = {**request.headers, TOKEN_HEADER: os.environ.get("PIXLATE_INTERNAL_RENDER_TOKEN", "")} if internal else None
-            route.fulfill(response=route.fetch(headers=headers, max_redirects=0))
+            try:
+                route.fulfill(response=route.fetch(headers=headers, max_redirects=0))
+            except Exception as e:  # noqa: BLE001 — FE 꺼짐 · 연결 거부 · 시간 초과 · 페이지/컨텍스트 닫힘
+                # route.fetch 오류 문구(Playwright call log)에는 보낸 요청 머리글 — 내부 렌더 토큰 — 이 그대로 들어간다. 처리기 밖으로
+                # 내보내면 Playwright 가 'Error occurred in event listener' 로 예외를 통째로 기록한다(12-07 V1 재현). 여기서 받아
+                # 오류 종류 · 경로 · 가린 첫 줄만 남기고 요청을 실패로 끝낸다 — 페이지 열기는 시간 초과를 기다리지 않고 기존 사유 경로로 실패한다.
+                first = scrub((str(e).strip().splitlines() or [""])[0])[:160]
+                log.warning("FE 원점 요청 실패(%s) path=%s internal=%s — %s", e.__class__.__name__, urlsplit(url).path[:120], internal, first)
+                try:
+                    route.abort()
+                except Exception as e2:  # noqa: BLE001 — 페이지 · 컨텍스트가 이미 닫힘
+                    log.info("FE 원점 요청 중단 실패(%s) path=%s", e2.__class__.__name__, urlsplit(url).path[:120])
             return
         if url.startswith(BG_PREFIX):
             body = self.backgrounds.get(url[len(BG_PREFIX):])
@@ -271,8 +294,8 @@ class _Session:
                 return str(e)
             except Exception as e:  # noqa: BLE001 — 브라우저 기동 실패 · 브라우저 종료 · FE 이름 풀이 실패 — 다음 확인에서 새로 띄운다
                 self.close()
-                # 운영 로그에서 원인을 알 수 있게 첫 줄만 붙인다(토큰은 요청 헤더에만 있어 이 메시지에 들어가지 않는다)
-                first = (str(e).strip().splitlines() or [""])[0][:120]
+                # 운영 로그에서 원인을 알 수 있게 첫 줄만 붙인다(가림을 거친 뒤 — 오류 문구에 요청 머리글이 섞여도 토큰은 남지 않는다)
+                first = scrub((str(e).strip().splitlines() or [""])[0])[:120]
                 return f"내부 렌더 열기 오류: {e.__class__.__name__}" + (f" — {first}" if first else "")
 
     # -- A+ 모듈 측정 ---------------------------------------------------------------------------------------

@@ -452,3 +452,82 @@ def test_fake_session_png_is_background(html_render_session):
     with Image.open(io.BytesIO(res.png)) as im:
         assert im.size == (40, 30)
     assert html_render_session.calls[0]["blocks"][0]["blockId"] == 1
+
+
+# --- 내부 렌더 토큰이 로그에 남지 않음(12-07 V1 재현: FE 무응답 → route.fetch 예외 → Playwright 'Error occurred in event listener') ---
+FAKE_TOKEN = "FAKE-RENDER-TOKEN-7f3a9c41"  # 식별용 가짜 값(비밀 아님) — 로그에 이 문자열이 있으면 노출
+
+
+def _call_log_error(token):
+    """Playwright route.fetch 오류 문구 모양: 첫 줄 + call log(보낸 요청 머리글 포함)."""
+    return RuntimeError(
+        "Route.fetch: connect ECONNREFUSED 10.0.0.5:3000\nCall log:\n"
+        "  - → GET http://pixlate-fe:3000/internal/typeset-render\n"
+        "    - user-agent: Mozilla/5.0\n"
+        f"    - {html_render.TOKEN_HEADER}: {token}\n"
+    )
+
+
+class _FailingRoute(_Route):
+    def __init__(self, err, abort_err=None):
+        super().__init__()
+        self.err, self.abort_err = err, abort_err
+
+    def fetch(self, headers=None, max_redirects=None):
+        self.calls.append(("fetch", headers, max_redirects))
+        raise self.err
+
+    def abort(self):
+        self.calls.append(("abort",))
+        if self.abort_err:
+            raise self.abort_err
+
+
+def test_route_fetch_failure_logs_cause_without_token(env, monkeypatch, caplog):
+    monkeypatch.setenv("PIXLATE_INTERNAL_RENDER_TOKEN", FAKE_TOKEN)
+    s = html_render._Session()
+    r = _FailingRoute(_call_log_error(FAKE_TOKEN))
+    with caplog.at_level("INFO"):
+        s._route(r, _Req("http://pixlate-fe:3000/internal/typeset-render?x=1"))  # 예외가 처리기 밖으로 나가지 않는다
+    # 오류 경로가 실제로 실행됐다: 토큰을 실은 fetch → 실패 → abort, 그리고 경고 한 줄
+    assert r.calls[0][0] == "fetch" and r.calls[0][1][html_render.TOKEN_HEADER] == FAKE_TOKEN and r.calls[-1] == ("abort",)
+    recs = [x for x in caplog.records if x.name == "app.html_render" and "FE 원점 요청 실패" in x.getMessage()]
+    assert len(recs) == 1 and recs[0].levelname == "WARNING"
+    msg = recs[0].getMessage()
+    # 추적에 필요한 최소 정보는 남는다: 오류 종류 · 경로(쿼리 없음) · 내부 경로 여부 · 가린 첫 줄
+    assert "RuntimeError" in msg and "path=/internal/typeset-render " in msg and "internal=True" in msg and "ECONNREFUSED" in msg
+    assert FAKE_TOKEN not in caplog.text and "x=1" not in msg
+
+
+def test_route_fetch_failure_scrubs_token_even_in_first_line_and_survives_abort_error(env, monkeypatch, caplog):
+    monkeypatch.setenv("PIXLATE_INTERNAL_RENDER_TOKEN", FAKE_TOKEN)
+    s = html_render._Session()
+    err = RuntimeError(f"Route.fetch: bad request {html_render.TOKEN_HEADER}: {FAKE_TOKEN} (and value {FAKE_TOKEN})")
+    r = _FailingRoute(err, abort_err=RuntimeError(f"Target page, context or browser has been closed {FAKE_TOKEN}"))
+    with caplog.at_level("INFO"):
+        s._route(r, _Req("http://pixlate-fe:3000/_next/static/x.js"))  # 정적 파일(토큰 없음)도 같은 처리
+    assert r.calls[0] == ("fetch", None, 0) and r.calls[-1] == ("abort",)
+    text = caplog.text
+    assert "FE 원점 요청 실패(RuntimeError) path=/_next/static/x.js internal=False" in text
+    assert "FE 원점 요청 중단 실패(RuntimeError)" in text  # 중단 실패도 종류만
+    assert f"{html_render.TOKEN_HEADER}: <redacted>" in text and FAKE_TOKEN not in text
+
+
+def test_scrub_masks_value_and_header_form(monkeypatch):
+    monkeypatch.setenv("PIXLATE_INTERNAL_RENDER_TOKEN", FAKE_TOKEN)
+    assert html_render.scrub(f"a {FAKE_TOKEN} b") == "a <redacted> b"
+    monkeypatch.delenv("PIXLATE_INTERNAL_RENDER_TOKEN")  # 값을 모르는 프로세스에서도 머리글 형태는 가린다
+    assert html_render.scrub("X-Pixlate-Internal-Render: other-value; next") == f"{html_render.TOKEN_HEADER}: <redacted>; next"
+    assert html_render.scrub("Page.goto: Timeout 20000ms exceeded.") == "Page.goto: Timeout 20000ms exceeded."
+
+
+def test_ready_reason_never_carries_token(env, monkeypatch):
+    monkeypatch.setenv("PIXLATE_INTERNAL_RENDER_TOKEN", FAKE_TOKEN)
+
+    class Leaky(_FakePage):
+        def goto(self, url, wait_until=None, timeout=None):
+            raise TimeoutError(f"Page.goto: Timeout 20000ms exceeded. {html_render.TOKEN_HEADER}: {FAKE_TOKEN}\nCall log: {FAKE_TOKEN}")
+
+    s, _ = _session_with(monkeypatch, Leaky())
+    why = s.ready()
+    assert why.startswith("내부 렌더 열기 오류: TimeoutError — Page.goto: Timeout 20000ms exceeded.") and FAKE_TOKEN not in why

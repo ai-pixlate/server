@@ -42,7 +42,9 @@ def auto_height_box(box: Mapping[str, Any], text_height_px: Any, section_height:
 # 이 한 곳이 N6 실패 · retryable false · 재시도 409(execution.retry_blocked) · 자동 재시도 없음을 함께 켠다. None 이면 판정 · 내부 기록만
 # 하고 N6 를 실패시키지 않는다. 실제 활성화(배포)는 FE 경계 오류 화면과 같은 배포로 한다.
 # 실패 상세(섹션 · 블록 · 입력 식별)는 내부 기록(실패 인계 payload)에만 남기고 공개 응답에 싣지 않는다(후속 — PM 12-02).
-ERROR_CODE: str | None = "IMAGE_BOUNDARY_EXCEEDED"
+# 1.2.0(12-08 · client #65 N5 경계 이탈 오탐): 원인 수정 전까지 경계 이탈 실패 처리를 끈다 — 판정 · 내부 기록은 그대로 남고,
+# 글자가 잘린 결과도 산출물로 채택된다. 다시 켤 때는 이 값을 "IMAGE_BOUNDARY_EXCEEDED" 로 되돌리고 FE N5_IMAGE_BOUNDARY_RELEASED 와 함께 켠다.
+ERROR_CODE: str | None = None
 
 
 def enforced() -> bool:

@@ -57,7 +57,7 @@ def mjob(env):
     jid = _job(c, brand)
     b1, b2 = _blocks(jid)
     rid, ids = _result(jid, [(1, [("headline", None, "headline", "h1", [b1]), ("body", None, "body", "b1", [b2])]),
-                             (4, [("body", None, "body", "b4", [b2])])])
+                             (4, [("headline", None, "headline", "h4", [b1]), ("body", None, "body", "b4", [b2])])])  # 1A 필수 headline 행(확정 B-1)
     run = _q("INSERT INTO job_async_task (job_id, task_type, unit_type, unit_id, status, run_kind, run_scope, max_retry) "
              "VALUES (:j, 'translate', 'job', :j, 'running', 'downstream', CAST(:sc AS jsonb), 0) RETURNING id", j=jid,
              sc='{"section_ids": []}')[0]["id"]  # 실제 하류 실행과 같은 범위 모양(섹션 없음)
@@ -409,7 +409,7 @@ def test_typeset_request_carries_own_module_image_paths(mjob, pinned):
     want = ("items[0].image", "items[1].image", "items[2].image", "items[3].image")
     assert b4.image_paths == want == render_paths(r4) and [i["imageSlotId"] for i in r4["images"]] == sids
     assert tm.measure_request(b4, [], "k")["images"] == [{"fieldPath": p} for p in want]
-    assert [t["fieldPath"] for t in tm.measure_request(b4, [], "k")["texts"]] == ["body", "items[0].title", "items[2].title"]
+    assert [t["fieldPath"] for t in tm.measure_request(b4, [], "k")["texts"]] == ["headline", "body", "items[0].title", "items[2].title"]
     b1b, _r, fp1b = read(e["m1"])
     assert b1b.image_paths == ("image",) and fp1b == fp1  # 다른 모듈 칸이 섞이지 않고 이 모듈 지문도 그대로다
 

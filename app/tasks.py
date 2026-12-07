@@ -14,7 +14,8 @@
 | run_text_check | cpu | ⑧ 번역문 규칙 검사(섹션별, 모델 호출 없음) |
 | run_translation_review | cpu | ⑧ 번역문 LLM 규제 판정(섹션별, 주입된 모델만 — 연결 전에는 실행 없이 실패) |
 | run_render | cpu | N6 최종 렌더(A+ 작업은 포함 모듈 단위 — FE A+ 내부 렌더 촬영, app.flows.final) |
-| run_aplus_stage | cpu | A+ 생성 단계(aplus_label · plan · compress · recheck · cutout+결과 판 — app.flows.aplus_flow) |
+| run_aplus_stage | cpu | A+ 생성 단계(aplus_label · plan · compress · recheck · cutout+결과 판 — app.flows.aplus_flow). 누끼는 전환 스위치가 꺼졌을 때만 여기로 온다 |
+| run_aplus_cutout | cutout | A+ 누끼+결과 판(aplus_cutout 시도만 — 같은 execute_aplus · 누끼 워커 동시 1). 전환 스위치 `PIXLATE_APLUS_CUTOUT_QUEUE=1` 일 때 |
 | run_aplus_render | cpu | A+ 모듈 측정(aplus_render — 서버 Chromium · FE A+ 내부 렌더, app.flows.aplus_render) |
 | run_aplus_slot_check | cpu | A+ 슬롯 규칙 검사(aplus_slot_check — 모듈 단위 시도 · 칸 단위 결과, 모델 호출 없음, app.flows.aplus_slot_check) |
 | run_adopt | adopt | 원격 인계 검증·채택(모델 · 렌더 없음 — 전용 워커) |
@@ -131,6 +132,13 @@ def run_aplus_stage(attempt_id: int) -> dict:
     from app.flows.aplus_flow import execute_aplus
 
     return execute_aplus(attempt_id)
+
+
+@celery_app.task(name="app.tasks.run_aplus_cutout")
+def run_aplus_cutout(attempt_id: int) -> dict:
+    from app.flows.aplus_flow import execute_aplus_cutout
+
+    return execute_aplus_cutout(attempt_id)
 
 
 @celery_app.task(name="app.tasks.run_aplus_render")

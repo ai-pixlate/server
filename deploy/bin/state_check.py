@@ -4,9 +4,12 @@
       <API 이미지> python /opt/pixlate/bin/state_check.py [--gate | --db-revision | --snapshot [--with-s3] | --compare A B]
 
 값·주소·메시지 본문은 출력하지 않는다. 결과는 조회 시점의 값이다. 정지된 요청·작업이 늦게 만든 메시지가 있을 수 있으므로 0 이 아니면 그대로 보고한다.
-- 인자 없음(pixlate-mode status 가 부른다): 큐 목록에 adopt 가 더해진 것 외에 형식은 기존과 같다. 종료 코드 0 조회 성공 / 1 조회 실패(연결 오류 등 — 유형만 출력).
-- --gate        : 전환 전 유휴 관문. 큐(ocr·cpu·gpu·adopt·celery)·unacked·unacked_index 0, 부모 있는 pending·running 시도 0, 열린 인계 0 이면 0.
+- 인자 없음(pixlate-mode status 가 부른다): 큐 목록에 adopt · cutout 이 더해진 것 외에 형식은 기존과 같다. 종료 코드 0 조회 성공 / 1 조회 실패(연결 오류 등 — 유형만 출력).
+- --gate        : 전환 전 유휴 관문. 큐(ocr·cpu·gpu·adopt·cutout·celery)·unacked·unacked_index 0, 부모 있는 pending·running 시도 0, 열린 인계 0 이면 0.
                   하나라도 있으면 2, 조회 실패 1. 열린 대표 실행은 개수만 출력(관문 조건 아님).
+                  cutout = A+ 누끼 전용 큐(run_aplus_cutout · PIXLATE_APLUS_CUTOUT_QUEUE). 스위치를 끈 뒤에도 남은 메시지 · 취소된 시도의 메시지가
+                  있을 수 있어 큐 길이도 센다(DB 의 진행 중 시도 수만으로는 이미 끝난 시도의 남은 메시지를 볼 수 없다).
+                  --snapshot 의 queue:cutout 키도 같은 이유로 추가 — 이 판 이전 도구가 만든 지문과 --compare 하면 키 차이로 나온다(같은 판 도구끼리 비교).
 - --db-revision : alembic_version 을 SQL 로 직접 읽는다(Alembic 스크립트 해석과 분리 — 이전 이미지가 모르는 revision 도 읽힌다).
                   행이 정확히 1개면 값 출력·0, 아니면 1.
 - --snapshot    : 무실행 확인용 상태 지문(JSON 한 줄). 새 행뿐 아니라 기존 시도의 실행(status·lease_epoch 변경)·복구 정리·삭제를 잡는다.
@@ -20,7 +23,7 @@ import json
 import os
 import sys
 
-QUEUES = ("ocr", "cpu", "gpu", "adopt", "celery")
+QUEUES = ("ocr", "cpu", "gpu", "adopt", "cutout", "celery")
 
 
 def _redis():

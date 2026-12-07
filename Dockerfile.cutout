@@ -1,0 +1,20 @@
+# 누끼 워커(큐 cutout) 이미지 — A+ 이미지 칸 누끼(rembg · birefnet-general, CPU)만 실행한다. API · cpu · adopt · 복구는 기존 Dockerfile 이미지.
+# 구조는 2026-12-07 Linux 실측 이미지(px-cutout-exp:c81bf2f — 설치 rc 0 · pip check 0 · 추가 21개 · 변경 0)와 같다: 배포 Dockerfile 의
+# 베이스 digest · 기본 의존성 층을 그대로 두고 누끼 의존성 층만 얹는다. 서버 Chromium(Playwright) 층은 누끼와 무관해 넣지 않는다.
+# 가중치는 이미지에 넣지 않는다 — 실행 때 읽기 전용 볼륨(REMBG_HOME)으로 붙이고, 기동 전 점검(app.cutout_preflight)이 크기 · SHA-256 을 대조한다.
+FROM python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1
+
+WORKDIR /app
+
+COPY requirements.txt constraints.txt constraints-cutout.txt ./
+COPY pipeline/requirements.txt pipeline/requirements-cutout.txt ./pipeline/
+RUN pip install --no-cache-dir -c constraints.txt -r requirements.txt -r pipeline/requirements.txt
+# 누끼 의존성 — rembg · onnxruntime 은 requirements-cutout.txt, 전이 의존성은 constraints-cutout.txt(실측 freeze)로 고정
+RUN pip install --no-cache-dir -c constraints.txt -c constraints-cutout.txt -r pipeline/requirements-cutout.txt && pip check
+
+COPY . .
+
+# 가중치 위치(읽기 전용 마운트 지점). U2NET_HOME 은 두지 않는다(rembg 가 먼저 본다 — 점검이 실패로 본다)
+ENV REMBG_HOME=/models/rembg
+# 기동 전 점검이 실패하면 워커를 띄우지 않는다. 동시 1(solo) · 큐 cutout 만. 배포 스크립트는 redact_run.py 로 감싸 같은 명령을 쓴다
+CMD ["sh", "-c", "python -m app.cutout_preflight && exec python -m celery -A app.celery_app:celery_app worker -Q cutout --pool=solo -n cutout@%h --loglevel=info"]

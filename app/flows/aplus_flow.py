@@ -5,7 +5,8 @@
 2. 원본 경로 N4 단계가 모두 끝나 진행 판정(`downstream.progress`)이 N5 로 넘어갈 자리에서, A+ 작업이면 N5 대신 `advance` 가
    다음 A+ 단계 시도를 만든다: `aplus_label` → `aplus_plan` → `aplus_compress` → `aplus_recheck` → `aplus_cutout`(+ 결과 판 채택).
    누끼는 7칸 구성 뒤이고 압축과 순서가 무관하다(정본) — 결과 판 채택을 한 태스크에 두려고 마지막에 둔다.
-3. 각 단계는 EC2 신뢰 워커(`execute_aplus` — 제출 → 같은 태스크 채택)로 돈다. 큐 `cpu`(새 큐 없음).
+3. 각 단계는 EC2 신뢰 워커(`execute_aplus` — 제출 → 같은 태스크 채택)로 돈다. 큐 `cpu`. 누끼만 전환 스위치(`execution.task_for` ·
+   `PIXLATE_APLUS_CUTOUT_QUEUE=1`)가 켜지면 큐 `cutout`(`execute_aplus_cutout` → 같은 `execute_aplus`)이다.
 4. 마지막 `aplus_cutout` 태스크: 누끼 → 이미지 칸 준비(크롭 · 누끼 파일 업로드 — `aplus_images.prepare_images`) → 같은 인계 채택에서
    누끼 보고 채택 + 결과 판 채택(`AplusResultHandler` — 텍스트 · 이미지 칸 한 트랜잭션) + 모듈별 자동 조판 시도 생성(`aplus_render.request_typeset`).
 5. 모든 단계가 끝나면 `advance` 판정: 결과 판의 모듈이 1개 이상이고 끝나지 않은 조판 시도가 없으면 N5, 모듈이 없으면(섹션 없음 · 결과 판
@@ -338,6 +339,20 @@ def _envelope(lease: execution.Lease, rep: Any, payload: dict[str, Any]) -> Enve
                         payload=payload)
     return Envelope(outcome="failed" if rep.outcome == "failed" else "done", target_count=rep.target_count,
                     input_fingerprint=lease.fingerprint, payload=payload)
+
+
+def execute_aplus_cutout(attempt_id: int) -> dict[str, Any]:
+    """누끼 전용 태스크(`run_aplus_cutout` · 큐 cutout)의 입구. 누끼 시도만 받는다 — 다른 단계 시도면 실행 권한을 잡지 않고 돌려준다
+    (시도는 pending 그대로 · 복구 프로세스가 제 태스크로 다시 보낸다). 누끼 시도는 `execute_aplus` 와 같은 실행 권한 · 입력 대조 · 채택 경로다."""
+    db = app_db.SessionLocal()
+    try:
+        stage = db.execute(text("SELECT stage FROM job_async_task WHERE id = :t"), {"t": attempt_id}).scalar()
+    finally:
+        db.close()
+    if stage != execution.APLUS_CUTOUT_STAGE:
+        log.warning("누끼 태스크가 누끼가 아닌 시도를 받음 attempt=%s stage=%s — 실행하지 않음", attempt_id, stage)
+        return {"attemptId": attempt_id, "ran": False, "wrongStage": stage}
+    return execute_aplus(attempt_id)
 
 
 def execute_aplus(attempt_id: int) -> dict[str, Any]:

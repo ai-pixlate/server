@@ -18,6 +18,7 @@
   누끼 자체는 `pipeline/aplus/cutout.py`가 한다.
   좌우 번갈아 배치는 참고 변환기 `zigzag.py`의 규칙이다.
 - 바로잡은 뒤에도 템플릿 규칙을 어기면 그 칸의 `errors`에 남긴다(다른 템플릿으로 바꾸거나 내용을 지어내지 않는다).
+  단, 블록에서 온 글이 하나도 없는 모듈이 규칙을 어기면 만들지 않고 빈 칸으로 둔다(`drop_textless` — 사용자 결정 2026-12-07).
 
 블록을 한 칸 안에서 잇는 구분자(공백 한 칸)와 블록 안 줄바꿈을 공백으로 바꾸는 것은 잠정이다(#94).
 실패(호출 · 시간 초과 · 응답 구조)는 예외가 아니라 `status=failed` 결과다. 입력 오류는 예외다.
@@ -371,6 +372,19 @@ class _Composer:
         return AplusSlotPlan(slot=n, template=tid, why=why, module=module, sources=sources, dropped=dropped, flags=flags)
 
 
+def drop_textless(slots: list[AplusSlotPlan], spec: AplusSpec) -> None:
+    """블록에서 온 글이 하나도 없는데 템플릿 규칙을 어기는 모듈은 만들지 않고 빈 칸으로 둔다(채울 블록이 없는 모듈은 만들지 않는다 — PRD F-CH-10).
+    모델이 프롬프트(필수 칸을 못 채우면 비운다)를 어겨도 그릴 수 없는 모듈이 결과에 남지 않게 한다. 어긴 규칙은 `flags`에 남긴다.
+    글이 하나라도 있는 오류 모듈은 남긴다(PM 11-27 4-1 — 자동으로 빼지 않고 N5에 보인다). 다른 칸의 사진을 빌려 오기 전에 판단한다."""
+    for i, s in enumerate(slots):
+        if s.module is None or s.sources:
+            continue
+        errs = content.validate_module(s.module, spec)
+        if errs:
+            slots[i] = AplusSlotPlan(slot=s.slot, template=None, why=s.why, module=None, dropped=s.dropped,
+                                     flags=[*s.flags, f"[규칙] 글 블록이 없어 {s.module.template} 모듈을 만들지 않음 — " + "; ".join(errs)])
+
+
 def fill_missing_photos(slots: list[AplusSlotPlan], spec: AplusSpec) -> None:
     """필수 큰 사진이 비었으면 다른 칸의 큰 사진을 다시 쓰고 확인 표시를 남긴다(참고 변환기 fill_missing_photos)."""
     donor = next((s.module.image for s in slots if s.module is not None and s.module.image is not None), None)
@@ -406,9 +420,10 @@ def alternate(slots: list[AplusSlotPlan]) -> None:
 
 def compose(parsed: dict[int, dict[str, Any]], sections: list[Section], labels: list[AplusSectionLabel],
             block_ids: dict[str, TranslatedBlock], sid_to_key: dict[str, str], spec: AplusSpec) -> list[AplusSlotPlan]:
-    """응답(칸 번호 → 항목)을 7칸 결과로. 칸 1부터 차례로 채워 '한 블록은 한 곳에만'을 강제한다."""
+    """응답(칸 번호 → 항목)을 7칸 결과로. 칸 1부터 차례로 채워 '한 블록은 한 곳에만'을 강제한다. 글 없이 규칙을 어기는 모듈은 비운다."""
     c = _Composer(sections, labels, block_ids, sid_to_key, spec)
     slots = [c.slot(n, parsed[n]) for n in SLOTS]
+    drop_textless(slots, spec)
     fill_missing_photos(slots, spec)
     alternate(slots)
     for s in slots:

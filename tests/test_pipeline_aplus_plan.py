@@ -163,13 +163,30 @@ def test_images_boxes_fit_rules_and_donor_photo(world):
         slot(7, "7A", headline=["s4.b1"], image={"section": "s4", "box_2d": [500, 500, 500, 900], "fit": "contain"})))
     s1, s4, s7 = res.slots[0], res.slots[3], res.slots[6]
     assert s1.module.image.bbox.model_dump() == {"x": 200, "y": 200, "w": 500, "h": 1000} and s1.module.image.fit == "cover"
-    assert s4.module.image.section_key == "sec_1_03" and s4.module.image.fit == "contain"  # 근거 그림은 통째로, 범위 밖 좌표는 자른다
-    assert s4.module.image.bbox.model_dump() == {"x": 0, "y": 0, "w": 1000, "h": 1000}
+    # 칸 4 후보가 아닌 블록은 빠져 글이 하나도 없다 → 모듈을 만들지 않고, 사진 규칙의 기록은 남긴다
+    assert s4.template is None and s4.module is None and s4.errors == []
     assert any("[확인] 큰 사진이 sec_1_03(SOCIAL)" in f for f in s4.flags) and any("없는 섹션 's8'" in f for f in s4.flags)
-    assert s4.module.mark is None and s4.module.headline is None  # 칸 4 후보가 아닌 블록은 빠진다
-    assert s4.errors == ["필수 칸 없음: headline"]
+    assert s4.flags[-1] == "[규칙] 글 블록이 없어 4A 모듈을 만들지 않음 — 필수 칸 없음: headline"
+    sections, labels, blocks = world
+    _, sid_to_key, block_ids = plan.build_payload(sections, labels, blocks, SPEC)
+    m4 = plan._Composer(sections, labels, block_ids, sid_to_key, SPEC).slot(4, slot(4, "4A", image=banned)).module
+    assert m4.image.section_key == "sec_1_03" and m4.image.fit == "contain"  # 근거 그림은 통째로, 범위 밖 좌표는 자른다
+    assert m4.image.bbox.model_dump() == {"x": 0, "y": 0, "w": 1000, "h": 1000}
     assert any("넓이가 0" in f for f in s7.flags)
     assert s7.module.image == s1.module.image and "[확인] 큰 사진이 없어 다른 칸의 큰 사진을 다시 씀" in s7.flags
+
+
+def test_module_without_block_text_that_breaks_rules_is_not_made(world):
+    """사용자 결정 2026-12-07(PRD F-CH-10): 블록 글 없이 사진만 있는 1A(필수 headline 없음)는 만들지 않는다 — dev job 101 재현 형태.
+    그 사진은 다른 칸의 빈 큰 사진을 채우는 데도 쓰지 않는다. 글이 있는 오류 모듈은 남긴다(PM 11-27 4-1)."""
+    res = run(world, answer(slot(1, "1A", image=IMG), slot(7, "7A", headline=["s4.b1"])))
+    s1, s7 = res.slots[0], res.slots[6]
+    assert s1.template is None and s1.module is None and s1.why == "why1"
+    assert s1.flags == ["[규칙] 글 블록이 없어 1A 모듈을 만들지 않음 — 필수 칸 없음: headline"]
+    assert s7.module.image is None and s7.errors == ["필수 칸 없음: image"]  # 글이 있으니 남기고 오류로 표시
+    assert s7.module.mirror is False  # 빈 칸은 좌우 번갈아 세지 않는다 — 7A가 첫 장
+    prompt = plan.validate_config(cfgmod.load_config(), need_api_key=False, table=plan.TABLE)
+    assert "글 블록 없이" not in prompt  # 프롬프트도 칸 1을 예외로 두지 않는다
 
 
 def test_block_role_decides_the_field_and_label_never_comes_from_blocks(world):

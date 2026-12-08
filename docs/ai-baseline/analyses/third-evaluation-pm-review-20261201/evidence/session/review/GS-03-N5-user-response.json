@@ -1,0 +1,74 @@
+{
+  "request_id": "c53208e9e831438ca38af3c2528e406e",
+  "actor": "예람",
+  "action": "continue",
+  "acknowledgedWarnings": [
+    {
+      "blockId": 834,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 877,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 901,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 960,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 961,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 962,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 963,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 964,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 965,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 966,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 967,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 969,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 973,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 992,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 993,
+      "code": "translation_failed"
+    },
+    {
+      "blockId": 1030,
+      "code": "translation_failed"
+    }
+  ],
+  "source": "current_chat_user_message",
+  "user_message": "**GS-03 N5 무수정 확인, 번역 실패 경고 16건 확인**",
+  "change_count": 0
+}

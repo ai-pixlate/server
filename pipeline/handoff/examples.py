@@ -40,6 +40,10 @@ EXAMPLE_UNICODE_VERSION = "15.0.0"  # 예제 logo_record에 쓰는 고정값(Pyt
 def config() -> dict[str, Any]:
     cfg = cfgmod.load_config(None, [])
     cfg["section"]["long_section_px"] = 999999  # VLM 경계 선택을 부르지 않는다(대체 예제는 별도로 강제)
+    # 커밋된 과거 인계 예제의 지문 재현용. 실제 호출은 모두 대역이며 운영 기본 시간 제한과 별개다.
+    cfg["merge"]["llm_timeout_s"] = 60
+    cfg["translate"]["timeout_s"] = 60
+    cfg["translation_review"]["timeout_s"] = 60
     return cfg
 
 
@@ -65,6 +69,19 @@ class FakeOcr:
         self.n += 1
         polys = [[[60, 60 + 80 * i], [360, 60 + 80 * i], [360, 84 + 80 * i], [60, 84 + 80 * i]] for i in range(len(texts))]
         return {"rec_polys": polys, "rec_texts": texts, "rec_scores": [0.97] * len(texts)}
+
+
+class Gateway504Merge:
+    """③ llm_assist가 재요청 한도(최초 포함 2회)까지 504로 끝난 상태를 흉내 낸다 — 실제 호출자가 올리는 예외 모양과 같다."""
+
+    def __call__(self, prompt: str, payload: str) -> LlmReply:
+        from google.genai.errors import ServerError  # noqa: PLC0415
+
+        e = ServerError(504, {"error": {"code": 504, "message": "합성: Deadline expired before operation could complete.",
+                                        "status": "DEADLINE_EXCEEDED"}})
+        e.gemini_attempts = 2
+        e.gemini_request_id = "example00504"
+        raise VlmError("LLM 호출 실패 model=example-merge", e) from e
 
 
 class FailingVlm:
@@ -114,7 +131,7 @@ def bundle(*, local_ok: bool = True, unsplit_alternatives: bool = False) -> dict
          "variant_en": [], "alternative_expression": [], "verdict_status": "regulated", "source_verdict_status": "regulated",
          "reason": "합성: OTC 전용", "evidence": [], "confirmed_date": None},
     ]
-    if unsplit_alternatives:  # #71 확정 전 공급 형태 — 나누지 않은 원문 문자열
+    if unsplit_alternatives:  # 나누지 않은 원문 문자열 공급 형태(구분 규칙 #71에 맞지 않는 값 — 규칙 적용 전에 고정된 묶음에만 남는다)
         for r in reg:
             r["alternative_expression"] = "; ".join(r["alternative_expression"])
     names = ["가짜기획", "가짜문의", "가짜증정", "가짜반품", "가짜이벤트", "원", "가짜정품", "가짜몰"]
@@ -275,6 +292,10 @@ def cases(root: Path) -> list[Case]:
     cfg_vlm["section"]["long_section_px"] = 300
     out.append(("analyze.completed_split_fallback", analyze_req("fallback"),
                 lambda r: analysis.run_analyze(r, cfg_vlm, vlm=FailingVlm(), ocr_engine=FakeOcr([["가짜치료 크림", "가격 3만원", "가짜완화 SPF50"]]))))
+    merge504 = analyze_req("merge504")
+    merge504["use_llm"] = True
+    out.append(("analyze.completed_merge_fallback", merge504,
+                lambda r: analysis.run_analyze(r, cfg, llm=Gateway504Merge(), ocr_engine=FakeOcr(texts))))
     bad = analyze_req("bad")
     bad["sources"][0]["sha256"] = "f" * 64
     out.append(("analyze.failed_input_hash", bad, lambda r: analysis.run_analyze(r, cfg, ocr_engine=FakeOcr(texts))))

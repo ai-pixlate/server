@@ -210,6 +210,65 @@ def test_empty_regions_are_left_out_of_height_stats():
     assert [b.role for b in res.blocks] == ["body", "body", "body", "body"]
 
 
+# ---------------------------------------------------------------------------
+# 저신뢰 영역 — score < inpaint.score_min(⑥과 같은 키)은 빈 텍스트와 같이 다룬다(사용자 결정 2026-12-03)
+# ---------------------------------------------------------------------------
+def test_low_score_region_is_standalone_with_empty_source_and_raw_text_kept():
+    t = R("r1", 100, 0, 200, 20, "본문")
+    low = R("r2", 110, 28, 50, 20, "3", 0.37)  # 텍스트였다면 윗줄과 한 블록
+    res = run([t, low])
+    assert keys(res) == [["r1"], ["r2"]]
+    b = res.blocks[1]
+    assert b.source_ko == "" and b.source_lines[0].text == "" and b.ocr_confidence == 0.37
+    assert (b.source_lines[0].regions[0].text, b.source_lines[0].regions[0].score) == ("3", 0.37)  # 원시 영역 보존
+    assert res.blocks[0].source_ko == "본문" and res.blocks[0].bbox == BBox(x=100, y=0, w=200, h=20)
+
+
+@pytest.mark.parametrize("score, kind", [(0.5, "text"), (0.4999, "low")])
+def test_low_score_boundary_matches_inpaint_score_min(score, kind):
+    # ⑥은 score >= score_min을 지운다 — 같은 경계에서 0.5는 텍스트, 그 미만은 저신뢰
+    r = R("r1", 0, 0, 50, 20, "가", score)
+    assert merge.region_kind(r, CFG()["inpaint"]["score_min"]) == kind
+    assert merge.region_kind(r) == "text"  # 기준을 주지 않으면(0) 저신뢰가 없다
+
+
+def test_low_score_kind_follows_inpaint_score_min_and_zero_turns_it_off():
+    t, low = R("r1", 100, 0, 200, 20, "본문"), R("r2", 110, 28, 50, 20, "문장", 0.37)
+    cfg = CFG()
+    cfg["inpaint"]["score_min"] = 0
+    res = merge.run(SEC(), OcrResult(section_key="sec_1_01", regions=[t, low]), cfg, use_llm=False)
+    assert keys(res) == [["r1", "r2"]] and res.blocks[0].source_ko == "본문\n문장"
+
+
+def test_empty_and_zero_size_win_over_low_score():
+    assert merge.region_kind(R("r1", 0, 0, 50, 20, " ", 0.1), 0.5) == "empty"
+    assert merge.region_kind(R("r1", 0, 0, 0, 20, "가", 0.1), 0.5) == "zero"
+
+
+def test_low_score_regions_are_left_out_of_height_stats():
+    # test_empty_regions_are_left_out_of_height_stats와 같은 배치 — 높이 100짜리가 저신뢰 텍스트면 통계에서 빠진다
+    ts = [R("r1", 100, 0, 100, 20), R("r2", 100, 200, 100, 20), R("r3", 100, 400, 100, 20)]
+    low = R("r4", 100, 600, 100, 100, "가", 0.2)
+    res = run(ts + [low])
+    assert [b.role for b in res.blocks][:3] == ["body", "body", "body"]
+    assert res.blocks[3].source_ko == ""
+
+
+def test_low_score_region_takes_part_in_gutter():
+    a, b = _gutter_pair()
+    low = R("r3", 290, 500, 80, 30, "가", 0.2)  # 빈 텍스트처럼 [290,370)을 차지 → gutter 사라짐
+    res = run([a, b, low], 800)
+    assert keys(res) == [["r1", "r2"], ["r3"]]
+
+
+@pytest.mark.parametrize("value", [-0.1, 1.5, True, "0.5", None])
+def test_invalid_inpaint_score_min_is_rejected_by_merge(value):
+    cfg = CFG()
+    cfg["inpaint"]["score_min"] = value
+    with pytest.raises(ValueError, match="inpaint.score_min"):
+        merge.validate_config(cfg)
+
+
 def test_zero_size_text_region_is_standalone():
     t, z = R("r1", 100, 0, 190, 20, "텍스트"), R("r2", 300, 0, 0, 20, "글")
     res = run([t, z])
@@ -428,7 +487,7 @@ def test_cli_analyze_passes_no_llm(monkeypatch, tmp_path, argv_extra, use_llm):
 
     seen: dict[str, bool] = {}
 
-    def fake(sources, cfg, out, *, use_llm=True, llm=None, fallbacks=None):
+    def fake(sources, cfg, out, *, use_llm=True, llm=None, fallbacks=None, merge_fallbacks=None):
         seen["use_llm"] = use_llm
         return AnalyzeResult(sections=[], blocks=[])
 

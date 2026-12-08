@@ -1,0 +1,300 @@
+{
+  "GS-01": {
+    "job_status": "failed",
+    "terminal_stage": "N2",
+    "sources": 2,
+    "deliverables": 0,
+    "sections": 0,
+    "preview_artifacts": 0,
+    "preview_hashes_verified": 0,
+    "failed_attempts": [
+      {
+        "id": 1,
+        "stage": null,
+        "unit_id": 1,
+        "error_code": "ANALYZE_UNEXPECTED",
+        "error_message": "VlmError: LLM 호출 실패 model=gemini-3.8-flash: 504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status': 'DEADLINE_EXCEEDED'}}",
+        "attempt_no": null,
+        "retry_count": 0,
+        "is_current": true,
+        "supersedes_task_id": null,
+        "source": null
+      },
+      {
+        "id": 2,
+        "stage": "analyze",
+        "unit_id": 1,
+        "error_code": "ANALYZE_UNEXPECTED",
+        "error_message": "VlmError: LLM 호출 실패 model=gemini-3.8-flash: 504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status': 'DEADLINE_EXCEEDED'}}",
+        "attempt_no": 1,
+        "retry_count": 0,
+        "is_current": false,
+        "supersedes_task_id": null,
+        "source": null
+      },
+      {
+        "id": 4,
+        "stage": "analyze",
+        "unit_id": 1,
+        "error_code": "ANALYZE_UNEXPECTED",
+        "error_message": "VlmError: LLM 호출 실패 model=gemini-3.8-flash: 504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status': 'DEADLINE_EXCEEDED'}}",
+        "attempt_no": 3,
+        "retry_count": 2,
+        "is_current": true,
+        "supersedes_task_id": 3,
+        "source": null
+      },
+      {
+        "id": 3,
+        "stage": "analyze",
+        "unit_id": 1,
+        "error_code": "ANALYZE_UNEXPECTED",
+        "error_message": "VlmError: LLM 호출 실패 model=gemini-3.8-flash: 504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status': 'DEADLINE_EXCEEDED'}}",
+        "attempt_no": 2,
+        "retry_count": 1,
+        "is_current": false,
+        "supersedes_task_id": 2,
+        "source": null
+      }
+    ],
+    "current_failed_count": 2,
+    "stale_running_tasks": [],
+    "note": "DB running 잔존은 종료된 워커의 실행 지속을 의미하지 않음; 원시 상태 유지."
+  },
+  "GS-02": {
+    "job_status": "failed",
+    "terminal_stage": "N4",
+    "sources": 14,
+    "deliverables": 0,
+    "sections": 50,
+    "preview_artifacts": 43,
+    "preview_hashes_verified": 43,
+    "failed_attempts": [
+      {
+        "id": 6,
+        "stage": "analyze",
+        "unit_id": 2,
+        "error_code": "ANALYZE_UNEXPECTED",
+        "error_message": "VlmError: LLM 호출 실패 model=gemini-3.8-flash: 504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status': 'DEADLINE_EXCEEDED'}}",
+        "attempt_no": 1,
+        "retry_count": 0,
+        "is_current": false,
+        "supersedes_task_id": null,
+        "source": null
+      },
+      {
+        "id": 157,
+        "stage": "translate",
+        "unit_id": 9,
+        "error_code": "TRANSLATE_PARTIAL",
+        "error_message": "번역하지 못한 블록 5개",
+        "attempt_no": 1,
+        "retry_count": 0,
+        "is_current": true,
+        "supersedes_task_id": null,
+        "source": "source/GS-02_005.jpg"
+      },
+      {
+        "id": 241,
+        "stage": "translate",
+        "unit_id": 42,
+        "error_code": "TRANSLATE_ALL_FAILED",
+        "error_message": "번역하지 못한 블록 18개",
+        "attempt_no": 1,
+        "retry_count": 0,
+        "is_current": false,
+        "supersedes_task_id": null,
+        "source": "source/GS-02_014.jpg"
+      },
+      {
+        "id": 244,
+        "stage": "translate",
+        "unit_id": 20,
+        "error_code": "TRANSLATE_PARTIAL",
+        "error_message": "번역하지 못한 블록 6개",
+        "attempt_no": 1,
+        "retry_count": 0,
+        "is_current": true,
+        "supersedes_task_id": null,
+        "source": "source/GS-02_008.jpg"
+      },
+      {
+        "id": 208,
+        "stage": "translate",
+        "unit_id": 38,
+        "error_code": "TRANSLATE_PARTIAL",
+        "error_message": "번역하지 못한 블록 1개",
+        "attempt_no": 1,
+        "retry_count": 0,
+        "is_current": true,
+        "supersedes_task_id": null,
+        "source": "source/GS-02_013.jpg"
+      },
+      {
+        "id": 253,
+        "stage": "translate",
+        "unit_id": 21,
+        "error_code": "TRANSLATE_PARTIAL",
+        "error_message": "번역하지 못한 블록 1개",
+        "attempt_no": 1,
+        "retry_count": 0,
+        "is_current": true,
+        "supersedes_task_id": null,
+        "source": "source/GS-02_008.jpg"
+      },
+      {
+        "id": 284,
+        "stage": "translate",
+        "unit_id": 42,
+        "error_code": "TRANSLATE_ALL_FAILED",
+        "error_message": "번역하지 못한 블록 18개",
+        "attempt_no": 2,
+        "retry_count": 1,
+        "is_current": true,
+        "supersedes_task_id": 241,
+        "source": "source/GS-02_014.jpg"
+      },
+      {
+        "id": 306,
+        "stage": "preview",
+        "unit_id": 12,
+        "error_code": "PREVIEW_UNEXPECTED",
+        "error_message": "RenderUnavailable: 내부 렌더 실패: measurer-failed blockId 122 baseline-probe-changed-layout: line 1 glyph@85 {\"left\":746.78125,\"top\":347.4375,\"right\":767.015625,\"bottom\":",
+        "attempt_no": 1,
+        "retry_count": 0,
+        "is_current": true,
+        "supersedes_task_id": null,
+        "source": "source/GS-02_006.jpg"
+      }
+    ],
+    "current_failed_count": 6,
+    "stale_running_tasks": [
+      58
+    ],
+    "note": "DB running 잔존은 종료된 워커의 실행 지속을 의미하지 않음; 원시 상태 유지."
+  },
+  "GS-03": {
+    "job_status": "failed",
+    "terminal_stage": "N4",
+    "sources": 18,
+    "deliverables": 0,
+    "sections": 38,
+    "preview_artifacts": 36,
+    "preview_hashes_verified": 36,
+    "failed_attempts": [
+      {
+        "id": 491,
+        "stage": "translate",
+        "unit_id": 77,
+        "error_code": "TRANSLATE_ALL_FAILED",
+        "error_message": "번역하지 못한 블록 1개",
+        "attempt_no": 1,
+        "retry_count": 0,
+        "is_current": false,
+        "supersedes_task_id": null,
+        "source": "source/GS-03_016.jpg"
+      },
+      {
+        "id": 455,
+        "stage": "translate",
+        "unit_id": 60,
+        "error_code": "TRANSLATE_PARTIAL",
+        "error_message": "번역하지 못한 블록 1개",
+        "attempt_no": 1,
+        "retry_count": 0,
+        "is_current": true,
+        "supersedes_task_id": null,
+        "source": "source/GS-03_004.jpg"
+      },
+      {
+        "id": 470,
+        "stage": "translate",
+        "unit_id": 66,
+        "error_code": "TRANSLATE_PARTIAL",
+        "error_message": "번역하지 못한 블록 1개",
+        "attempt_no": 1,
+        "retry_count": 0,
+        "is_current": true,
+        "supersedes_task_id": null,
+        "source": "source/GS-03_009.jpg"
+      },
+      {
+        "id": 494,
+        "stage": "translate",
+        "unit_id": 78,
+        "error_code": "TRANSLATE_PARTIAL",
+        "error_message": "번역하지 못한 블록 1개",
+        "attempt_no": 1,
+        "retry_count": 0,
+        "is_current": true,
+        "supersedes_task_id": null,
+        "source": "source/GS-03_017.jpg"
+      },
+      {
+        "id": 485,
+        "stage": "translate",
+        "unit_id": 73,
+        "error_code": "TRANSLATE_PARTIAL",
+        "error_message": "번역하지 못한 블록 10개",
+        "attempt_no": 1,
+        "retry_count": 0,
+        "is_current": true,
+        "supersedes_task_id": null,
+        "source": "source/GS-03_014.jpg"
+      },
+      {
+        "id": 503,
+        "stage": "translate",
+        "unit_id": 65,
+        "error_code": "TRANSLATE_PARTIAL",
+        "error_message": "번역하지 못한 블록 1개",
+        "attempt_no": 1,
+        "retry_count": 0,
+        "is_current": true,
+        "supersedes_task_id": null,
+        "source": "source/GS-03_008.jpg"
+      },
+      {
+        "id": 527,
+        "stage": "translate",
+        "unit_id": 55,
+        "error_code": "TRANSLATE_PARTIAL",
+        "error_message": "번역하지 못한 블록 1개",
+        "attempt_no": 1,
+        "retry_count": 0,
+        "is_current": true,
+        "supersedes_task_id": null,
+        "source": "source/GS-03_002.jpg"
+      },
+      {
+        "id": 555,
+        "stage": "translate",
+        "unit_id": 77,
+        "error_code": "TRANSLATE_ALL_FAILED",
+        "error_message": "번역하지 못한 블록 1개",
+        "attempt_no": 2,
+        "retry_count": 1,
+        "is_current": true,
+        "supersedes_task_id": 491,
+        "source": "source/GS-03_016.jpg"
+      },
+      {
+        "id": 551,
+        "stage": "translate",
+        "unit_id": 86,
+        "error_code": "TRANSLATE_PARTIAL",
+        "error_message": "번역하지 못한 블록 1개",
+        "attempt_no": 1,
+        "retry_count": 0,
+        "is_current": true,
+        "supersedes_task_id": null,
+        "source": "source/GS-03_018.jpg"
+      }
+    ],
+    "current_failed_count": 8,
+    "stale_running_tasks": [
+      369
+    ],
+    "note": "DB running 잔존은 종료된 워커의 실행 지속을 의미하지 않음; 원시 상태 유지."
+  }
+}

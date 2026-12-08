@@ -37,16 +37,23 @@ class FakeAnalyzer:
     impl_version = "fake-analyzer/1"
 
     def __init__(self, *, fail: Exception | None = None, fails: int = 0, mutate: Callable[[dict], None] | None = None,
-                 split_fallback: bool = False):
+                 split_fallback: bool = False, merge_fallback: str | None = None):
         self.fail = fail
         self.fails = fails  # 처음 n번만 실패
         self.calls = 0
         self.mutate = mutate
         self.split_fallback = split_fallback  # 첫 원본을 ① 대체(원본 전체 섹션)로 기록
+        self.merge_fallback = merge_fallback  # "ok": 첫 섹션을 ③ 504 대체로 기록 · "bad": 결과에 없는 섹션으로 기록
 
-    def analyze_with_fallbacks(self, sources, out_dir: Path):
+    def analyze_with_fallbacks(self, sources, out_dir: Path, merge_fallbacks=None):
         res = self.analyze(sources, out_dir)
         first = min(sources, key=lambda s: s.upload_order)
+        if self.merge_fallback is not None and merge_fallbacks is not None:
+            sec = res.sections[0]
+            merge_fallbacks.append({"kind": "merge_llm_heuristic_v2", "source_image_id": sec.source_image_id,
+                                    "section_key": sec.section_key if self.merge_fallback == "ok" else "sec_0_99",
+                                    "http_code": 504, "status": "DEADLINE_EXCEEDED", "attempts": 2, "request_id": "fake",
+                                    "cause": "ServerError: 504 DEADLINE_EXCEEDED. 합성"})
         fb = [{"kind": "section_split_whole_image", "source_image_id": first.source_image_id, "cause": "VlmError: 합성"}]
         return res, (fb if self.split_fallback else [])
 
@@ -193,17 +200,23 @@ def seed_dictionary(conn, *, with_local: bool = True, regulatory: bool = True) -
         rows.append(("LC-01", "local", "US", "common", "원료 원산지", ["국내산"], None, "needs_fix", "needs_fix", None, "현지 맥락 확인"))
         rows += [(f"LC-0{i}", "local", "US", "common", f"합성 항목 {i}", [f"합성패턴{i}"], None, "irrelevant", "irrelevant", None,
                   f"합성 안내 {i}") for i in range(2, 9)]
+    # 0020 이후: cosmetic · otc 규제 행은 OTC 종류 열쇠가 필수(ck_expr_dict_monograph_key). 분석 묶음은 이 열을 싣지 않는다.
+    keyed = conn.execute(text(
+        "SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() "
+        "AND table_name = 'expression_dictionary' AND column_name = 'monograph_key'")).first() is not None
+    key_col, key_val = (", monograph_key", ", :mk") if keyed else ("", "")
     for ext, dt, c, rc, src, vko, fen, vs, svs, alt, reason in rows:
         did = conn.execute(
             text(
                 "INSERT INTO expression_dictionary (external_id, source_expression, variant_ko, forbidden_en, target_country, "
                 "regulatory_class, dict_type, verdict_status, source_verdict_status, alternative_expression, reason, confirmed_date, "
-                "exclusion_context, keep_context) VALUES (:e, :s, CAST(:v AS jsonb), CAST(:f AS jsonb), :c, :rc, :dt, :vs, :svs, "
-                ":alt, :r, DATE '2026-09-30', :ec, :kc) RETURNING id"
+                f"exclusion_context, keep_context{key_col}) VALUES (:e, :s, CAST(:v AS jsonb), CAST(:f AS jsonb), :c, :rc, :dt, :vs, "
+                f":svs, :alt, :r, DATE '2026-09-30', :ec, :kc{key_val}) RETURNING id"
             ),
             {"e": ext, "s": src, "v": json.dumps(vko, ensure_ascii=False), "f": json.dumps(fen) if fen is not None else None,
              "c": c, "rc": rc, "dt": dt, "vs": vs, "svs": svs, "alt": alt, "r": reason,
-             "ec": "제외 맥락" if dt == "local" else None, "kc": "유지 맥락" if dt == "local" else None},
+             "ec": "제외 맥락" if dt == "local" else None, "kc": "유지 맥락" if dt == "local" else None,
+             "mk": {"cosmetic": "M006", "otc": "M020"}.get(rc) if dt == "regulatory" else None},
         ).scalar_one()
         if dt == "regulatory":
             conn.execute(

@@ -6,8 +6,9 @@
 - 결과: 대상마다 completed(번역문 · 해시) 또는 failed(사유). 전부 성공 → completed, 일부라도 실패 → failed + 성공분 payload
   (부분 실패), 대상 0 → skipped. 호출 · 응답 구조 실패는 대상 전체 failed다(일부를 임의 성공으로 추출하지 않음).
 - 표현 지시는 외부 ID로만 받고 대체 표현은 **고정 묶음에서** 꺼낸다(BE 문자열을 그대로 믿지 않음). 서비스 판정 regulated +
-  구분된 대체 표현 배열만 지시가 된다. 템플릿(자리표시자) · allowed · conditional · 나누지 않은 원문 문자열(#71 확정 전)은 거부 —
-  RG-021/022는 원문 수치를 유지한다(D9). BE가 #71 전에는 원문 문자열로 공급하므로 표현 지시는 운영에서 사실상 비활성이다.
+  구분된 대체 표현 배열만 지시가 된다. 템플릿(자리표시자) · allowed · conditional · 나누지 않은 원문 문자열은 거부 —
+  RG-021/022는 원문 수치를 유지한다(D9). BE는 구분 규칙(#71)으로 나눈 배열을 공급한다. 규칙에 맞지 않는 값은 원문 문자열로 오며
+  (규칙 적용 전에 고정된 묶음에만 남는다) 지시로 쓰지 않는다.
 - 용어는 BE가 `pipeline.glossary` 규칙으로 이번 대상 블록에서 선별해 고정한 목록을 그대로 쓴다(AI는 다시 검색 · 거르지 않음, 통합 D10).
   용어 공급 실패는 빈 용어 목록과 다르다: 번역하지 않고 failed(input_invalid).
 번역문 검사(`run_text_check`): 블록별 현재 revision 문구의 영어 규제 재대조 · 강제 용어. 번역 계산과 별개 논리 작업이다(5.32).
@@ -157,7 +158,7 @@ def run_translate(raw: Any, cfg: dict[str, Any], *, llm: JudgeAssistant | None =
     except ValueError as e:
         return failed_report(ident, "config_invalid", str(e), implementation=impl)
     try:
-        cb = check_bundle(req.bundle, target_country=req.target_country, types=load_type_map())
+        cb = check_bundle(req.bundle, target_country=req.target_country, types=load_type_map(), regulatory_class=req.regulatory_class)
     except BundleError as e:
         return failed_report(ident, "bundle_invalid", str(e), implementation=impl)
     try:
@@ -267,7 +268,7 @@ _TEXT_CHECK_IMPL = {"adapter": TRANSLATE_ADAPTER_VERSION, "match_rules": MATCH_R
 def _text_check_inputs(req: TextCheckRequest) -> tuple[CheckedBundle, dict[str, TextBlock], list[TermIn], list[text_check.RegRow],
                                                         dict[str, Any], str]:
     """검사 입력 검증과 입력 지문. 묶음 오류는 BundleError, 그 밖의 입력 오류는 HandoffInputError(run_text_check와 같은 순서)."""
-    cb = check_bundle(req.bundle, target_country=req.target_country, types=load_type_map())
+    cb = check_bundle(req.bundle, target_country=req.target_country, types=load_type_map(), regulatory_class=req.regulatory_class)
     blocks = _blocks(req.blocks, req.section_key)
     by_key = {b.block_key: b for b in blocks}
     keys = [t.block_key for t in req.targets]
@@ -275,11 +276,11 @@ def _text_check_inputs(req: TextCheckRequest) -> tuple[CheckedBundle, dict[str, 
         raise HandoffInputError("검사 대상 블록 중복 또는 섹션에 없는 블록")
     terms = _glossary(req.glossary)
     applied = cb.applied_classes(req.regulatory_class)
-    rows = [text_check.RegRow(r.external_id, r.verdict_status, tuple(r.variant_en)) for r in cb.regulation.values()
-            if r.regulatory_class in applied]
+    rows = [text_check.RegRow(r.external_id, r.verdict_status, tuple(r.variant_en)) for r in cb.supplied_regulation(req.regulatory_class)]
     manifest, msha = manifest_of({
         "stage": "text_check", "contract_version": CONTRACT_VERSION, "adapter": TRANSLATE_ADAPTER_VERSION,
         "rules": dict(_TEXT_CHECK_IMPL), "bundle": cb.identity, "regulatory_class": req.regulatory_class, "applied_classes": applied,
+        **({"regulation_scope": cb.regulation_scope} if cb.regulation_scope else {}),
         "section_key": req.section_key,
         "targets": [{"block_key": t.block_key, "revision": t.revision, "text_sha256": sha256_text(t.text),
                      "source_sha256": sha256_text(by_key[t.block_key].source_ko)} for t in req.targets],
@@ -311,7 +312,7 @@ TEXT_CHECK_INPUT_KEY_VERSION = "text-check-input-key@2026-11-08.1"
 def _input_key_material(req: TextCheckRequest) -> dict[str, dict[str, Any]]:
     """대상 블록마다 그 블록 검사가 실제로 소비하는 의미 입력. 저장 revision · 배치 · 배율 · 스타일 · 렌더 · 다른 블록 문구는 넣지 않는다.
     용어 공급이 실패했거나 데이터가 잘못돼도 키는 만든다(검사는 실패하지만 그 실패가 현재 입력의 것인지 비교할 수 있어야 한다)."""
-    cb = check_bundle(req.bundle, target_country=req.target_country, types=load_type_map())
+    cb = check_bundle(req.bundle, target_country=req.target_country, types=load_type_map(), regulatory_class=req.regulatory_class)
     blocks = _blocks(req.blocks, req.section_key)
     by_key = {b.block_key: b for b in blocks}
     keys = [t.block_key for t in req.targets]
@@ -319,7 +320,7 @@ def _input_key_material(req: TextCheckRequest) -> dict[str, dict[str, Any]]:
         raise HandoffInputError("검사 대상 블록 중복 또는 섹션에 없는 블록")
     applied = cb.applied_classes(req.regulatory_class)
     regulation = [{"external_id": r.external_id, "verdict_status": r.verdict_status, "variant_en": list(r.variant_en)}
-                  for r in cb.regulation.values() if r.regulatory_class in applied]
+                  for r in cb.supplied_regulation(req.regulatory_class)]
     supply_error: str | None = None
     terms: list[text_check.GlossaryTerm] = []
     if req.glossary.status != "ok":
@@ -331,6 +332,7 @@ def _input_key_material(req: TextCheckRequest) -> dict[str, dict[str, Any]]:
             supply_error = str(e)
     common = {"key_version": TEXT_CHECK_INPUT_KEY_VERSION, "target_country": req.target_country,
               "regulatory_class": req.regulatory_class, "applied_classes": applied, "regulation": regulation,
+              **({"regulation_scope": cb.regulation_scope} if cb.regulation_scope else {}),
               "placeholder_tokens": sorted(template_tokens(cb)),
               "rules": {"match": MATCH_RULES_VERSION, "terms": text_check.TERM_RULES_VERSION,
                         "glossary_select": glossary_rules.SELECT_RULES_VERSION}}

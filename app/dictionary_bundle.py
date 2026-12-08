@@ -19,6 +19,11 @@
   쓰인다). 규칙에 맞지 않는 값(새 묶음은 생성 때 막히므로 그 전에 고정된 묶음에만 있을 수 있다)은 예외 없이
   나누지 않은 원문 문자열로 보낸다 — AI는 "대체 표현 있음"·스냅샷에만 쓰고 ⑧ 표현 지시로 쓰지 않는다(PR #55 3217142 형식).
   근거는 저장 묶음의 근거 배열 전체(PK 제외)를 보낸다. DB PK 는 AI에 보내지 않는다.
+- OTC 종류 기준 공급(PM 11-30 결정 · AI 합의 2026-12-02 · 사용자 전달): build_bundle 에 OTC 종류 열쇠를 주면 규제 행을
+  공통 전체 + 고른 종류와 다른 cosmetic + 고른 종류의 otc 로 고른다(분류 규칙의 applied_classes 대신). 저장 묶음에
+  selection_basis='monograph' · otc_monograph_key · 행별 monograph_key 를 더하고, AI 형식에는 regulation_scope 와 행별
+  monograph_key 를 싣는다. 열쇠를 주지 않으면(종류 없는 작업) 저장 묶음 · AI 형식 · 지문이 지금과 바이트까지 같다.
+  작업의 열쇠를 읽어 넘기는 연결(분석 시작 manifest)은 job 열(0024) · API 와 함께 한다 — 이 모듈은 인자로만 받는다.
 """
 from __future__ import annotations
 
@@ -38,6 +43,7 @@ APPLIED_CLASSES = {"cosmetic": ["cosmetic"], "otc": ["otc"], "combination": ["ot
 CLASS_NOTICE = {"combination": "combination_otc_basis", "unknown": "unverified_class"}
 REGULATORY_VERDICTS = ("regulated", "conditional", "allowed")
 LOCAL_VERDICTS = ("irrelevant", "needs_fix")  # cultural 은 이번 범위 제외(D9-2)
+CHANNEL_VERDICT = "policy"  # 채널 정책 행의 판정값(현지부적합 v9 채널 탭 · AI ChannelRow.verdict_status)
 # 현지 사전 v9 판정값 → 서비스 판정값(옛 이름). 의미 대응은 docs/ai/contract.md 4.2(irrelevant ↔ must_fix, needs_fix ↔ needs_check).
 # 사용자 결정(2026-11-19): 2차(release/1.1.0)는 이 대응으로 v9 사전을 공급해 현지 판정을 유지하고, 판정값 이름 이관
 # (AI 인계 형식 · DB 판정 · 공개 API enum · FE 표시)은 3차. DB 사전 행은 v9 원값 그대로 둔다(0014 — 저장값을 바꾸지 않음).
@@ -147,25 +153,57 @@ def load_policy_rules(path: str | None = None) -> dict[str, Any]:
     return raw
 
 
-def build_bundle(target_country: str, regulatory_class: str) -> dict[str, Any]:
-    """DB 적재본으로 고정 묶음을 만든다. 반환 dict 에 'sha256'(정규 직렬화 지문)을 넣는다."""
+def _select_monograph(rows: list[dict[str, Any]], key: str) -> list[dict[str, Any]]:
+    """종류 기준 선택: common 전부 + cosmetic 중 열쇠 ≠ K + otc 중 열쇠 = K(순서 유지). 열쇠 없는 cosmetic · otc 행이 있으면
+    (v12 열쇠 재적재 전) 고를 수 없으므로 공급하지 않는다 — 조용히 빼면 검사 범위가 줄어든다."""
+    missing = [r["external_id"] for r in rows if r["regulatory_class"] != COMMON_CLASS and r.get("monograph_key") is None]
+    if missing:
+        raise BundleError(f"OTC 종류 열쇠가 없는 규제 행 {missing} — 열쇠 적재 전에는 종류 기준으로 공급할 수 없다",
+                          retryable=False, code="REGULATORY_DICT_INVALID")
+    return [r for r in rows
+            if r["regulatory_class"] == COMMON_CLASS
+            or (r["regulatory_class"] == "cosmetic" and r["monograph_key"] != key)
+            or (r["regulatory_class"] == "otc" and r["monograph_key"] == key)]
+
+
+def build_bundle(target_country: str, regulatory_class: str, otc_monograph_key: str | None = None,
+                 sales_site: str | None = None) -> dict[str, Any]:
+    """DB 적재본으로 고정 묶음을 만든다. 반환 dict 에 'sha256'(정규 직렬화 지문)을 넣는다.
+    otc_monograph_key 를 주면 종류 기준으로 규제 행을 고른다(OTC 기준 분류만 — 모듈 설명). None 이면 지금과 같다.
+
+    sales_site(분석 실행에 고정된 판매 사이트 code)가 있을 때만 그 사이트의 채널 정책 행을 `channel` 부분으로 싣는다
+    (contract.md 4.7). 없으면 `channel` 키가 없어 묶음 · 지문이 이전과 같다. 채널 조회 실패 · 행 없음 · 필수값 누락 ·
+    대응표에 없는 항목은 `channel.status='unavailable'`(검사 불가 · 그것만으로 제외 안 함 — AI-22)이고 분석은 계속한다.
+    채널 행이 실릴 때만 채널 정책 규칙 행(별도 파일)을 `policy_rules.verdict_map` 끝에 덧붙인다(A 결정 12-02)."""
     if regulatory_class not in APPLIED_CLASSES:
         raise BundleError(f"규제 분류 {regulatory_class!r} — 미선택·미지원 분류로 규제 검사를 시작하지 않는다",
                           retryable=False, code="REGULATORY_CLASS_INVALID")
     rules = load_policy_rules()
     applied = list(rules["regulatory_class_map"][regulatory_class]["applied_classes"])
+    if otc_monograph_key is not None and "otc" not in applied:
+        raise BundleError(f"OTC 종류 {otc_monograph_key!r} 는 OTC 기준 분류에서만 쓴다(분류 {regulatory_class} · 적용 {applied})",
+                          retryable=False, code="REGULATORY_CLASS_INVALID")
+    query_classes = applied if otc_monograph_key is None else [COMMON_CLASS, "cosmetic", "otc"]
     eng = app_db.engine
     try:
         with eng.connect() as conn:
             conn = conn.execution_options(isolation_level="REPEATABLE READ")
             with conn.begin():
+                if otc_monograph_key is not None and conn.execute(
+                    text("SELECT 1 FROM master_otc_monograph WHERE country_code = :c AND monograph_key = :k"),
+                    {"c": target_country, "k": otc_monograph_key},
+                ).first() is None:
+                    raise BundleError(f"OTC 종류 {otc_monograph_key!r} 가 국가 {target_country} 선택지에 없다",
+                                      retryable=False, code="REGULATORY_CLASS_INVALID")
                 reg_rows = [dict(r) for r in conn.execute(
                     text(
                         "SELECT * FROM expression_dictionary WHERE dict_type = 'regulatory' AND target_country = :c "
                         "AND regulatory_class = ANY(:cls) ORDER BY external_id"
                     ),
-                    {"c": target_country, "cls": applied},
+                    {"c": target_country, "cls": query_classes},
                 ).mappings().all()]
+                if otc_monograph_key is not None:
+                    reg_rows = _select_monograph(reg_rows, otc_monograph_key)
                 local_rows: list[dict[str, Any]] | None
                 local_error: str | None = None
                 try:
@@ -181,7 +219,24 @@ def build_bundle(target_country: str, regulatory_class: str) -> dict[str, Any]:
                 except Exception as e:  # noqa: BLE001 — 현지 조회 실패는 분석을 막지 않는다(D9-1)
                     sp.rollback()
                     local_rows, local_error = None, f"현지 사전 조회 오류: {e.__class__.__name__}"
-                ids = [r["id"] for r in reg_rows] + [r["id"] for r in (local_rows or [])]
+                channel_rows: list[dict[str, Any]] | None = None
+                channel_error: str | None = None
+                if sales_site is not None:
+                    try:
+                        sp = conn.begin_nested()
+                        channel_rows = [dict(r) for r in conn.execute(
+                            text(
+                                "SELECT * FROM expression_dictionary WHERE dict_type = 'channel' AND target_country = :c "
+                                "AND site_key = :s ORDER BY external_id"
+                            ),
+                            {"c": target_country, "s": sales_site},
+                        ).mappings().all()]
+                        sp.commit()
+                    except Exception as e:  # noqa: BLE001 — 채널 조회 실패는 분석을 막지 않는다(검사 불가 · 제외 없음)
+                        sp.rollback()
+                        channel_rows, channel_error = None, f"채널 사전 조회 오류: {e.__class__.__name__}"
+                ids = ([r["id"] for r in reg_rows] + [r["id"] for r in (local_rows or [])]
+                       + [r["id"] for r in (channel_rows or [])])
                 ev_rows = [dict(r) for r in conn.execute(
                     text("SELECT * FROM expression_dictionary_evidence WHERE dictionary_id = ANY(:ids) ORDER BY dictionary_id, id"),
                     {"ids": ids},
@@ -196,6 +251,9 @@ def build_bundle(target_country: str, regulatory_class: str) -> dict[str, Any]:
         ev_by.setdefault(e["dictionary_id"], []).append(e)
 
     reg_entries = [_entry(r, ev_by.get(r["id"], [])) for r in reg_rows]
+    if otc_monograph_key is not None:  # 종류 기준 묶음만 행 열쇠를 싣는다 — 종류 없는 묶음의 행 · 지문은 그대로
+        for e, r in zip(reg_entries, reg_rows):
+            e["monograph_key"] = r["monograph_key"]
     if not reg_entries:
         raise BundleError(f"규제 사전 행 없음(국가 {target_country} · 분류 {applied})", retryable=True)
     bad = {e["external_id"]: _problems_regulatory(e) for e in reg_entries}
@@ -204,6 +262,11 @@ def build_bundle(target_country: str, regulatory_class: str) -> dict[str, Any]:
         raise BundleError(f"규제 사전 필수값 누락으로 공급할 수 없다: {bad}", retryable=False, code="REGULATORY_DICT_INVALID")
 
     local = _local_part(local_rows, ev_by, local_error)
+    channel = _channel_part(sales_site, channel_rows, ev_by, channel_error) if sales_site is not None else None
+    if channel is not None and channel["status"] == "ok":
+        from pipeline.handoff.bundle import load_channel_policy_rules
+
+        rules = {**rules, "verdict_map": [*rules["verdict_map"], *load_channel_policy_rules()]}
 
     bundle = {
         "bundle_schema": BUNDLE_SCHEMA,
@@ -216,8 +279,45 @@ def build_bundle(target_country: str, regulatory_class: str) -> dict[str, Any]:
         "policy_rules": rules,
         "policy_rules_sha256": fingerprint(rules),  # AI 보고의 bundle identity rules_sha256 과 같은 JCS 지문
     }
+    if otc_monograph_key is not None:  # 종류 기준 묶음 표시(종류 없는 묶음에는 키를 더하지 않는다)
+        bundle["selection_basis"] = "monograph"
+        bundle["otc_monograph_key"] = otc_monograph_key
+    if channel is not None:  # 판매 사이트를 고른(공급 스위치가 켜진) 실행만 — 없으면 키 없음(이전 묶음과 바이트 같음)
+        bundle["channel"] = channel
     bundle["sha256"] = fingerprint(bundle)
     return bundle
+
+
+def _problems_channel(e: dict[str, Any]) -> list[str]:
+    p = _problems_local(e)
+    if e["verdict_status"] != CHANNEL_VERDICT:
+        p.append(f"verdict_status {e['verdict_status']!r}(채널은 {CHANNEL_VERDICT} 만)")
+    return p
+
+
+def _channel_part(sales_site: str, channel_rows: list[dict[str, Any]] | None, ev_by: dict[int, list[dict[str, Any]]],
+                  channel_error: str | None) -> dict[str, Any]:
+    """채널 묶음(고른 사이트의 행). 공급 불가(조회 실패 · 행 없음 · 필수값 · 대응표에 없는 항목)면 status='unavailable' 과 사유 —
+    AI 는 그 작업을 채널 미검사(not_checked)로 두고 제외하지 않는다(AI-22). 일부 행만 빼고 싣지 않는다(조용히 범위를 줄이지 않음)."""
+    if channel_rows is None:
+        return {"status": "unavailable", "site_key": sales_site, "error": channel_error, "entries": []}
+    entries = [_entry(r, ev_by.get(r["id"], [])) for r in channel_rows]
+    if not entries:
+        return {"status": "unavailable", "site_key": sales_site, "error": "채널 사전 행 없음", "entries": []}
+    from pipeline.handoff.bundle import load_type_map
+
+    known = {t.external_id for t in load_type_map().channel}
+    msgs = []
+    cbad = {e["external_id"]: _problems_channel(e) for e in entries}
+    cbad = {k: v for k, v in cbad.items() if v}
+    if cbad:
+        msgs.append(f"채널 사전 필수값 누락: {sorted(cbad)}")
+    unknown = sorted({e["external_id"] for e in entries} - known)
+    if unknown:
+        msgs.append(f"채널 사전 항목 {unknown} 이 채널 대응표에 없다")
+    if msgs:
+        return {"status": "unavailable", "site_key": sales_site, "error": "; ".join(msgs), "entries": []}
+    return {"status": "ok", "site_key": sales_site, "error": None, "entries": entries}
 
 
 def _service_local(e: dict[str, Any]) -> dict[str, Any]:
@@ -255,6 +355,7 @@ def _local_part(local_rows: list[dict[str, Any]] | None, ev_by: dict[int, list[d
 def entries_by_ref(bundle: dict[str, Any]) -> dict[str, dict[str, Any]]:
     out = {e["external_id"]: e for e in bundle["regulatory"]["entries"]}
     out.update({e["external_id"]: e for e in bundle["local"]["entries"]})
+    out.update({e["external_id"]: e for e in (bundle.get("channel") or {}).get("entries", [])})  # 채널 행(있을 때만)
     return out
 
 
@@ -321,6 +422,10 @@ def to_ai_bundle(bundle: dict[str, Any]) -> dict[str, Any]:
          "confirmed_date": e["confirmed_date"]}
         for e in bundle["regulatory"]["entries"]
     ]
+    monograph = bundle.get("selection_basis") == "monograph"
+    if monograph:  # 종류 기준 묶음만 행 열쇠를 싣는다(common = null). 종류 없는 묶음은 키를 생략 — 바이트 · 지문 그대로
+        for row, e in zip(reg, bundle["regulatory"]["entries"]):
+            row["monograph_key"] = e["monograph_key"]
     local: dict[str, Any] | None = None
     local_unavailable: dict[str, Any] | None = None
     lb = bundle["local"]
@@ -340,5 +445,18 @@ def to_ai_bundle(bundle: dict[str, Any]) -> dict[str, Any]:
         "local_unavailable": local_unavailable,
         "rules": rules,
     }
+    if monograph:
+        out["regulation_scope"] = {"basis": "monograph", "monograph_key": bundle["otc_monograph_key"]}
+    cb = bundle.get("channel")
+    if cb is not None:  # 채널 부분이 있는 저장 묶음만 — 없으면 키 없음(AI 묶음 · bundle_sha256 이 이전과 같다)
+        if cb["status"] == "ok":
+            # 규정 원문 · 근거는 보내지 않는다(AI ChannelRow — 판정에 쓰지 않고 표시용 근거는 BE 저장 묶음에서 찾는다)
+            out["channel"] = {"site_key": cb["site_key"], "version": "db-sha256:" + fingerprint(cb["entries"])[:16], "entries": [
+                {"external_id": e["external_id"], "item": e["source_expression"], "patterns": list(e["variant_ko"]),
+                 "verdict_status": e["verdict_status"], "exclusion_context": e["exclusion_context"],
+                 "keep_context": e["keep_context"], "seller_message": e["reason"], "confirmed_date": e["confirmed_date"]}
+                for e in cb["entries"]]}
+        else:
+            out["channel_unavailable"] = {"reason": cb.get("error") or "채널 사전 조회 실패"}
     out["bundle_sha256"] = bundle_content_sha256(out)
     return out

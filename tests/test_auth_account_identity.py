@@ -320,7 +320,19 @@ def test_revision_ids_unique_and_single_head_0016():
         revs = list(sd.walk_revisions())
     ids = [r.revision for r in revs]
     assert len(ids) == len(set(ids))
-    assert sd.get_heads() == ["0016"]
+    # 0025 A+ 이미지 칸 · 측정 — 0024(작업 OTC 종류) · 0023(판매 사이트) · 0022(작업 변경 시각) · 0021(A+ 채널 시드) · 0020(규제사전 OTC
+    # 종류 열쇠) · 0019 위에 하나로 이어진다(12-01 A 배정 사슬). 0026(A+ 슬롯 검사 · 5A 색)은 안 — 번호는 A 조율 뒤 확정(12-05)
+    assert sd.get_heads() == ["0026"]
+    assert sd.get_revision("0026").down_revision == "0025"
+    assert sd.get_revision("0025").down_revision == "0024"
+    assert sd.get_revision("0024").down_revision == "0023"
+    assert sd.get_revision("0023").down_revision == "0022"
+    assert sd.get_revision("0022").down_revision == "0021"
+    assert sd.get_revision("0021").down_revision == "0020"
+    assert sd.get_revision("0020").down_revision == "0019"
+    assert sd.get_revision("0019").down_revision == "0018"
+    assert sd.get_revision("0018").down_revision == "0017"
+    assert sd.get_revision("0017").down_revision == "0016"
     assert sd.get_revision("0016").down_revision == "0015"
     assert sd.get_revision("0016").module.__file__.endswith("0016_seller_auth_identity.py")
     assert sd.get_revision("0015").module.__file__.endswith("0015_text_check_stage.py")
@@ -331,7 +343,7 @@ def test_empty_database_upgrades_to_head_0016_with_both_changes():
         eng = create_engine(url)
         try:
             with eng.connect() as c:
-                assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0016"
+                assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0026"  # head(0016 변경 포함 · 0026)
                 assert {"auth_provider", "provider_subject", "display_name"} <= set(_cols(c))
                 stage, k1, fn = _check_structure(c)
                 assert "text_check" in stage and "translation_review" in k1 and "text_check" in fn

@@ -1,0 +1,12 @@
+{
+  "sdk_timeout_ms": 600000,
+  "httpx_timeout": {
+    "connect": 600.0,
+    "read": 600.0,
+    "write": 600.0,
+    "pool": 600.0
+  },
+  "merge_timeout_s": 120,
+  "real_network_calls": 0,
+  "passed": true
+}

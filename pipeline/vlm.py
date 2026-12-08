@@ -1,8 +1,8 @@
 """VLM·LLM 호출 — ① 섹션 분해의 긴 구간 경계 선택 [pipeline.md 단계표 ①] · ③ `llm_assist` [pipeline.md 7.2절].
 
 ③ 호출자(`GeminiMergeAssistant` · `ReplayMergeAssistant`)는 파일 끝에 있다. 실패는 ①과 같은 `VlmError`로 전파한다
-(open-questions #37). ③ 호출자는 시간 제한(`merge.llm_timeout_s`)을 SDK `HttpOptions.timeout`으로 넘기고, 재시도 옵션은
-주지 않는다 — 설치된 google-genai 2.24.0은 `retry_options`가 없으면 1회만 시도한다.
+(open-questions #37). ③ 호출자는 시간 제한(`merge.llm_timeout_s`)을 SDK `HttpOptions.timeout`으로 넘기고, SDK 시도 횟수는
+명시적으로 1회로 고정한다. ③ · ⑧ 번역 · ⑧ 번역문 LLM 규제 판정은 일시적 오류만 호출부에서 최대 1회 재요청한다.
 
 아래는 ① 설명이다.
 
@@ -22,10 +22,16 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
-from pathlib import Path
+import re
+import time
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Protocol
+from uuid import uuid4
 
 from PIL import Image
 
@@ -44,6 +50,122 @@ class VlmError(Exception):
     def __init__(self, message: str, cause: BaseException | None = None) -> None:
         self.cause = cause
         super().__init__(message if cause is None else f"{message}: {cause}")
+
+
+# N2 병합 · N4 번역 전용. 다른 Gemini 호출자는 기존 정책을 유지한다.
+log = logging.getLogger(__name__)
+_call_scope: ContextVar[dict | None] = ContextVar("gemini_call_scope", default=None)
+
+
+@contextmanager
+def track_gemini_calls(attempt_id: int):
+    """N2 작업이 Gemini를 시작한 뒤 전체 작업을 자동 재실행하지 않도록 추적한다."""
+    state = {"attempt_id": attempt_id, "started": False}
+    token = _call_scope.set(state)
+    try:
+        yield state
+    finally:
+        _call_scope.reset(token)
+
+
+def _recoverable_429(error: Exception) -> bool:
+    """단기 제한임이 확인된 429만 허용. RetryInfo만 있거나 사유 불명이면 거절한다."""
+    raw = getattr(error, "details", {})
+    if not isinstance(raw, dict):
+        return False
+    body = raw.get("error", raw)
+    if not isinstance(body, dict):
+        return False
+    details = body.get("details", [])
+    if not isinstance(details, list):
+        return False
+    # 일반 안내문 'check your plan and billing details'는 소진 근거가 아니다.
+    hard = re.compile(r"perday|permonth|peryear|daily|monthly|billinglimit|spendlimit|"
+                      r"paymentrequired|insufficientquota|quotaexhausted|creditexhausted", re.I)
+    body_text = json.dumps(body, ensure_ascii=False)
+    if hard.search(re.sub(r"[^a-zA-Z0-9]", "", body_text)) or re.search(r"limit[:= ]+0(?:\D|$)", body_text, re.I):
+        return False
+    def short_limit(detail: dict) -> bool:
+        # RATE_LIMIT_EXCEEDED만으로는 일일 한도·미할당 한도와 구분할 수 없다.
+        for field in ("quotaValue", "quota_limit_value", "quotaLimitValue"):
+            if field in detail:
+                try:
+                    if int(detail[field]) <= 0:
+                        return False
+                except (TypeError, ValueError, OverflowError):
+                    return False
+        description = json.dumps(detail, ensure_ascii=False)
+        return bool(re.search(r"perminute|persecond", re.sub(r"[^a-zA-Z]", "", description), re.I))
+
+    short_quota = False
+    for detail in details:
+        if not isinstance(detail, dict):
+            return False
+        if detail.get("reason"):
+            if detail["reason"] != "RATE_LIMIT_EXCEEDED":
+                return False
+            metadata = detail.get("metadata")
+            if not isinstance(metadata, dict) or not short_limit(metadata):
+                return False
+            short_quota = True
+        if str(detail.get("@type", "")).endswith("google.rpc.QuotaFailure"):
+            violations = detail.get("violations")
+            if not isinstance(violations, list) or not violations:
+                return False
+            for violation in violations:
+                if not isinstance(violation, dict):
+                    return False
+                if not short_limit(violation):
+                    return False
+                short_quota = True
+    return short_quota
+
+
+def _retryable_gemini_error(error: Exception) -> bool:
+    from google.genai.errors import APIError
+    import httpx
+
+    if isinstance(error, APIError):
+        return error.code in {408, 500, 502, 503, 504} or (error.code == 429 and _recoverable_429(error))
+    return isinstance(error, (httpx.ConnectTimeout, httpx.ReadTimeout, httpx.ConnectError, httpx.ReadError))
+
+
+GEMINI_MAX_ATTEMPTS = 2  # _generate_with_retry의 같은 논리 요청 최대 전송 횟수(최초 포함, #170). 값을 바꾸지 않는다
+
+
+def _mark_attempts(error: Exception, attempts: int, request_id: str) -> None:
+    """최종 실패 예외에 전송 횟수 · 논리 요청 ID를 붙인다. 재시도 정책은 바꾸지 않고 호출자가 기록에 쓴다(③ 504 대체)."""
+    try:
+        error.gemini_attempts = attempts
+        error.gemini_request_id = request_id
+    except AttributeError:  # 속성을 받지 않는 예외 — 기록만 비고 원래 오류는 그대로 올린다
+        pass
+
+
+def _generate_with_retry(client, *, stage: str, **kwargs):
+    """SDK는 1회 고정, 여기서만 최초 포함 최대 2회. 응답 파싱은 재시도 범위 밖이다."""
+    state = _call_scope.get()
+    if state is not None:
+        state["started"] = True
+    request_id = uuid4().hex[:12]
+    task_id = state["attempt_id"] if state is not None else None
+    for attempt in range(1, GEMINI_MAX_ATTEMPTS + 1):
+        log.info("Gemini 호출 stage=%s task=%s request=%s attempt=%s/2", stage, task_id, request_id, attempt)
+        try:
+            response = client.models.generate_content(**kwargs)
+        except Exception as error:
+            retryable = _retryable_gemini_error(error)
+            retry = attempt < GEMINI_MAX_ATTEMPTS and retryable
+            log.warning("Gemini 실패 stage=%s task=%s request=%s attempt=%s/2 cause=%s code=%s retryable=%s retry=%s final=%s",
+                        stage, task_id, request_id, attempt, type(error).__name__, getattr(error, "code", None),
+                        retryable, retry, not retry)
+            if not retry:
+                _mark_attempts(error, attempt, request_id)
+                raise
+            time.sleep(1.0)
+        else:
+            log.info("Gemini 완료 stage=%s task=%s request=%s attempt=%s/2", stage, task_id, request_id, attempt)
+            return response
 
 
 class BoundaryPicker(Protocol):
@@ -244,7 +366,8 @@ class GeminiMergeAssistant:
             except ImportError as e:
                 raise VlmError("google-genai가 설치되지 않았다 (pipeline/requirements.txt)", e) from e
             timeout_ms = int(round(self.config["timeout_s"] * 1000))
-            self._client = genai.Client(api_key=key, http_options=gtypes.HttpOptions(timeout=timeout_ms))
+            self._client = genai.Client(api_key=key, http_options=gtypes.HttpOptions(
+                timeout=timeout_ms, retry_options=gtypes.HttpRetryOptions(attempts=1)))
         return self._client
 
     def __call__(self, prompt: str, payload: str) -> LlmReply:
@@ -258,13 +381,13 @@ class GeminiMergeAssistant:
                 response_schema=MERGE_RESPONSE_SCHEMA,
                 automatic_function_calling=gtypes.AutomaticFunctionCallingConfig(disable=True),
             )
-            resp = client.models.generate_content(model=self.config["model"], contents=[prompt, payload], config=config)
+            resp = _generate_with_retry(client, stage="merge", model=self.config["model"], contents=[prompt, payload], config=config)
             text = resp.text or ""
             um = getattr(resp, "usage_metadata", None)
             usage = um.model_dump(mode="json", exclude_none=True) if um is not None and hasattr(um, "model_dump") else None
         except VlmError:
             raise
-        except Exception as e:  # noqa: BLE001 — 실패 분류는 #37 결정 전에는 하지 않는다(시간 초과 포함)
+        except Exception as e:  # noqa: BLE001 — 재요청 소진·비대상 오류를 기존 VlmError로 전파
             raise VlmError(f"LLM 호출 실패 model={self.config['model']}", e) from e
         return LlmReply(text=text, usage=usage)
 
@@ -344,6 +467,7 @@ class GeminiJudgeAssistant:
     """google-genai로 ③-1 항목별 판정 JSON을 받는 기본 호출자. 호출 1회 = 섹션 1개. 이미지는 있으면 함께 보낸다.
     응답 스키마 · 단계 이름은 클래스 속성이다(④ `GeminiLabelAssistant`가 바꿔 쓴다)."""
 
+    retry_transient = False
     response_schema: dict[str, Any] = JUDGE_RESPONSE_SCHEMA
     stage_name = "③-1 맥락 판정"
 
@@ -362,7 +486,8 @@ class GeminiJudgeAssistant:
             except ImportError as e:
                 raise VlmError("google-genai가 설치되지 않았다 (pipeline/requirements.txt)", e) from e
             timeout_ms = int(round(self.config["timeout_s"] * 1000))
-            self._client = genai.Client(api_key=key, http_options=gtypes.HttpOptions(timeout=timeout_ms))
+            retry = gtypes.HttpRetryOptions(attempts=1) if self.retry_transient else None
+            self._client = genai.Client(api_key=key, http_options=gtypes.HttpOptions(timeout=timeout_ms, retry_options=retry))
         return self._client
 
     def __call__(self, prompt: str, payload: str, image: Image.Image | None) -> LlmReply:
@@ -379,7 +504,10 @@ class GeminiJudgeAssistant:
             contents: list[Any] = [prompt, payload]
             if image is not None:
                 contents.append(image)
-            resp = client.models.generate_content(model=self.config["model"], contents=contents, config=config)
+            if self.retry_transient:
+                resp = _generate_with_retry(client, stage="translate", model=self.config["model"], contents=contents, config=config)
+            else:
+                resp = client.models.generate_content(model=self.config["model"], contents=contents, config=config)
             text = resp.text or ""
             um = getattr(resp, "usage_metadata", None)
             usage = um.model_dump(mode="json", exclude_none=True) if um is not None and hasattr(um, "model_dump") else None
@@ -498,6 +626,7 @@ TRANSLATE_RESPONSE_SCHEMA: dict[str, Any] = {
 class GeminiTranslateAssistant(GeminiJudgeAssistant):
     """google-genai로 ⑧ 블록별 번역 JSON을 받는 기본 호출자. 호출 규약은 ③-1과 같다(prompt, payload, image=None) → LlmReply."""
 
+    retry_transient = True
     response_schema = TRANSLATE_RESPONSE_SCHEMA
     stage_name = "⑧ 로컬라이징 번역"
 
@@ -544,28 +673,45 @@ def _finish_reason(resp: Any) -> str | None:
 
 
 class GeminiTranslationReviewAssistant(GeminiJudgeAssistant):
-    """google-genai로 번역문 규제 판정 JSON을 받는 기본 호출자. 호출 규약 (prompt, payload, image=None) → LlmReply(finish_reason 포함)."""
+    """google-genai로 번역문 규제 판정 JSON을 받는 기본 호출자. 호출 규약 (prompt, payload, image=None) → LlmReply(finish_reason 포함).
+    요청 정책은 ③ · ⑧ 번역과 같다 — SDK 1회 고정, 일시적 오류만 호출부에서 최대 1회 재요청(pipeline.md 7.2.1절)."""
 
+    retry_transient = True
     response_schema = TRANSLATION_REVIEW_RESPONSE_SCHEMA
     stage_name = "⑧ 번역문 LLM 규제 판정"
 
-    def __init__(self, model: str, temperature: float, timeout_s: float, max_output_tokens: int) -> None:
+    def __init__(self, model: str, temperature: float, timeout_s: float, max_output_tokens: int,
+                 thinking_level: str | None = None) -> None:
         super().__init__(model, temperature, timeout_s)
         self.config = {**self.config, "max_output_tokens": max_output_tokens}
+        if thinking_level is not None:  # 없으면 모델 기본 사고량(이전 동작)
+            self.config["thinking_level"] = thinking_level
+
+    def generate_config(self) -> Any:
+        """요청 설정. 사고 토큰도 출력 상한에 포함되므로 thinking_level이 있으면 사고 단계를 정해 답할 자리를 남긴다."""
+        from google.genai import types as gtypes  # noqa: PLC0415
+
+        extra: dict[str, Any] = {}
+        if "thinking_level" in self.config:
+            extra["thinking_config"] = gtypes.ThinkingConfig(thinking_level=gtypes.ThinkingLevel[self.config["thinking_level"].upper()])
+        return gtypes.GenerateContentConfig(
+            temperature=self.config["temperature"],
+            max_output_tokens=self.config["max_output_tokens"],
+            response_mime_type="application/json",
+            response_schema=self.response_schema,
+            automatic_function_calling=gtypes.AutomaticFunctionCallingConfig(disable=True),
+            **extra,
+        )
 
     def __call__(self, prompt: str, payload: str, image: Image.Image | None) -> LlmReply:
         try:
             client = self._client_or_raise()
-            from google.genai import types as gtypes  # noqa: PLC0415
-
-            config = gtypes.GenerateContentConfig(
-                temperature=self.config["temperature"],
-                max_output_tokens=self.config["max_output_tokens"],
-                response_mime_type="application/json",
-                response_schema=self.response_schema,
-                automatic_function_calling=gtypes.AutomaticFunctionCallingConfig(disable=True),
-            )
-            resp = client.models.generate_content(model=self.config["model"], contents=[prompt, payload], config=config)
+            config = self.generate_config()
+            kwargs = {"model": self.config["model"], "contents": [prompt, payload], "config": config}
+            if self.retry_transient:
+                resp = _generate_with_retry(client, stage="translation_review", **kwargs)
+            else:
+                resp = client.models.generate_content(**kwargs)
             text = resp.text or ""
             um = getattr(resp, "usage_metadata", None)
             usage = um.model_dump(mode="json", exclude_none=True) if um is not None and hasattr(um, "model_dump") else None
@@ -587,3 +733,82 @@ def sdk_info() -> dict[str, Any]:
         ver = None
     return {"google_genai": ver, "retry_options": None, "sdk_attempts": 1, "app_retry": False,
             "note": "google-genai 2.24.0: retry_options 미지정이면 stop_after_attempt(1) — 코드 확인 2026-09-29"}
+
+
+# ---------------------------------------------------------------------------
+# A+ 템플릿 모듈 — 섹션 내용 라벨 호출자 [open-questions 2.9절, 개발용 v1] — 상품 하나의 섹션 전체를 1회 호출로 보낸다.
+# 섹션마다 "[s1]" 같은 ID 글과 그 섹션 이미지를 차례로 붙인다. 시간 제한 · 재시도 규약은 ④와 같다(SDK 1회 시도).
+# ---------------------------------------------------------------------------
+class MultiImageAssistant(Protocol):
+    config: dict[str, Any]
+
+    def __call__(self, prompt: str, payload: str, images: list[tuple[str, Image.Image]]) -> LlmReply: ...
+
+
+def section_label_response_schema(labels: list[str]) -> dict[str, Any]:
+    """라벨 코드 목록(규격 데이터 `labels`)으로 응답 스키마를 만든다. 코드 목록의 정본은 pipeline/data/aplus/spec.json."""
+    return {
+        "type": "object",
+        "properties": {
+            "sections": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "string"},
+                        "label": {"type": "string", "enum": list(labels)},
+                        "sub": {"type": "array", "items": {"type": "string", "enum": list(labels)}},
+                        "confidence": {"type": "string", "enum": ["high", "low"]},
+                        "reason": {"type": "string"},
+                    },
+                    "required": ["id", "label", "sub", "confidence", "reason"],
+                },
+            }
+        },
+        "required": ["sections"],
+    }
+
+
+class GeminiMultiImageAssistant(GeminiJudgeAssistant):
+    """google-genai로 이미지 여러 장을 한 번에 보내는 호출자. (prompt, payload, [(id, image), …]) → LlmReply.
+    이미지마다 "[id]" 글을 앞에 붙인다. 응답 스키마는 생성할 때 준다."""
+
+    stage_name = "A+ 템플릿 모듈"
+
+    def __init__(self, model: str, temperature: float, timeout_s: float, response_schema: dict[str, Any]) -> None:
+        super().__init__(model=model, temperature=temperature, timeout_s=timeout_s)
+        self.response_schema = response_schema
+
+    def __call__(self, prompt: str, payload: str, images: list[tuple[str, Image.Image]]) -> LlmReply:  # type: ignore[override]
+        try:
+            client = self._client_or_raise()
+            from google.genai import types as gtypes  # noqa: PLC0415
+
+            config = gtypes.GenerateContentConfig(
+                temperature=self.config["temperature"],
+                response_mime_type="application/json",
+                response_schema=self.response_schema,
+                automatic_function_calling=gtypes.AutomaticFunctionCallingConfig(disable=True),
+            )
+            contents: list[Any] = [prompt, payload]
+            for sid, image in images:
+                contents.append(f"[{sid}]")
+                contents.append(image)
+            resp = client.models.generate_content(model=self.config["model"], contents=contents, config=config)
+            text = resp.text or ""
+            um = getattr(resp, "usage_metadata", None)
+            usage = um.model_dump(mode="json", exclude_none=True) if um is not None and hasattr(um, "model_dump") else None
+        except VlmError:
+            raise
+        except Exception as e:  # noqa: BLE001 — 실패 분류는 하지 않는다(시간 초과 포함)
+            raise VlmError(f"LLM 호출 실패 model={self.config['model']}", e) from e
+        return LlmReply(text=text, usage=usage, finish_reason=_finish_reason(resp))
+
+
+class GeminiSectionLabelAssistant(GeminiMultiImageAssistant):
+    """섹션별 내용 라벨 JSON을 받는 기본 호출자."""
+
+    stage_name = "A+ 섹션 내용 라벨"
+
+    def __init__(self, model: str, temperature: float, timeout_s: float, labels: list[str]) -> None:
+        super().__init__(model=model, temperature=temperature, timeout_s=timeout_s, response_schema=section_label_response_schema(labels))

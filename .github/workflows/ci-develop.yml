@@ -8,6 +8,8 @@ name: CI develop
 #            PR 에서도 실행하며 AWS 자격이 없다.
 # - publish: develop push 때만. image 가 시험한 바로 그 이미지를 넘겨받아(재빌드 없음) ID 를 대조한 뒤 게시한다.
 #            AWS 자격(OIDC)은 이 job 에만 있다. 역할 ARN 은 Secret 이라 로그에 남지 않는다.
+# 시험 DB 서비스: postgres:16.15 이미지 digest 는 그대로 두고, 안에 pgvector 고정판을 설치한다
+#   (.github/scripts/install_pgvector.sh — 시험 기준판일 뿐 dev · 운영 RDS 지원판이 아니다).
 # 저장소가 public 이라 로그도 공개된다 — 계정 번호·레지스트리 주소를 출력하지 않는다.
 on:
   push:
@@ -53,6 +55,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12.15"
+      - name: pgvector 설치 — 시험 DB 서비스 안, 고정판(0019 가 vector 확장을 요구)
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: sh .github/scripts/install_pgvector.sh "$PG_CONTAINER"
       - name: 의존성 설치 — 별도 가상환경, constraints.txt 고정
         # 러너 기본 Python 의 패키지가 섞이지 않게 가상환경에 설치한다. constraints 는 pip 자체를 바꾸지 않으므로
         # pip 는 운영 이미지와 같은 25.0.1 로 먼저 맞추고, 아래 대조에 포함한다. 이후 step 은 이 가상환경을 쓴다.
@@ -71,7 +77,7 @@ jobs:
           python -m pytest $REQUIRED_TESTS -q -rs --junitxml=required.xml
           python .github/scripts/assert_no_skip.py required.xml
       - name: 전체 시험(실패하면 게시도 막힌다)
-        run: python -m pytest tests -q -rs
+        run: python -m pytest tests -v -rs --durations=50 -o faulthandler_timeout=300
 
   image:
     name: 이미지 빌드·시험
@@ -94,6 +100,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+      - name: pgvector 설치 — 시험 DB 서비스 안, 고정판(0019 가 vector 확장을 요구)
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: sh .github/scripts/install_pgvector.sh "$PG_CONTAINER"
       - name: 빌드(linux/amd64)
         run: >-
           docker build --platform linux/amd64

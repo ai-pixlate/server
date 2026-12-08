@@ -1,6 +1,7 @@
 """서버 HTML 렌더(app/html_render.py) — 브라우저 없이 보는 부분.
 
-- 요청 허용 목록: FE 원점에만 토큰 헤더, 바탕은 이 프로세스 바이트, Pretendard 는 고정본(SHA), 그 밖은 막는다
+- 요청 허용 목록: FE 원점의 내부 경로(/internal/*)에만 토큰 헤더(리다이렉트는 서버가 따라가지 않음), 같은 FE 정적 파일은 토큰 없이,
+  바탕은 이 프로세스 바이트, Pretendard 는 고정본(SHA), 그 밖은 막는다
 - 열기 조건: 토큰 · FE revision 설정, Chromium 버전, FE 응답, FE revision 일치 — 하나라도 어긋나면 대체 촬영 없이 실패
 - 결과 변환: 측정 overflow.any → 넘침, 줄 수, ink_visible, 측정 실패 · 촬영 크기 불일치는 실패
 - 렌더 입력: /preview 와 서버 렌더가 같은 함수(render_input.build_block)
@@ -32,8 +33,12 @@ class _Route:
     def continue_(self, headers=None):
         self.calls.append(("continue", headers))
 
-    def fulfill(self, status=200, body=b"", content_type=None, headers=None):
-        self.calls.append(("fulfill", status, body, content_type, headers))
+    def fetch(self, headers=None, max_redirects=None):
+        self.calls.append(("fetch", headers, max_redirects))
+        return "RESPONSE"
+
+    def fulfill(self, status=200, body=b"", content_type=None, headers=None, response=None):
+        self.calls.append(("fulfill_response", response) if response is not None else ("fulfill", status, body, content_type, headers))
 
     def abort(self):
         self.calls.append(("abort",))
@@ -52,22 +57,29 @@ def _route(session, url, headers=None):
     return r.calls
 
 
-def test_route_token_only_to_fe_origin(env):
+def test_route_token_only_to_fe_internal_paths(env):
     s = html_render._Session()
     s.fonts = html_render.load_fonts()
     s.backgrounds = {"bg.png": b"PNG"}
-    fe = _route(s, "http://pixlate-fe:3000/internal/typeset-render")
-    assert fe[0][0] == "continue" and fe[0][1][html_render.TOKEN_HEADER] == TOKEN and fe[0][1]["accept"] == "*/*"
-    assert _route(s, "http://pixlate-fe:3000/_next/static/chunks/a.js")[0][1][html_render.TOKEN_HEADER] == TOKEN
+    # FE 가 토큰을 확인하는 내부 경로(원본 /internal/typeset-render · A+ /internal/aplus-render · 디자인 바이트)에만 싣는다.
+    # 서버가 리다이렉트를 따라가지 않고 받아 돌려준다(max_redirects=0) — continue_(headers=) 는 리다이렉트에도 머리글을 싣는다
+    for path in ("/internal/typeset-render", "/internal/aplus-render", "/internal/aplus-design/aplus-design@2026-11-30.2.json"):
+        fe = _route(s, "http://pixlate-fe:3000" + path)
+        assert fe[0][0] == "fetch" and fe[0][1][html_render.TOKEN_HEADER] == TOKEN and fe[0][1]["accept"] == "*/*" and fe[0][2] == 0
+        assert fe[1] == ("fulfill_response", "RESPONSE") and len(fe) == 2
+    # 같은 FE 의 정적 파일 · 내부 경로가 아닌 곳에는 싣지 않는다(이름만 비슷한 /internalx 포함) — 같은 원점은 모두 서버가 받아 돌려준다
+    # (문서만 대신 받으면 Chromium 사설망 접근 차단에 정적 파일이 막힌다 · 리다이렉트는 따라가지 않음)
+    for path in ("/_next/static/chunks/a.js", "/internalx/a", "/", "/api/x"):
+        assert _route(s, "http://pixlate-fe:3000" + path) == [("fetch", None, 0), ("fulfill_response", "RESPONSE")]
     # 비슷한 이름의 다른 원점에는 붙이지 않는다(접두어 속임)
-    assert _route(s, "http://pixlate-fe:3000.evil.test/x") == [("abort",)]
+    assert _route(s, "http://pixlate-fe:3000.evil.test/internal/x") == [("abort",)]
     bg = _route(s, html_render.BG_PREFIX + "bg.png")
     assert bg == [("fulfill", 200, b"PNG", "image/png", None)]
     assert _route(s, html_render.BG_PREFIX + "other.png")[0][:2] == ("fulfill", 404)
     font = _route(s, html_render.FONT_PREFIX + "packages/pretendard/dist/web/static/woff2/Pretendard-Regular.woff2")
     assert font[0][0] == "fulfill" and font[0][3] == "font/woff2" and len(font[0][2]) == 765892
-    # 고정본이 아닌 글꼴(다른 굵기 · woff) · 외부 주소는 막는다 — 토큰은 어디에도 실리지 않는다
-    for url in (html_render.FONT_PREFIX + "packages/pretendard/dist/web/static/woff2/Pretendard-Bold.woff2",
+    # 고정본이 아닌 글꼴(목록 밖 굵기 800 · woff) · 외부 주소는 막는다 — 토큰은 어디에도 실리지 않는다
+    for url in (html_render.FONT_PREFIX + "packages/pretendard/dist/web/static/woff2/Pretendard-ExtraBold.woff2",
                 html_render.FONT_PREFIX + "packages/pretendard/dist/web/static/woff/Pretendard-Regular.woff",
                 "https://example.com/x.js", "https://fonts.googleapis.com/css2"):
         assert _route(s, url) == [("abort",)]
@@ -78,6 +90,9 @@ def test_route_token_only_to_fe_origin(env):
 
 def test_fonts_pinned_by_sha(monkeypatch, tmp_path):
     assert set(html_render.load_fonts()) == set(html_render.FONT_FILES)
+    # 역할 기본값 400 · 600 + 측정 굵기 100 · 300 · 500 · 700 · 900(open-questions #101) — 200 · 800 은 없다
+    assert sorted(n for n, _, t in html_render.FONT_FILES.values() if t == "font/woff2") == sorted(
+        f"Pretendard-{w}.woff2" for w in ("Thin", "Light", "Regular", "Medium", "SemiBold", "Bold", "Black"))
     shutil.copytree(html_render.FONT_DIR, tmp_path / "f")
     (tmp_path / "f" / "Pretendard-SemiBold.woff2").write_bytes(b"not the pinned font")
     monkeypatch.setattr(html_render, "FONT_DIR", tmp_path / "f")
@@ -330,13 +345,86 @@ def test_ensure_ready_counts_consecutive_deferrals(html_render_session):
     assert html_render.ensure_ready() and html_render._DEFERRED["count"] == 2
     html_render_session.not_ready = None
     assert html_render.ensure_ready() is None and html_render._DEFERRED["count"] == 0
+    html_render_session.aplus_not_ready = "FE A+ 경로 응답 404"  # A+ 측정 진입점은 A+ 경로 준비를 본다(같은 미룸 규칙)
+    assert html_render.ensure_aplus_ready() == "FE A+ 경로 응답 404" and html_render._DEFERRED["count"] == 1
+
+
+# ── A+ 모듈 측정 세션(`_Session.render_aplus`) — 판 대조 · 응답 그대로 · 경로 전환 ─────────────────────────────────────
+DESIGN = b'{"design": "fixture"}'  # 시험 바이트(실제 디자인 파일 아님)
+APLUS_EXPECT = {"aplusDesignVersion": "aplus-design@test.1", "aplusDesignSha256": html_render._sha256(DESIGN),
+                "aplusRendererVersion": "aplus-renderer@test.1", "aplusBundleId": "fe-0123456789abcdef0123456789abcdef01234567"}
+
+
+class _AplusPage(_FakePage):
+    def __init__(self, dataset=None, design=DESIGN, design_status=200, result=None):
+        super().__init__(result=result)
+        self.dataset = dict(APLUS_EXPECT if dataset is None else dataset)
+        self.design, self.design_status = design, design_status
+        self.rendered, self.design_asked = 0, None
+
+    def evaluate(self, js, arg=None):
+        import base64
+
+        if "Object.fromEntries" in js:  # 준비 표시 data-aplus-*
+            return {"internalRender": self.state, "feRevision": self.rev, **self.dataset}
+        if "/internal/aplus-design/" in js:  # 디자인 바이트(같은 원점 · 토큰은 경로 규칙이 붙인다)
+            self.design_asked = arg
+            return [self.design_status, base64.b64encode(self.design).decode()]
+        if "__pixlateAplusRender" in js:
+            self.rendered += 1
+            self.req = arg[0]
+            return self.result
+        return super().evaluate(js, arg)
+
+
+def test_render_aplus_checks_ready_identity_and_design_bytes(env, monkeypatch):
+    fe = {"ok": True, "moduleId": 7, "texts": [{"baseFontSizePx": 30, "appliedFontSizePx": 37.037}], "images": []}
+    page = _AplusPage(result=fe)
+    s, _ = _session_with(monkeypatch, page)
+    imgs = {"a" * 32 + ".png": b"PNG"}
+    out = s.render_aplus({"moduleId": 7}, imgs, APLUS_EXPECT)
+    assert out["rendered"] and out["response"] is fe  # 응답 그대로(변환 · 반올림 없음)
+    assert page.url == "http://pixlate-fe:3000" + html_render.APLUS_RENDER_PATH and page.viewport == html_render.APLUS_VIEWPORT
+    assert page.design_asked == APLUS_EXPECT["aplusDesignVersion"] and s.backgrounds == imgs and page.req == {"moduleId": 7}
+    # FE 준비 표시가 고정 값과 다름 · 디자인 바이트가 다름 · 디자인 파일 없음 — 그리지 않고 이름만 돌려준다
+    for kw, want in (({"dataset": {**APLUS_EXPECT, "aplusRendererVersion": "other"}}, ["aplusRendererVersion"]),
+                     ({"dataset": {k: v for k, v in APLUS_EXPECT.items() if k != "aplusBundleId"}}, ["aplusBundleId"]),
+                     ({"design": b"changed"}, ["designBytes"]),
+                     ({"design_status": 404}, ["designBytes"])):
+        p = _AplusPage(result=fe, **kw)
+        s2, _ = _session_with(monkeypatch, p)
+        res = s2.render_aplus({"moduleId": 7}, imgs, APLUS_EXPECT)
+        assert not res["rendered"] and res["mismatch"] == want and p.rendered == 0
+
+
+def test_render_aplus_timeout_resets_and_paths_switch(env, monkeypatch):
+    page = _AplusPage(result={"ok": False, "reason": "timeout", "detail": "20000ms"})
+    s, _ = _session_with(monkeypatch, page)
+    res = s.render_aplus({"moduleId": 7}, {}, APLUS_EXPECT)
+    assert res["rendered"] and res["response"]["reason"] == "timeout" and s.page is None  # 시간 초과 뒤 페이지를 믿지 않는다
+    # 원본 경로 준비 확인 → A+ 경로가 열려 있으면 원본 경로로 새로 연다(한 브라우저 · 한 페이지)
+    page.result = {"ok": True, "moduleId": 7, "texts": [], "images": []}
+    assert s.render_aplus({"moduleId": 7}, {}, APLUS_EXPECT)["rendered"] and s.path == html_render.APLUS_RENDER_PATH
+    n = page.gotos
+    assert s.ready() is None and s.path == html_render.RENDER_PATH and page.gotos == n + 1
+    assert s.aplus_ready() is None and s.path == html_render.APLUS_RENDER_PATH and page.gotos == n + 2
+    assert s.aplus_ready() is None and page.gotos == n + 2  # 같은 경로면 다시 열지 않는다
+
+    class Boom(_AplusPage):
+        def set_viewport_size(self, size):
+            raise TimeoutError("x")
+
+    s3, _ = _session_with(monkeypatch, Boom())
+    with pytest.raises(html_render.RenderUnavailable, match="TimeoutError"):
+        s3.render_aplus({"moduleId": 7}, {}, APLUS_EXPECT)
+    assert s3.page is None
 
 
 def test_renderer_version_and_render_input_are_shared():
     assert typeset.RENDERER_VERSION == html_render.RENDERER_VERSION
     # 합의 형식(11-21): rendererId 에 FE 빌드는 들어가지 않는다(그것은 bundleId)
-    assert html_render.RULE_VERSION == 1
-    assert html_render.RENDERER_VERSION == f"html-typeset/1+chromium-{html_render.CHROMIUM_VERSION}" == "html-typeset/1+chromium-159.0.8154.6"
+    assert html_render.RULE_VERSION == 2  # 2: Pretendard 5굵기 추가(FONT_FILES)
+    assert html_render.RENDERER_VERSION == f"html-typeset/2+chromium-{html_render.CHROMIUM_VERSION}" == "html-typeset/2+chromium-159.0.8154.6"
     assert html_render.bundle_id_for("0123456789abcdef0123456789abcdef01234567") == "fe-0123456789abcdef0123456789abcdef01234567"
     assert [html_render.bundle_id_for(r) for r in ("", "abcdef1", "0123456789ABCDEF0123456789ABCDEF01234567", "0123456789abcdef0123456789abcdef0123456g")] == [None] * 4
     assert html_render.BUNDLE_ID is None  # 시험 환경은 FE revision 설정이 없다
@@ -364,3 +452,82 @@ def test_fake_session_png_is_background(html_render_session):
     with Image.open(io.BytesIO(res.png)) as im:
         assert im.size == (40, 30)
     assert html_render_session.calls[0]["blocks"][0]["blockId"] == 1
+
+
+# --- 내부 렌더 토큰이 로그에 남지 않음(12-07 V1 재현: FE 무응답 → route.fetch 예외 → Playwright 'Error occurred in event listener') ---
+FAKE_TOKEN = "FAKE-RENDER-TOKEN-7f3a9c41"  # 식별용 가짜 값(비밀 아님) — 로그에 이 문자열이 있으면 노출
+
+
+def _call_log_error(token):
+    """Playwright route.fetch 오류 문구 모양: 첫 줄 + call log(보낸 요청 머리글 포함)."""
+    return RuntimeError(
+        "Route.fetch: connect ECONNREFUSED 10.0.0.5:3000\nCall log:\n"
+        "  - → GET http://pixlate-fe:3000/internal/typeset-render\n"
+        "    - user-agent: Mozilla/5.0\n"
+        f"    - {html_render.TOKEN_HEADER}: {token}\n"
+    )
+
+
+class _FailingRoute(_Route):
+    def __init__(self, err, abort_err=None):
+        super().__init__()
+        self.err, self.abort_err = err, abort_err
+
+    def fetch(self, headers=None, max_redirects=None):
+        self.calls.append(("fetch", headers, max_redirects))
+        raise self.err
+
+    def abort(self):
+        self.calls.append(("abort",))
+        if self.abort_err:
+            raise self.abort_err
+
+
+def test_route_fetch_failure_logs_cause_without_token(env, monkeypatch, caplog):
+    monkeypatch.setenv("PIXLATE_INTERNAL_RENDER_TOKEN", FAKE_TOKEN)
+    s = html_render._Session()
+    r = _FailingRoute(_call_log_error(FAKE_TOKEN))
+    with caplog.at_level("INFO"):
+        s._route(r, _Req("http://pixlate-fe:3000/internal/typeset-render?x=1"))  # 예외가 처리기 밖으로 나가지 않는다
+    # 오류 경로가 실제로 실행됐다: 토큰을 실은 fetch → 실패 → abort, 그리고 경고 한 줄
+    assert r.calls[0][0] == "fetch" and r.calls[0][1][html_render.TOKEN_HEADER] == FAKE_TOKEN and r.calls[-1] == ("abort",)
+    recs = [x for x in caplog.records if x.name == "app.html_render" and "FE 원점 요청 실패" in x.getMessage()]
+    assert len(recs) == 1 and recs[0].levelname == "WARNING"
+    msg = recs[0].getMessage()
+    # 추적에 필요한 최소 정보는 남는다: 오류 종류 · 경로(쿼리 없음) · 내부 경로 여부 · 가린 첫 줄
+    assert "RuntimeError" in msg and "path=/internal/typeset-render " in msg and "internal=True" in msg and "ECONNREFUSED" in msg
+    assert FAKE_TOKEN not in caplog.text and "x=1" not in msg
+
+
+def test_route_fetch_failure_scrubs_token_even_in_first_line_and_survives_abort_error(env, monkeypatch, caplog):
+    monkeypatch.setenv("PIXLATE_INTERNAL_RENDER_TOKEN", FAKE_TOKEN)
+    s = html_render._Session()
+    err = RuntimeError(f"Route.fetch: bad request {html_render.TOKEN_HEADER}: {FAKE_TOKEN} (and value {FAKE_TOKEN})")
+    r = _FailingRoute(err, abort_err=RuntimeError(f"Target page, context or browser has been closed {FAKE_TOKEN}"))
+    with caplog.at_level("INFO"):
+        s._route(r, _Req("http://pixlate-fe:3000/_next/static/x.js"))  # 정적 파일(토큰 없음)도 같은 처리
+    assert r.calls[0] == ("fetch", None, 0) and r.calls[-1] == ("abort",)
+    text = caplog.text
+    assert "FE 원점 요청 실패(RuntimeError) path=/_next/static/x.js internal=False" in text
+    assert "FE 원점 요청 중단 실패(RuntimeError)" in text  # 중단 실패도 종류만
+    assert f"{html_render.TOKEN_HEADER}: <redacted>" in text and FAKE_TOKEN not in text
+
+
+def test_scrub_masks_value_and_header_form(monkeypatch):
+    monkeypatch.setenv("PIXLATE_INTERNAL_RENDER_TOKEN", FAKE_TOKEN)
+    assert html_render.scrub(f"a {FAKE_TOKEN} b") == "a <redacted> b"
+    monkeypatch.delenv("PIXLATE_INTERNAL_RENDER_TOKEN")  # 값을 모르는 프로세스에서도 머리글 형태는 가린다
+    assert html_render.scrub("X-Pixlate-Internal-Render: other-value; next") == f"{html_render.TOKEN_HEADER}: <redacted>; next"
+    assert html_render.scrub("Page.goto: Timeout 20000ms exceeded.") == "Page.goto: Timeout 20000ms exceeded."
+
+
+def test_ready_reason_never_carries_token(env, monkeypatch):
+    monkeypatch.setenv("PIXLATE_INTERNAL_RENDER_TOKEN", FAKE_TOKEN)
+
+    class Leaky(_FakePage):
+        def goto(self, url, wait_until=None, timeout=None):
+            raise TimeoutError(f"Page.goto: Timeout 20000ms exceeded. {html_render.TOKEN_HEADER}: {FAKE_TOKEN}\nCall log: {FAKE_TOKEN}")
+
+    s, _ = _session_with(monkeypatch, Leaky())
+    why = s.ready()
+    assert why.startswith("내부 렌더 열기 오류: TimeoutError — Page.goto: Timeout 20000ms exceeded.") and FAKE_TOKEN not in why

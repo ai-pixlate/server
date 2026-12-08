@@ -4,7 +4,7 @@
 - 분석이 끝나기 전 새 섹션은 analysis_task_id 로 숨긴다. 완료할 때 job.current_analysis_task_id 를 바꾸고 이전 결과를
   audit 에 남긴 뒤 교체한다(한 트랜잭션, D6). 실패·중단한 실행의 숨은 섹션은 지운다(기존 채택 결과는 보존).
 - D9-1: 규제 사전 조회·공통 묶음 실패 → N2 실패(자동 재시도 → 오류). 현지 AI 판정 실패 → 섹션 제외(auto_local_failed)·
-  시도 failed 기록 후 N3. 현지 사전 조회 실패 → 제외 없이 현지 미검사 기록 후 N3. 그 밖의 선행 결과 실패 → 자동 재시도 2회 후 오류.
+  시도 failed 기록 후 N3. 현지 사전 조회 실패 → 제외 없이 현지 미검사 기록 후 N3. Gemini 병합 시작 전 선행 실패는 기존 자동 재시도를 유지한다(요청 한도는 pipeline.md 7.2.1).
 """
 from __future__ import annotations
 
@@ -45,8 +45,12 @@ VERDICT_TYPE = {  # OpenAPI VerdictType: verdict_status(+대체 표현 유무)�
     ("policy", True): "channel_policy",
     ("policy", False): "channel_policy",
 }
-# section.exclusion_reason(사용자 결정 2026-10-08: PRD 문자열). 우선순위: 규제 > 현지 판정 실패 > 현지 제외
+# section.exclusion_reason(사용자 결정 2026-10-08: PRD 문자열). 우선순위: 규제 > 채널 위반 > 채널 판정 실패 > 현지 판정 실패 > 현지 제외
+# (채널 두 값은 PRD F-SEC-06 · F-LOC-03 순서 — 갈래3 계약안 4절). 채널 결과는 채널 부분이 실린 묶음에서만 생긴다(공급 스위치 기본 꺼짐).
 EXCL_REGULATORY, EXCL_LOCAL_FAILED, EXCL_LOCAL = "auto_regulatory", "auto_local_failed", "auto_local"
+EXCL_CHANNEL = "auto_channel"  # 정본 ExclusionReason enum 에 있음
+# 정본 enum 에 아직 없음 — FE 통합 확인 본문(채널 항목) 합의 · 정본 반영 전에는 채널 공급 스위치를 켜지 않는다(A 결정 12-02 · 내부 저장까지)
+EXCL_CHANNEL_FAILED = "auto_channel_failed"
 LOCAL_JUDGE_FAILED = "LOCAL_JUDGE_FAILED"
 LOCAL_DICT_UNAVAILABLE = "LOCAL_DICT_UNAVAILABLE"
 
@@ -73,6 +77,40 @@ def _require_leaf_category(db: Session, category_id: int | None) -> None:
     raise StartRejected(400, "VALIDATION_ERROR", message, fields=[{"loc": ["body", "categoryId"], "msg": msg}])
 
 
+def _require_site_channel(db: Session, spec_type: str | None, channel_spec_id: int | None) -> None:
+    """최초 분석의 채널 조건(analyzeStart 「최초 분석의 채널 조건」 · README 7.9 ①) — 저장된 specType 이 site 이면 저장된
+    channelSpecId 가 있고, 그 채널이 지금 활성이고 specType 이 site 여야 한다. 아니면 400 VALIDATION_ERROR ·
+    details.fields(loc body.channelSpecId) — 실행 · 시도를 만들지 않고, 원본 경로나 다른 규격으로 바꿔 진행하지 않는다.
+    site 가 아니면 보지 않는다(원본 규격 작업은 지금 그대로). msg 문자열은 계약 값이 아니다.
+    """
+    if spec_type != "site":
+        return
+    if channel_spec_id is None:
+        message, msg = "channelSpecId is required", "channel spec is required"
+    else:
+        row = db.execute(text("SELECT spec_type, is_active FROM channel_spec WHERE id = :c"), {"c": channel_spec_id}).mappings().first()
+        if row is not None and row["is_active"] is True and row["spec_type"] == "site":
+            return
+        message = "invalid channelSpecId"
+        msg = ("unknown channel spec" if row is None else
+               "channel spec is not active" if row["is_active"] is not True else "channel spec is not a site spec")
+    raise StartRejected(400, "VALIDATION_ERROR", message, fields=[{"loc": ["body", "channelSpecId"], "msg": msg}])
+
+
+def _require_otc_monograph(db: Session, job: dict[str, Any]) -> None:
+    """최초 분석의 OTC 종류 조건(PM 11-30 — 신규 OTC · 복합 작업은 종류 필수) — 「신규 작업」 표시(job.otc_monograph_required,
+    app.otc_monograph)가 있는 OTC · 복합 작업은 저장된 otcMonograph 가 있어야 한다. 아니면 400 VALIDATION_ERROR ·
+    details.fields(loc body.otcMonograph — 그 값을 넣는 N1 필드). 표시가 없는 작업(기존 작업 · 스위치 꺼진 서버가 만든 작업)은
+    보지 않는다(현행 동작). 그 국가에 고를 선택지가 없으면(목록 API 와 같은 출처 — 사용자 12-03) 확인하지 않고 종류 없이
+    지금처럼 검사한다. 저장된 값의 유효성은 FK · CHECK(0024)가 보장한다. 대상(기존 작업 제외) · 오류 형식은 FE 12-03 동의."""
+    from app import otc_monograph
+
+    if (job.get("otc_monograph_required") and job["regulatory_class"] in otc_monograph.OTC_CLASSES
+            and job.get("otc_monograph_key") is None and otc_monograph.selectable(db, job["target_country"])):
+        raise StartRejected(400, "VALIDATION_ERROR", "otcMonograph is required",
+                            fields=[{"loc": ["body", "otcMonograph"], "msg": "otc monograph is required"}])
+
+
 def _content_allowlist() -> set[str] | None:
     """content_type 허용 목록. 목록 확정 전에는 BE가 허용값을 만들지 않는다(D7) — 설정이 없으면 검사하지 않는다."""
     import os
@@ -81,15 +119,27 @@ def _content_allowlist() -> set[str] | None:
     return {x.strip() for x in raw.split(",") if x.strip()} if raw else None
 
 
+CHANNEL_SUPPLY_ENV = "PIXLATE_CHANNEL_SUPPLY"
+CHANNEL_CHECK_SCOPE_KEY = "channel_check"  # 분석 실행 scope: 이 실행에 채널 검사가 연결됐다(공급 켜짐) — app.sales_site.sales_site_check 가 읽는다
+
+
+def channel_supply_enabled() -> bool:
+    """판매 사이트 채널 행 공급 스위치(기본 꺼짐 — A 결정 12-02). 켜기 전 조건: 소비 코드 배포 · FE 통합 확인(채널 항목 ·
+    auto_channel_failed) 합의 · 정본 반영. 꺼져 있으면 분석 실행에 판매 사이트를 싣지 않아 묶음 · 지문이 이전과 같다."""
+    import os
+
+    return os.getenv(CHANNEL_SUPPLY_ENV, "").strip() == "1"
+
+
 # ---------------------------------------------------------------------------------------------------------
 # 시작 (ANL-01)
 # ---------------------------------------------------------------------------------------------------------
 def start_analysis(db: Session, job_id: int, seller_id: int) -> dict[str, Any]:
-    owned = db.execute(text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s"), {"j": job_id, "s": seller_id}).first()
+    owned = db.execute(text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s AND content_removed_reason IS NULL"), {"j": job_id, "s": seller_id}).first()
     if not owned:
         raise StartRejected(404, "JOB_NOT_FOUND", "job not found")
     job = execution.lock_job(db, job_id)
-    if job["status"] == "archived":
+    if job["status"] == "cancelled":
         raise StartRejected(409, "INVALID_STATE", "취소된 작업")
     active = execution.active_run(db, job_id, "analysis")
     if active is not None:
@@ -126,16 +176,39 @@ def start_analysis(db: Session, job_id: int, seller_id: int) -> dict[str, Any]:
     # 거절이면 호출자가 rollback 한다(위 sha256 보충도 되돌아간다).
     if job["current_step"] == "N1":
         _require_leaf_category(db, job["display_category_id"])
+        # 최초 분석의 채널 조건(analyzeStart · README 7.9 ①) — 카테고리 다음 자리(여러 조건이 함께 틀릴 때의 순서 = FE 합의 · 사용자 전달 12-01).
+        # N2 [다시 시도]에도 적용할지는 미합의(README 7.9 ③ O5) — 지금은 카테고리와 같이 최초 분석에만 둔다.
+        _require_site_channel(db, job["spec_type"], job["channel_spec_id"])
+        # OTC 종류 조건 — 채널 다음 마지막 자리(계약안 2-3). N2 [다시 시도]는 카테고리 · 채널과 같이 확인하지 않는다
+        _require_otc_monograph(db, job)
+        # A+ 판 고정은 거절 조건(카테고리 · 채널 · OTC 종류)을 모두 지난 뒤에만 한다 — 거절이면 호출자가 rollback 한다
+        from app.flows import aplus_flow, aplus_pin
+
+        if aplus_flow.is_aplus_job(db, job_id):  # A+ 판 고정(7.9 ① — 최초 분석 시작 때 · 이후 불변, 이미 있으면 그대로)
+            aplus_pin.pin_job(db, job_id)
     sources = [{"source_image_id": r["id"], "upload_order": r["upload_order"], "key": r["file_url"], "sha256": r["sha256"],
                 "width": r["width"], "height": r["height"]} for r in rows]
     manifest = {
         "stage": "analyze", "job_id": job_id, "sources": sources, "target_country": job["target_country"],
         "regulatory_class": job["regulatory_class"], "analyzer": ai_adapters.analyzer().impl_version,
     }
-    run_id = execution.create_run(db, job_id, "analysis", {
+    scope = {
         "source_image_ids": [s["source_image_id"] for s in sources], "target_country": job["target_country"],
         "regulatory_class": job["regulatory_class"],
-    })
+    }
+    # 판매 사이트(채널 판정 대상)는 공급 스위치가 켜졌고 고른 작업일 때만 실행 scope · manifest 에 고정한다(15-10 ⑤ · PL-18 규격과 무관).
+    # 그 밖에는 키를 싣지 않아 scope · manifest · 묶음이 이전과 같다
+    if channel_supply_enabled():
+        # 채널 검사가 연결된 실행이라는 명시 기록(공개 salesSiteCheck 의 근거 — 사전 · 판정 행 유무로 추정하지 않는다). 실행 scope 에만 두고
+        # 해시 대상 manifest 에는 넣지 않는다 — 판매 사이트를 고르지 않은 실행의 manifest · 묶음 · 지문은 스위치와 무관하게 같다
+        scope[CHANNEL_CHECK_SCOPE_KEY] = True
+        if job.get("sales_site"):
+            manifest["sales_site"] = scope["sales_site"] = job["sales_site"]
+    # OTC 종류는 작업에 저장된 경우에만 고정한다(공급 스위치 없음 — 값은 FE 가 고른 작업에만 있다). 종류 없는 작업은 키를 싣지 않아
+    # scope · manifest · 묶음 · 지문이 이전과 같다(PM 11-30 「종류 없는 기존 작업 = 현행 동작」)
+    if job.get("otc_monograph_key"):
+        manifest["otc_monograph_key"] = scope["otc_monograph_key"] = job["otc_monograph_key"]
+    run_id = execution.create_run(db, job_id, "analysis", scope)
     run = execution.lock_task(db, run_id)
     att = execution.create_attempt(db, run=run, stage="analyze", unit_id=job_id, manifest=manifest, target_count=len(sources),
                                    max_retry=N2_MAX_RETRY)
@@ -148,6 +221,13 @@ def start_analysis(db: Session, job_id: int, seller_id: int) -> dict[str, Any]:
 # ---------------------------------------------------------------------------------------------------------
 # 워커: analyze
 # ---------------------------------------------------------------------------------------------------------
+def _accepts(fn: Any, name: str) -> bool:
+    try:
+        return name in inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        return False
+
+
 def _progress_kw(fn: Any, pr: Any) -> dict[str, Any]:
     if pr is None:
         return {}
@@ -158,6 +238,13 @@ def _progress_kw(fn: Any, pr: Any) -> dict[str, Any]:
 
 
 def execute_analyze(attempt_id: int) -> dict[str, Any]:
+    from pipeline.vlm import track_gemini_calls
+
+    with track_gemini_calls(attempt_id) as calls:
+        return _execute_analyze(attempt_id, calls)
+
+
+def _execute_analyze(attempt_id: int, calls: dict) -> dict[str, Any]:
     from pipeline.errors import AnalyzeError
     from pipeline.types import SourceImage
 
@@ -170,7 +257,8 @@ def execute_analyze(attempt_id: int) -> dict[str, Any]:
         with tempfile.TemporaryDirectory(prefix=f"px-analyze-{attempt_id}-") as tmp:
             tmpd = Path(tmp).resolve()
             try:
-                bundle = build_bundle(m["target_country"], m["regulatory_class"])
+                bundle = build_bundle(m["target_country"], m["regulatory_class"], sales_site=m.get("sales_site"),
+                                      otc_monograph_key=m.get("otc_monograph_key"))
             except BundleError as e:
                 return report(attempt_id, submit(lease, failed_envelope(lease, e.code, str(e), e.retryable)))
             store = get_store()
@@ -195,10 +283,13 @@ def execute_analyze(attempt_id: int) -> dict[str, Any]:
                 except Exception as e:  # noqa: BLE001 — 진행 표시는 분석을 실패시키지 않는다
                     log.warning("analysis progress 시작 실패 attempt=%s: %s", attempt_id, e)
                     pr = None
+                merge_fallbacks: list[dict[str, Any]] = []  # ③ 최종 504 → 섹션 heuristic_v2 대체 기록(사용자 결정 2026-11-30)
                 try:
                     if hasattr(analyzer, "analyze_with_fallbacks"):
                         fn = analyzer.analyze_with_fallbacks
                         kw = _progress_kw(fn, pr)
+                        if _accepts(fn, "merge_fallbacks"):
+                            kw["merge_fallbacks"] = merge_fallbacks
                         result, fallbacks = fn(sources, tmpd / "out", **kw)
                     else:
                         kw = _progress_kw(analyzer.analyze, pr)
@@ -208,7 +299,7 @@ def execute_analyze(attempt_id: int) -> dict[str, Any]:
                 except AnalyzeError as e:
                     if hb.lost:
                         return {"attemptId": attempt_id, "ran": True, "leaseLost": True}
-                    return report(attempt_id, submit(lease, failed_envelope(lease, e.code, e.message, e.retryable)))
+                    return report(attempt_id, submit(lease, failed_envelope(lease, e.code, e.message, e.retryable and not calls["started"])))
                 except ai_adapters.AdapterUnavailable as e:
                     return report(attempt_id, submit(lease, failed_envelope(lease, e.code, str(e), False)))
                 if hb.lost:
@@ -229,16 +320,17 @@ def execute_analyze(attempt_id: int) -> dict[str, Any]:
                 env = Envelope(
                     outcome="done", target_count=len(m["sources"]), input_fingerprint=lease.fingerprint,
                     impl_version=analyzer.impl_version,
-                    payload={"analyze_result": payload_result, "bundle": bundle, "split_fallbacks": fallbacks},
+                    payload={"analyze_result": payload_result, "bundle": bundle, "split_fallbacks": fallbacks,
+                             "merge_fallbacks": merge_fallbacks},
                     artifacts=[ArtifactSpec(kind="section_image", part_key=s.section_key, data=files.get(("section_image", s.section_key)))
                                for s in result.sections if ("section_image", s.section_key) in files],
                 )
                 return report(attempt_id, submit(lease, env, files))
     except execution.LeaseLost:
         return {"attemptId": attempt_id, "ran": True, "leaseLost": True}
-    except Exception as e:  # noqa: BLE001 — 예기치 않은 오류: 선행 결과 생성 실패로 보고 자동 재시도 대상(D9-1)
+    except Exception as e:  # noqa: BLE001 — Gemini 시작 뒤에는 성공한 섹션까지 다시 호출하지 않는다
         log.exception("analyze 실패 attempt=%s", attempt_id)
-        execution.fail_attempt(lease, "ANALYZE_UNEXPECTED", f"{e.__class__.__name__}: {e}", retryable=True)
+        execution.fail_attempt(lease, "ANALYZE_UNEXPECTED", f"{e.__class__.__name__}: {e}", retryable=not calls["started"])
         return {"attemptId": attempt_id, "ran": True, "failed": True}
 
 
@@ -361,10 +453,23 @@ class AnalyzeHandler:
         src_ids = {s["source_image_id"] for s in manifest["sources"]}
         if not isinstance(fallbacks, list) or any(not isinstance(f, dict) or f.get("source_image_id") not in src_ids for f in fallbacks):
             raise AdoptionRejected("split_fallbacks 형식 또는 원본 대응 오류", code="ANALYZE_RESULT_INVALID")
-        # ① 원본 전체 대체 기록(D9-1)은 채택 기록에 남긴다. 화면 표시 요구가 없어 API 로 노출하지 않는다
+        from pipeline.handoff.validate import merge_fallback_problems
+
+        merge_fallbacks = payload.get("merge_fallbacks", [])  # 이 변경 전 인계에는 키가 없다
+        merge_problems = merge_fallback_problems(merge_fallbacks, res)  # 인계 검증(validate_report)과 같은 기준
+        if merge_problems:
+            raise AdoptionRejected("merge_fallbacks 형식 또는 섹션 대응 오류: " + "; ".join(merge_problems[:5]),
+                                   code="ANALYZE_RESULT_INVALID")
+        # ① 원본 전체 대체 기록(D9-1)과 ③ 최종 504 휴리스틱 대체 기록은 채택 기록에 남긴다. 화면 표시 요구가 없어 API 로 노출하지 않는다
         verify = {"key_map": key_map, "warnings": [w.model_dump(mode="json") for w in res.warnings],
                   "bundle_sha256": bundle["sha256"], "local_dictionary": bundle["local"]["status"],
-                  "split_fallbacks": fallbacks}
+                  "split_fallbacks": fallbacks, "merge_fallbacks": merge_fallbacks}
+        if bundle.get("channel") is not None:  # 채널 부분이 실린 실행만 — 고정 묶음의 채널 사전 상태를 실행 기록으로 남긴다(공개 salesSiteCheck 근거)
+            verify["channel_dictionary"] = bundle["channel"]["status"]
+            verify["channel_site_key"] = bundle["channel"]["site_key"]
+        if bundle.get("otc_monograph_key") is not None:  # 종류 기준 묶음만 — 이 실행이 고른 종류로 검사했다는 실행 기록
+            verify["selection_basis"] = bundle["selection_basis"]
+            verify["otc_monograph_key"] = bundle["otc_monograph_key"]
         return AdoptOutcome(status="done", verify_result=verify, dispatch=ids)
 
     def after_failure(self, db: Session, attempt: dict[str, Any], error_code: str, retryable: bool) -> list[int]:
@@ -484,7 +589,7 @@ def execute_judge(attempt_id: int) -> dict[str, Any]:
                 return {"attemptId": attempt_id, "ran": True, "leaseLost": True}
         if not isinstance(out, ai_adapters.JudgeOutcome):
             out = ai_adapters.JudgeOutcome.model_validate(out)
-        payload = {"judge": out.model_dump(mode="json")}
+        payload = {"judge": ai_adapters.judge_payload(out)}  # 채널 결과가 없으면 channel 키 없음(이전과 같은 모양)
         if out.regulatory.status != "ok":
             env = Envelope(outcome="failed", target_count=1, input_fingerprint=lease.fingerprint, impl_version=jd.impl_version,
                            payload={**payload, "error_code": "REGULATORY_JUDGE_FAILED", "message": out.regulatory.error or "",
@@ -577,6 +682,25 @@ def _persist_judge(db: Session, ctx: AdoptContext, out: ai_adapters.JudgeOutcome
         bad_m = [x.match_key for x in out.matches if x.dictionary_ref in local_refs]
         if bad_f or bad_v or bad_m:
             problems.append(f"현지 검사 {out.local.status} 인데 현지 결과가 있다(finding {bad_f}·판정 {bad_v}·매칭 {bad_m})")
+    # 채널 상태도 입력(묶음)과 일치해야 한다(contract.md 4.7): 채널 부분이 없으면 채널 결과 없음, 행이 실렸으면 완료 또는 실패,
+    # 사전 조회 실패(unavailable)면 미검사만. 검사하지 못한 섹션(실패 · 미검사)에는 채널 결과(finding · 판정 · 매칭)가 없어야 한다
+    channel_part = bundle.get("channel")
+    channel_refs = {r for r, e in refs.items() if e["dict_type"] == "channel"}
+    if channel_part is None:
+        if out.channel is not None:
+            problems.append(f"채널 부분이 없는 묶음인데 채널 결과 {out.channel.status}")
+    elif out.channel is None:
+        problems.append("채널 부분이 실린 묶음인데 채널 결과가 없다")
+    elif channel_part["status"] == "ok" and out.channel.status == "not_inspected":
+        problems.append("채널 사전이 공급됐는데 채널 미검사")
+    elif channel_part["status"] != "ok" and out.channel.status != "not_inspected":
+        problems.append(f"채널 사전이 공급되지 않았는데 채널 검사 {out.channel.status}(not_inspected 만 허용)")
+    if out.channel is None or out.channel.status != "ok":
+        bad = ([f.finding_key for f in out.findings if set(f.dictionary_refs) & channel_refs]
+               + [v.verdict_key for v in out.verdicts if v.dictionary_ref in channel_refs]
+               + [x.match_key for x in out.matches if x.dictionary_ref in channel_refs])
+        if bad:
+            problems.append(f"채널 검사 {out.channel.status if out.channel else '대상 아님'} 인데 채널 결과가 있다 {bad}")
     if out.policy is None:
         problems.append("정책 적용 정보(policy) 누락")
     if not isinstance(out.inspection, dict) or not out.inspection:
@@ -612,12 +736,17 @@ def _persist_judge(db: Session, ctx: AdoptContext, out: ai_adapters.JudgeOutcome
                              "evidence_url": pe["url"] if pe else None, "reason": e["reason"]})
     excl_reg = any(r["bucket"] == "exclude" and refs[r["dictionary_ref"]]["dict_type"] == "regulatory" for r in verdict_rows)
     excl_local = any(r["bucket"] == "exclude" and refs[r["dictionary_ref"]]["dict_type"] == "local" for r in verdict_rows)
+    excl_channel = any(r["bucket"] == "exclude" and refs[r["dictionary_ref"]]["dict_type"] == "channel" for r in verdict_rows)
     local_failed = out.local.status == "failed"
-    reason = EXCL_REGULATORY if excl_reg else EXCL_LOCAL_FAILED if local_failed else EXCL_LOCAL if excl_local else None
+    channel_failed = out.channel is not None and out.channel.status == "failed"
+    reason = (EXCL_REGULATORY if excl_reg else EXCL_CHANNEL if excl_channel else EXCL_CHANNEL_FAILED if channel_failed
+              else EXCL_LOCAL_FAILED if local_failed else EXCL_LOCAL if excl_local else None)
     bucket = "exclude" if reason else "include"
     original = {"schema_version": "1", "bucket": bucket, "exclusion_reason": reason,
                 "verdict_ids": [r["id"] for r in verdict_rows], "regulatory_status": out.regulatory.status,
                 "local_status": out.local.status, "analysis_task_id": ctx.run["id"]}
+    if out.channel is not None:  # 채널 판정 대상 섹션만 — 대표 제외 사유와 별개로 채널 검사 결과를 보존(채널 없는 섹션은 키 없음)
+        original["channel_status"] = out.channel.status
     content_findings = {"schema_version": "1", "findings": findings_db}
     db.execute(
         text(
@@ -636,9 +765,14 @@ def _persist_judge(db: Session, ctx: AdoptContext, out: ai_adapters.JudgeOutcome
         "inputs": {"bundle_sha256": bundle["sha256"], "bundle_schema": bundle["bundle_schema"],
                    "regulatory_class": bundle["regulatory_class"], "applied_classes": bundle["applied_classes"],
                    "class_notice": bundle["class_notice"], "policy": out.policy.model_dump() if out.policy else None,
-                   "judge_impl": out.impl},
+                   "judge_impl": out.impl,
+                   # 종류 기준 묶음만(종류 없는 감사 inputs 는 이전과 같다)
+                   **({"selection_basis": bundle["selection_basis"], "otc_monograph_key": bundle["otc_monograph_key"]}
+                      if bundle.get("otc_monograph_key") is not None else {})},
         "inspection": {**out.inspection, "regulatory": out.regulatory.model_dump(), "local": out.local.model_dump(),
-                       "local_dictionary": bundle["local"]["status"]},
+                       "local_dictionary": bundle["local"]["status"],
+                       **({"channel": out.channel.model_dump(), "channel_dictionary": channel_part["status"],
+                           "channel_site_key": channel_part["site_key"]} if channel_part is not None and out.channel is not None else {})},
         "findings": findings_db,
         "dictionary_snapshots": [{"snapshot_key": r, "pk": refs[r]["pk"], "external_id": r, "verdict_status": refs[r]["verdict_status"],
                                   "source_verdict_status": refs[r]["source_verdict_status"], "content": refs[r]} for r in used],
@@ -696,7 +830,8 @@ def _retry_or_fail_run(db: Session, attempt: dict[str, Any], error_code: str, re
     run = db.execute(text("SELECT * FROM job_async_task WHERE id = :r"), {"r": attempt["parent_task_id"]}).mappings().one()
     if run["status"] != "running":
         return []
-    if retryable and attempt["retry_count"] < attempt["max_retry"]:
+    if (retryable and execution.automatic_retry_allowed({**attempt, "error_code": error_code})
+            and attempt["retry_count"] < attempt["max_retry"]):
         return [execution.create_retry(db, attempt["id"], "auto")]
     fail_run(db, dict(run), error_code, attempt.get("error_message"))
     return []

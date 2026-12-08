@@ -1,0 +1,4203 @@
+{
+  "status": "blank_template_not_review_completed",
+  "instructions": "PM의 실제 확인 항목만 기록. AI 초안과 이견을 모두 보존. N3/N5 무수정 확인은 PM 품질 승인 아님. 검수 시간 제한 없음.",
+  "reviews": [],
+  "image_items": [
+    {
+      "source_key": "GS-01-IMG-001",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": null,
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-01-IMG-001",
+      "checkpoint": "service_final",
+      "ai_grade": null,
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-01-IMG-002",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": null,
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-01-IMG-002",
+      "checkpoint": "service_final",
+      "ai_grade": null,
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-001",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": null,
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-001",
+      "checkpoint": "service_final",
+      "ai_grade": null,
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-002",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": null,
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-002",
+      "checkpoint": "service_final",
+      "ai_grade": null,
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-003",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-003",
+      "checkpoint": "service_final",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-004",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-004",
+      "checkpoint": "service_final",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-005",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-005",
+      "checkpoint": "service_final",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-006",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-006",
+      "checkpoint": "service_final",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-007",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-007",
+      "checkpoint": "service_final",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-008",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-008",
+      "checkpoint": "service_final",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-009",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-009",
+      "checkpoint": "service_final",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-010",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-010",
+      "checkpoint": "service_final",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-011",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-011",
+      "checkpoint": "service_final",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-012",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "A",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-012",
+      "checkpoint": "service_final",
+      "ai_grade": "A",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-013",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-013",
+      "checkpoint": "service_final",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-014",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-02-IMG-014",
+      "checkpoint": "service_final",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-001",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-001",
+      "checkpoint": "service_final",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-002",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-002",
+      "checkpoint": "service_final",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-003",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "A",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-003",
+      "checkpoint": "service_final",
+      "ai_grade": "A",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-004",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-004",
+      "checkpoint": "service_final",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-005",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-005",
+      "checkpoint": "service_final",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-006",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-006",
+      "checkpoint": "service_final",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-007",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-007",
+      "checkpoint": "service_final",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-008",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-008",
+      "checkpoint": "service_final",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-009",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-009",
+      "checkpoint": "service_final",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-010",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-010",
+      "checkpoint": "service_final",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-011",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-011",
+      "checkpoint": "service_final",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-012",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-012",
+      "checkpoint": "service_final",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-013",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-013",
+      "checkpoint": "service_final",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-014",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-014",
+      "checkpoint": "service_final",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-015",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-015",
+      "checkpoint": "service_final",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-016",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-016",
+      "checkpoint": "service_final",
+      "ai_grade": "B",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-017",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "A",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-017",
+      "checkpoint": "service_final",
+      "ai_grade": "A",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-018",
+      "checkpoint": "machine_snapshot",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    },
+    {
+      "source_key": "GS-03-IMG-018",
+      "checkpoint": "service_final",
+      "ai_grade": "C",
+      "pm_grade": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "disagreement_reason": null
+    }
+  ],
+  "fact_items": [
+    {
+      "reference_unit_id": "GS-01_001-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_001-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_001-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_001-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_001-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_001-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_001-REF-004",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_001-REF-004",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-004",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-004",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-005",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-005",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-006",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-006",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-007",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-007",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-008",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-008",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-009",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-009",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-010",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-010",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-011",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-011",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-012",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-012",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-013",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-013",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-016",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-016",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-017",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-017",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-018",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-018",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-019",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-019",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-020",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-020",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-022",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-022",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-023",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-023",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-024",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-024",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-025",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-025",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-028",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-028",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-029",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-029",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-030",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-030",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-032",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-032",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-034",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-034",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-035",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-035",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-036",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-01_002-REF-036",
+      "checkpoint": "service_final",
+      "ai_status": "no_output",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_001-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_001-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_001-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_001-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_001-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_001-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_002-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_002-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_002-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_002-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_002-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_002-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_003-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_003-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_003-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_003-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_004-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_004-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_005-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_005-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_006-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_006-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_006-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_006-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-004",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-004",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-005",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-005",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-006",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-006",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-007",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-007",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-008",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-008",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-009",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-009",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-011",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-011",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-012",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_007-REF-012",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_008-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_008-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_008-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_008-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_008-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_008-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_008-REF-004",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_008-REF-004",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_008-REF-005",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_008-REF-005",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_008-REF-006",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_008-REF-006",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_008-REF-007",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_008-REF-007",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_008-REF-008",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_008-REF-008",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_008-REF-009",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_008-REF-009",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-004",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-004",
+      "checkpoint": "service_final",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-005",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-005",
+      "checkpoint": "service_final",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-006",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-006",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-007",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-007",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-008",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-008",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-009",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-009",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-010",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-010",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-011",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-011",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-012",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-012",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-013",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-013",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-014",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-014",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-015",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-015",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-016",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-016",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-017",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-017",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-018",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_009-REF-018",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_010-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_010-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_010-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_010-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_010-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_010-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_011-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_011-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_011-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_011-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_011-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_011-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_011-REF-004",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_011-REF-004",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_012-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_012-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_012-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_012-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_012-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_012-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_012-REF-004",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_012-REF-004",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_012-REF-005",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_012-REF-005",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_013-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_013-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_013-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_013-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_013-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_013-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_013-REF-004",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_013-REF-004",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-004",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-004",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-005",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-005",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-006",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-006",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-007",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-007",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-008",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-008",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-009",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-009",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-010",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-010",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-012",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-012",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-013",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-013",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-014",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-014",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-015",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-015",
+      "checkpoint": "service_final",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-016",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-016",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-017",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-017",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-018",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-018",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-019",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-019",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-020",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-020",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-021",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-021",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-022",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-022",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-023",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-023",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-024",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-02_014-REF-024",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_001-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_001-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_001-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_001-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-004",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-004",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-005",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-005",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-006",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-006",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-007",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-007",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-008",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-008",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-009",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-009",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-011",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-011",
+      "checkpoint": "service_final",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-012",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-012",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-013",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_002-REF-013",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_004-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_004-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_004-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_004-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_004-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_004-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_004-REF-004",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_004-REF-004",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_004-REF-005",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_004-REF-005",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_005-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_005-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_005-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_005-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_005-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_005-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_006-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_006-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_006-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_006-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_006-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_006-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_008-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_008-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_008-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_008-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_008-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_008-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_009-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_009-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_010-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_010-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_010-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_010-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_010-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_010-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_010-REF-004",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_010-REF-004",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_010-REF-005",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_010-REF-005",
+      "checkpoint": "service_final",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_010-REF-006",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_010-REF-006",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_010-REF-007",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_010-REF-007",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_011-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_011-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_011-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_011-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_012-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_012-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_012-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_012-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_012-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_012-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_012-REF-004",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_012-REF-004",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_012-REF-005",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_012-REF-005",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_013-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_013-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_013-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_013-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_013-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_013-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_013-REF-004",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_013-REF-004",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_014-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_014-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_014-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_014-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_014-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_014-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_014-REF-004",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_014-REF-004",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_015-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_015-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_015-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_015-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_015-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_015-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_015-REF-004",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_015-REF-004",
+      "checkpoint": "service_final",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_017-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_017-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_017-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_017-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-001",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-001",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-002",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-002",
+      "checkpoint": "service_final",
+      "ai_status": "not_preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-003",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-003",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-004",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-004",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-005",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-005",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-006",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-006",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-007",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-007",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-008",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-008",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-009",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-009",
+      "checkpoint": "service_final",
+      "ai_status": "preserved",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-010",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-010",
+      "checkpoint": "service_final",
+      "ai_status": "undetermined",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-013",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-013",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-014",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-014",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-015",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-015",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-016",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-016",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-017",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-017",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-018",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-018",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-019",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-019",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-020",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-020",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-021",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-021",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-022",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-022",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-023",
+      "checkpoint": "machine_snapshot",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    },
+    {
+      "reference_unit_id": "GS-03_018-REF-023",
+      "checkpoint": "service_final",
+      "ai_status": "not_applicable",
+      "pm_status": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "reason": null
+    }
+  ]
+}

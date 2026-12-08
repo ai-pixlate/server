@@ -1,0 +1,62 @@
+{
+  "status": "PM 검수 지적 반영·재집계 재승인 대기",
+  "basis": "https://github.com/ai-pixlate/server/pull/176#issuecomment-7278187844",
+  "H02": {
+    "grades": {
+      "GS-02-IMG-003": "C",
+      "GS-02-IMG-004": "B",
+      "GS-02-IMG-005": "C",
+      "GS-02-IMG-007": "C",
+      "GS-02-IMG-008": "C",
+      "GS-02-IMG-009": "C",
+      "GS-02-IMG-010": "B",
+      "GS-02-IMG-011": "C",
+      "GS-02-IMG-012": "A",
+      "GS-02-IMG-013": "B",
+      "GS-02-IMG-014": "C"
+    },
+    "counts": {
+      "C": 7,
+      "B": 3,
+      "A": 1
+    },
+    "measured": 11,
+    "no_output": 1,
+    "not_applicable": 2
+  },
+  "H04": {
+    "preserved": 69,
+    "measured": 81,
+    "failed": 12,
+    "rate": 85.19,
+    "no_output": [
+      "GS-02_006-REF-002",
+      "GS-02_008-REF-005"
+    ],
+    "coverage": 97.59,
+    "applicable": 83
+  },
+  "defects": {
+    "measured_sources": {
+      "critical": 11,
+      "major": 13,
+      "minor": 2
+    },
+    "total": 26,
+    "GS02_006_diagnostics": {
+      "major": 2,
+      "critical": 1
+    }
+  },
+  "scope": {
+    "R1": "기준 회차",
+    "R2": "반복 회차",
+    "reference_only": [
+      "R1 GS-03",
+      "R2 GS-02",
+      "R2 GS-03"
+    ],
+    "rerun": false,
+    "third_run": false
+  }
+}

@@ -19,6 +19,7 @@ from pipeline.handoff.canonical import sha256_canonical, sha256_file, sha256_tex
 from pipeline.handoff.envelope import StageReport
 from pipeline.matching import MatchConflictError
 from pipeline.stages import text_check as tc
+from pipeline.stages.merge import MERGE_FALLBACK_KIND
 from pipeline.types import AnalyzeResult, ContentFinding, LabelResult, LogoResult
 
 
@@ -101,19 +102,58 @@ def _analyze(rep: StageReport, req: dict[str, Any], ctx: dict[str, Any]) -> list
     for fb in rep.payload.get("split_fallbacks", []):
         if fb.get("source_image_id") not in want_ids:
             p.append(f"대체 기록의 원본이 요청에 없다 {fb}")
+    p.extend(merge_fallback_problems(rep.payload.get("merge_fallbacks", []), ar))
     return p
+
+
+def merge_fallback_problems(fbs: Any, ar: AnalyzeResult) -> list[str]:
+    """③ 최종 504 대체 기록: 목록 · 항목 형식 → kind → 결과에 있는 section_key → 그 섹션의 원본 → 섹션 중복 순으로 본다."""
+    if not isinstance(fbs, list):
+        return [f"③ 대체 기록이 목록이 아니다 {type(fbs).__name__}"]
+    sec_src = {s.section_key: s.source_image_id for s in ar.sections}
+    p, seen = [], set()
+    for fb in fbs:
+        if not isinstance(fb, dict):
+            p.append(f"③ 대체 기록 항목이 객체가 아니다 {fb!r}")
+            continue
+        key = fb.get("section_key")
+        if fb.get("kind") != MERGE_FALLBACK_KIND or not isinstance(key, str) or key not in sec_src \
+                or sec_src[key] != fb.get("source_image_id"):
+            p.append(f"③ 대체 기록의 섹션 · 원본이 결과와 맞지 않다 {fb}")
+            continue
+        if key in seen:
+            p.append(f"③ 대체 기록의 섹션 중복 {key}")
+        seen.add(key)
+    return p
+
+
+def _supplied_regulation(req: dict[str, Any]) -> list[dict[str, Any]]:
+    """요청 묶음에서 이 작업의 규제 검사 범위를 다시 계산한다(`CheckedBundle.supplied_regulation`과 같은 규칙).
+    종류 기준 묶음(regulation_scope)은 공급 행 전부, 종류 없는 묶음은 분류 규칙의 applied_classes [AI 합의 2026-12-02 · 사용자 전달]."""
+    entries = req["bundle"]["regulation"]["entries"]
+    if req["bundle"].get("regulation_scope") is not None:
+        return list(entries)
+    applied = set(req["bundle"]["rules"]["regulatory_class_map"][req["regulatory_class"]]["applied_classes"])
+    return [e for e in entries if e["regulatory_class"] in applied]
 
 
 def _judge(rep: StageReport, req: dict[str, Any], ctx: dict[str, Any]) -> list[str]:
     p = []
+    scope = req["bundle"].get("regulation_scope")
+    expect_checked = sorted(e["external_id"] for e in _supplied_regulation(req))
     tm = load_type_map()
     local_types = [t.content_type for t in tm.local]
-    allowed_types = set(local_types) | {tm.regulatory_content_type}
     ar = AnalyzeResult.model_validate(req["analyze_result"])
     blocks = {b.block_key: b for b in ar.blocks}
     bundle_ids = {e["external_id"] for e in req["bundle"]["regulation"]["entries"]}
     if req["bundle"].get("local"):
         bundle_ids |= {e["external_id"] for e in req["bundle"]["local"]["entries"]}
+    # 채널: 묶음에 채널 부분(행 또는 조회 실패)이 있을 때만 채널 결과가 있어야 한다. 받은 행의 유형만 허용한다
+    channel_ids = {e["external_id"] for e in (req["bundle"].get("channel") or {}).get("entries", [])}
+    channel_requested = bool(req["bundle"].get("channel") or req["bundle"].get("channel_unavailable"))
+    channel_types = [t.content_type for t in tm.channel if t.external_id in channel_ids]
+    bundle_ids |= channel_ids
+    allowed_types = set(local_types) | {tm.regulatory_content_type} | set(channel_types)
     secs = rep.payload.get("sections", [])
     targets = req.get("target_section_keys")
     want = [s.section_key for s in ar.sections if targets is None or s.section_key in set(targets)]
@@ -153,8 +193,29 @@ def _judge(rep: StageReport, req: dict[str, Any], ctx: dict[str, Any]) -> list[s
             p.append(f"{k}: local_status {st!r}")
         if st == "failed" and s.get("bucket_recommendation") != "exclude":
             p.append(f"{k}: 현지 판정 실패 섹션은 제외 권고여야 한다(D9-1)")
+        ct = [f.content_type for f in fs if f.content_type in channel_types]
+        cst = s.get("channel_status")
+        if not channel_requested:
+            if "channel_status" in s or "channel_failure" in s:
+                p.append(f"{k}: 채널 판정 대상이 아닌데 채널 결과가 있다")
+        else:
+            if cst == "completed" and sorted(ct) != sorted(channel_types):
+                p.append(f"{k}: 채널 완료인데 받은 채널 항목의 finding이 정확히 하나씩이 아니다")
+            if cst in ("failed", "not_checked") and (ct or not s.get("channel_failure")):
+                p.append(f"{k}: 채널 {cst}인데 채널 finding이 있거나 사유가 없다")
+            if cst not in ("completed", "failed", "not_checked"):
+                p.append(f"{k}: channel_status {cst!r}")
+            if (cst == "not_checked") != (not channel_ids):
+                p.append(f"{k}: 채널 행 공급 여부와 channel_status {cst!r}가 맞지 않는다")
+            if cst == "failed" and s.get("bucket_recommendation") != "exclude":
+                p.append(f"{k}: 채널 판정 실패 섹션은 제외 권고여야 한다")
         if sum(1 for f in fs if f.content_type == tm.regulatory_content_type) > 1:
             p.append(f"{k}: 규제 검출 finding이 섹션당 1건을 넘는다")
+        reg_insp = s["audit"]["inspection"]["regulatory"]
+        if reg_insp.get("entries_checked") != expect_checked:
+            p.append(f"{k}: 규제 검사 항목(entries_checked)이 공급 범위와 다르다(기대 {expect_checked})")
+        if reg_insp.get("regulation_scope") != scope:
+            p.append(f"{k}: 보고의 regulation_scope가 요청 묶음과 다르다")
         texts = s["audit"]["block_texts"]
         for bk, t in texts.items():
             if bk not in sec_blocks or blocks[bk].source_ko != t:
@@ -168,7 +229,7 @@ def _judge(rep: StageReport, req: dict[str, Any], ctx: dict[str, Any]) -> list[s
         for v in s.get("verdicts", []):
             if v["finding_key"] not in set(fkeys) or v["external_id"] not in bundle_ids or set(v["match_keys"]) - mkeys:
                 p.append(f"{k}: 판정 {v['verdict_key']}의 finding · 사전 · 매칭 연결 오류")
-        excl = any(v["bucket"] == "exclude" for v in s.get("verdicts", [])) or st == "failed"
+        excl = any(v["bucket"] == "exclude" for v in s.get("verdicts", [])) or st == "failed" or (channel_requested and cst == "failed")
         if (s.get("bucket_recommendation") == "exclude") != excl:
             p.append(f"{k}: 제외 권고와 판정 집계가 맞지 않는다")
     return p
@@ -237,7 +298,7 @@ def _style(rep: StageReport, req: dict[str, Any], ctx: dict[str, Any]) -> list[s
     if sorted(got) != sorted(_blocks_of(req)) or len(set(got)) != len(got):
         p.append("⑦ 결과가 요청 블록과 정확히 대응하지 않는다")
     for b in rep.payload["blocks"]:
-        nulls = {k for k in ("font_color", "bg_color", "est_font_px", "align") if b[k] is None}
+        nulls = {k for k in ("font_color", "bg_color", "est_font_px", "align", "font_weight") if b[k] is None}
         if nulls != set(b["null_reasons"]):
             p.append(f"{b['block_key']}: NULL 값과 사유가 맞지 않는다")
     return p
@@ -281,13 +342,12 @@ def _text_check(rep: StageReport, req: dict[str, Any], ctx: dict[str, Any]) -> l
     if sorted(got) != sorted(want) or len(set(got)) != len(got):
         return ["검사 결과 키가 대상과 다르다"]
     reg = {e["external_id"]: e for e in req["bundle"]["regulation"]["entries"]}
-    applied = set(req["bundle"]["rules"]["regulatory_class_map"][req["regulatory_class"]]["applied_classes"])
-    expect_ids = {i for i, e in reg.items() if e["regulatory_class"] in applied}
+    supplied = _supplied_regulation(req)  # 종류 기준 묶음은 공급 행 전부 — 분류로 다시 거르지 않는다
+    expect_ids = {e["external_id"] for e in supplied}
     term_ids = {t["glossary_id"] for t in req["glossary"]["terms"]}
     src_of = {b["block_key"]: b["source_ko"] for b in req["blocks"]}
     terms_in = [tc.GlossaryTerm(x["glossary_id"], x["term_ko"], x["term_target"], x["enforcement"]) for x in req["glossary"]["terms"]]
-    rows = [tc.RegRow(e["external_id"], e["verdict_status"], tuple(e.get("variant_en", []))) for e in req["bundle"]["regulation"]["entries"]
-            if e["regulatory_class"] in applied]
+    rows = [tc.RegRow(e["external_id"], e["verdict_status"], tuple(e.get("variant_en", []))) for e in supplied]
     for b in rep.payload["blocks"]:
         k = b["block_key"]
         t = want[k]
@@ -362,16 +422,14 @@ def _translation_review(rep: StageReport, req: dict[str, Any], ctx: dict[str, An
     from pipeline.stages import translation_review as rv
 
     try:
-        cb = check_bundle(req["bundle"], target_country=req["target_country"], types=load_type_map())
+        cb = check_bundle(req["bundle"], target_country=req["target_country"], types=load_type_map(), regulatory_class=req["regulatory_class"])
     except BundleError as e:
         return [f"요청 묶음 오류: {e}"]
     checks, refs, out = rvh.select_items(cb, req["regulatory_class"])
     pl = rep.payload
     tkeys = [t["block_key"] for t in req.get("targets", [])]
-    rule = cb.rules.regulatory_class_map[req["regulatory_class"]]
     scope = {"check_item_ids": [i.external_id for i in checks], "reference_item_ids": [i.external_id for i in refs],
-             "out_of_scope_item_ids": out, "class_basis": {"selected": req["regulatory_class"], "applied_classes": list(rule.applied_classes),
-                                                          "dict_coverage": rule.dict_coverage},
+             "out_of_scope_item_ids": out, "class_basis": rvh.class_basis_of(cb, req["regulatory_class"]),
              "target_keys": tkeys, "pair_count": len(tkeys) * len(checks), "context_scope": "section"}
     p = []
     if pl.get("section_key") != req["section_key"] or pl.get("scope") != scope:

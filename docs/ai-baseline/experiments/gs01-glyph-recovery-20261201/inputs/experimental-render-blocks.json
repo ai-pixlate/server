@@ -1,0 +1,296 @@
+[
+  {
+    "blockId": 162,
+    "revision": 1,
+    "text": "Refreshing and refreshing cooling with 10 types of Hyalu-Cooling!",
+    "box": {
+      "h": 175,
+      "w": 865,
+      "x": 67,
+      "y": 74
+    },
+    "style": {
+      "fontFamily": "Pretendard",
+      "fontWeight": 600,
+      "fontSizePx": 63.9,
+      "fontScale": 1.0,
+      "fontColor": "#B0BA4A",
+      "align": "center",
+      "letterSpacingEm": -0.015,
+      "lineHeightRatio": 1.2
+    }
+  },
+  {
+    "blockId": 163,
+    "revision": 1,
+    "text": "[Skin Cooling Clinical Study]\nKorea Institute of Dermatological Sciences | 21 adult women | 2022.12.29–2023.02.03 | Temporary, individual results may vary",
+    "box": {
+      "h": 57,
+      "w": 674,
+      "x": 163,
+      "y": 306
+    },
+    "style": {
+      "fontFamily": "Pretendard",
+      "fontWeight": 400,
+      "fontSizePx": 20.7,
+      "fontScale": 1.0,
+      "fontColor": "#898989",
+      "align": "center",
+      "letterSpacingEm": -0.01,
+      "lineHeightRatio": 1.2
+    }
+  },
+  {
+    "blockId": 164,
+    "revision": 1,
+    "text": "Before product use\n(After heat application)",
+    "box": {
+      "h": 53,
+      "w": 96,
+      "x": 104,
+      "y": 537
+    },
+    "style": {
+      "fontFamily": "Pretendard",
+      "fontWeight": 400,
+      "fontSizePx": 24.3,
+      "fontScale": 1.0,
+      "fontColor": "#929292",
+      "align": "center",
+      "letterSpacingEm": -0.01,
+      "lineHeightRatio": 1.2
+    }
+  },
+  {
+    "blockId": 165,
+    "revision": 1,
+    "text": "Immediately after 1 use",
+    "box": {
+      "h": 25,
+      "w": 102,
+      "x": 97,
+      "y": 624
+    },
+    "style": {
+      "fontFamily": "Pretendard",
+      "fontWeight": 400,
+      "fontSizePx": 22.5,
+      "fontScale": 1.0,
+      "fontColor": "#292929",
+      "align": "center",
+      "letterSpacingEm": -0.01,
+      "lineHeightRatio": 1.2
+    }
+  },
+  {
+    "blockId": 166,
+    "revision": 1,
+    "text": "30.0",
+    "box": {
+      "h": 27,
+      "w": 45,
+      "x": 195,
+      "y": 708
+    },
+    "style": {
+      "fontFamily": "Pretendard",
+      "fontWeight": 400,
+      "fontSizePx": 24.3,
+      "fontScale": 1.0,
+      "fontColor": "#939393",
+      "align": "center",
+      "letterSpacingEm": -0.01,
+      "lineHeightRatio": 1.2
+    }
+  },
+  {
+    "blockId": 167,
+    "revision": 1,
+    "text": "32.26",
+    "box": {
+      "h": 34,
+      "w": 74,
+      "x": 332,
+      "y": 622
+    },
+    "style": {
+      "fontFamily": "Pretendard",
+      "fontWeight": 400,
+      "fontSizePx": 30.6,
+      "fontScale": 1.0,
+      "fontColor": "#215E43",
+      "align": "right",
+      "letterSpacingEm": -0.01,
+      "lineHeightRatio": 1.2
+    }
+  },
+  {
+    "blockId": 168,
+    "revision": 1,
+    "text": "32.0",
+    "box": {
+      "h": 27,
+      "w": 45,
+      "x": 361,
+      "y": 707
+    },
+    "style": {
+      "fontFamily": "Pretendard",
+      "fontWeight": 400,
+      "fontSizePx": 24.3,
+      "fontScale": 1.0,
+      "fontColor": "#717171",
+      "align": "right",
+      "letterSpacingEm": -0.01,
+      "lineHeightRatio": 1.2
+    }
+  },
+  {
+    "blockId": 169,
+    "revision": 1,
+    "text": "34.61",
+    "box": {
+      "h": 27,
+      "w": 52,
+      "x": 539,
+      "y": 540
+    },
+    "style": {
+      "fontFamily": "Pretendard",
+      "fontWeight": 400,
+      "fontSizePx": 24.3,
+      "fontScale": 1.0,
+      "fontColor": "#737373",
+      "align": "center",
+      "letterSpacingEm": -0.01,
+      "lineHeightRatio": 1.2
+    }
+  },
+  {
+    "blockId": 170,
+    "revision": 1,
+    "text": "6.78% cooling effect",
+    "box": {
+      "h": 45,
+      "w": 198,
+      "x": 486,
+      "y": 618
+    },
+    "style": {
+      "fontFamily": "Pretendard",
+      "fontWeight": 400,
+      "fontSizePx": 34.65,
+      "fontScale": 1.0,
+      "fontColor": "#FEFED5",
+      "align": "center",
+      "letterSpacingEm": -0.01,
+      "lineHeightRatio": 1.2
+    }
+  },
+  {
+    "blockId": 171,
+    "revision": 1,
+    "text": "34.0",
+    "box": {
+      "h": 27,
+      "w": 46,
+      "x": 527,
+      "y": 707
+    },
+    "style": {
+      "fontFamily": "Pretendard",
+      "fontWeight": 400,
+      "fontSizePx": 24.3,
+      "fontScale": 1.0,
+      "fontColor": "#6F6F6F",
+      "align": "center",
+      "letterSpacingEm": -0.01,
+      "lineHeightRatio": 1.2
+    }
+  },
+  {
+    "blockId": 172,
+    "revision": 1,
+    "text": "36.0",
+    "box": {
+      "h": 27,
+      "w": 45,
+      "x": 693,
+      "y": 707
+    },
+    "style": {
+      "fontFamily": "Pretendard",
+      "fontWeight": 400,
+      "fontSizePx": 24.3,
+      "fontScale": 1.0,
+      "fontColor": "#8C8C8C",
+      "align": "center",
+      "letterSpacingEm": -0.01,
+      "lineHeightRatio": 1.2
+    }
+  },
+  {
+    "blockId": 173,
+    "revision": 1,
+    "text": "38.0",
+    "box": {
+      "h": 30,
+      "w": 49,
+      "x": 850,
+      "y": 705
+    },
+    "style": {
+      "fontFamily": "Pretendard",
+      "fontWeight": 400,
+      "fontSizePx": 27.0,
+      "fontScale": 1.0,
+      "fontColor": "#868686",
+      "align": "right",
+      "letterSpacingEm": -0.01,
+      "lineHeightRatio": 1.2
+    }
+  },
+  {
+    "blockId": 174,
+    "revision": 1,
+    "text": "a* value",
+    "box": {
+      "h": 26,
+      "w": 70,
+      "x": 832,
+      "y": 753
+    },
+    "style": {
+      "fontFamily": "Pretendard",
+      "fontWeight": 400,
+      "fontSizePx": 23.4,
+      "fontScale": 1.0,
+      "fontColor": "#949494",
+      "align": "right",
+      "letterSpacingEm": -0.01,
+      "lineHeightRatio": 1.2
+    }
+  },
+  {
+    "blockId": 175,
+    "revision": 1,
+    "text": "*10 types of Hyaluronic Acid | Sodium Hyaluronate, Dimethylsilanol Hyaluronate,\nHydrolyzed Sodium Hyaluronate, Hydrolyzed Hyaluronic Acid, Potassium Hyaluronate,\nHyaluronic Acid, Sodium Hyaluronate Crosspolymer, Hydroxypropyltrimonium Hyaluronate,\nSodium Hyaluronate Dimethylsilanol, Sodium Acetylated Hyaluronate",
+    "box": {
+      "h": 128,
+      "w": 797,
+      "x": 102,
+      "y": 843
+    },
+    "style": {
+      "fontFamily": "Pretendard",
+      "fontWeight": 400,
+      "fontSizePx": 20.7,
+      "fontScale": 1.0,
+      "fontColor": "#A5A5A5",
+      "align": "center",
+      "letterSpacingEm": -0.01,
+      "lineHeightRatio": 1.2
+    }
+  }
+]

@@ -64,7 +64,8 @@ def test_approved_table_matches_config(d):
     for role, (token, px, weight, pct) in APPROVED.items():
         s = sd.role_spec(d, role)
         assert (s.type_token, s.base_px, s.face, s.letter_spacing_pct) == (token, px, weight, pct)
-    assert {f: d.data.fonts.faces[f].weight for f in d.data.fonts.faces} == {"Regular": 400, "SemiBold": 600}
+    assert {f: d.data.fonts.faces[f].weight for f in d.data.fonts.faces} == {
+        "Thin": 100, "Light": 300, "Regular": 400, "Medium": 500, "SemiBold": 600, "Bold": 700, "Black": 900}
 
 
 def test_provenance_is_separated(d):
@@ -127,7 +128,7 @@ def test_infinite_config_numbers_rejected(tmp_path, path, field, literal):
 def test_render_inputs_track_config_fonts_and_rule(d, tmp_path):
     ri = sd.render_inputs(d)
     assert ri == {"style_defaults": {"version": d.version, "sha256": d.sha256},
-                  "fonts": {"Regular": d.data.fonts.faces["Regular"].sha256, "SemiBold": d.data.fonts.faces["SemiBold"].sha256},
+                  "fonts": {f: face.sha256 for f, face in d.data.fonts.faces.items()},
                   "rule": sd.RULE_VERSION}
     raw = _raw()
     raw["pipeline_mapping"]["font_color"] = "#111111"
@@ -243,6 +244,55 @@ def test_unknown_role_rejected(d):
         sd.resolve_block(sd.BlockInput(1, "label", False, "원문", "Text", None, "failed"), 1080, d)
 
 
+# 굵기 — ⑦ 측정 굵기(font_weight)는 그 굵기의 글꼴이 설정 자료에 있을 때만 쓴다(사용자 결정 2026-11-26, open-questions #101)
+_BASE_STYLE = {"font_color": "#000000", "bg_color": None, "est_font_px": 20, "align": "left"}
+
+
+def _weight(r: sd.ResolvedBlock) -> tuple:
+    return r.applied["font_face"], r.applied["font_weight"], r.source["font_face"]
+
+
+def _resolve(d, role, style, stage="done"):
+    return sd.resolve_block(sd.BlockInput(1, role, False, "원문", "Text", style, stage), 1080, d)
+
+
+def test_measured_weight_applies_only_when_face_is_in_config(d, tmp_path):
+    # 굵기 키가 없는 저장값(굵기 측정 전 4키)과 측정 굵기 NULL — 역할 굵기
+    assert _weight(_resolve(d, "body", _BASE_STYLE)) == ("Regular", 400, "role_config")
+    assert _weight(_resolve(d, "title", {**_BASE_STYLE, "font_weight": None})) == ("SemiBold", 600, "role_config")
+    # 정본 설정 자료에는 다섯 굵기 글꼴이 모두 있다(2026-11-30) — 측정 굵기를 쓰고, 역할과 무관하며 글꼴 해시도 그 굵기의 것
+    faces = d.data.fonts.faces
+    for w, face in ((100, "Thin"), (300, "Light"), (500, "Medium"), (700, "Bold"), (900, "Black")):
+        for role in ("body", "title"):
+            r = _resolve(d, role, {**_BASE_STYLE, "font_weight": w})
+            assert _weight(r) == (face, w, "measured") and r.applied["font_sha256"] == faces[face].sha256
+    # 설정 자료에 그 굵기 글꼴이 없으면 역할 굵기(그릴 수 없는 굵기를 내지 않는다). 측정값은 measured에 그대로 남는다
+    raw = _raw()
+    raw["fonts"]["faces"].pop("Bold")
+    d_no7 = sd.load_style_defaults(_write(tmp_path, raw))
+    r = _resolve(d_no7, "body", {**_BASE_STYLE, "font_weight": 700})
+    assert _weight(r) == ("Regular", 400, "role_config") and r.measured["font_weight"] == 700
+    assert _weight(_resolve(d_no7, "body", {**_BASE_STYLE, "font_weight": 300})) == ("Light", 300, "measured")
+    # 측정 굵기 NULL · ⑦ 실패는 그대로 역할 굵기
+    assert _weight(_resolve(d, "title", {**_BASE_STYLE, "font_weight": None})) == ("SemiBold", 600, "role_config")
+    assert _weight(_resolve(d, "title", None, "failed")) == ("SemiBold", 600, "role_config")
+    # 굵기 말고는 바뀌지 않는다
+    a, b = _resolve(d, "body", _BASE_STYLE).applied, _resolve(d, "body", {**_BASE_STYLE, "font_weight": 700}).applied
+    assert {k: v for k, v in a.items() if k not in ("font_face", "font_weight", "font_sha256")} == {
+        k: v for k, v in b.items() if k not in ("font_face", "font_weight", "font_sha256")}
+
+
+@pytest.mark.parametrize("w", [400, 150, "700", True, 700.0])
+def test_invalid_measured_weight_is_rejected(d, w):
+    with pytest.raises(sd.StyleInputInvalid, match="font_weight"):
+        _resolve(d, "body", {**_BASE_STYLE, "font_weight": w})
+
+
+def test_unknown_style_key_is_rejected(d):
+    with pytest.raises(sd.StyleInputInvalid, match="4개"):
+        _resolve(d, "body", {**_BASE_STYLE, "font_family": "Pretendard"})
+
+
 # ---------------------------------------------------------------------------
 # 폰트 자료
 # ---------------------------------------------------------------------------
@@ -250,7 +300,8 @@ def test_unknown_role_rejected(d):
 def test_placed_fonts_match_config_and_metadata(d):
     metas = sd.verify_fonts(d)
     assert {f: (m.family, m.subfamily, m.weight_class, m.outline) for f, m in metas.items()} == {
-        "Regular": ("Pretendard", "Regular", 400, "CFF"), "SemiBold": ("Pretendard", "SemiBold", 600, "CFF")}
+        f: ("Pretendard", f, w, "CFF") for f, w in (("Thin", 100), ("Light", 300), ("Regular", 400), ("Medium", 500),
+                                                    ("SemiBold", 600), ("Bold", 700), ("Black", 900))}
 
 
 @needs_fonts

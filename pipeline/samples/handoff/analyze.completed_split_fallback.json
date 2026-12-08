@@ -103,6 +103,9 @@
           "llm_split": false,
           "prompt_path": "pipeline/prompts/merge_assist.md",
           "llm_timeout_s": 60
+        },
+        "inpaint": {
+          "score_min": 0.5
         }
       },
       "prompts": {
@@ -110,7 +113,7 @@
         "merge": null
       }
     },
-    "input_manifest_sha256": "468c1444afdcc16e45bbea9c7a59644421e824858fe4030ae4d963a40bbd215a",
+    "input_manifest_sha256": "31f648e4e3e5a7cb96f62c36899c98b3b59bc5f52038be609521b3a2f5b3ec16",
     "outcome": "completed",
     "target_count": 1,
     "skip_reason": null,
@@ -310,13 +313,15 @@
           "cause": "VlmError: 합성: VLM 호출 실패(대체 예제)"
         }
       ],
+      "merge_fallbacks": [],
       "summary": {
         "sections": 1,
         "blocks": 3,
         "empty_blocks": 0,
         "sections_without_blocks": 0,
         "warnings": [],
-        "split_fallbacks": 1
+        "split_fallbacks": 1,
+        "merge_fallbacks": 0
       }
     },
     "artifacts": [

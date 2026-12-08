@@ -7,7 +7,11 @@ pixlate-redis 컨테이너. 태스크는 app.tasks 에서 자동 로드(include)
   - ocr : N2 ①②③ 분석(PaddleOCR·VLM)          → run_analyze
   - gpu : N4 ⑥ 인페인팅(LaMa, 학교 GPU)         → run_inpaint
   - cpu : ③-1·④⑤⑦⑧·미리보기·N6 렌더·원격 인계 채택 → run_judge, run_label, run_logo, run_style, run_translate,
-          run_preview, run_text_check, run_render, run_adopt
+          run_preview, run_text_check, run_translation_review, run_render, run_aplus_stage, run_aplus_render,
+          run_aplus_slot_check, run_adopt
+  - cutout : A+ 이미지 칸 누끼(rembg · birefnet-general, 누끼 워커 동시 1) → run_aplus_cutout
+             생산 쪽 전환 스위치(PIXLATE_APLUS_CUTOUT_QUEUE=1 — app.execution.task_for)가 켜졌을 때만 이 큐로 보낸다.
+             꺼져 있으면 누끼도 cpu 의 run_aplus_stage 가 실행한다(되돌림 경로).
 메시지는 시도 id만 담는다(app.execution.dispatch). 라우팅은 task_routes 로 처리한다.
 
 gpu 큐는 EC2가 아니라 학교 GPU 워커가 EC2 Redis로 접속해 소비한다. 학교 서버는
@@ -49,6 +53,16 @@ BROKER_SOCKET_TIMEOUT = float(os.getenv("CELERY_BROKER_SOCKET_TIMEOUT", "30"))
 from celery.signals import worker_init, worker_process_init  # noqa: E402
 
 
+@worker_process_init.connect
+def _fresh_db_pool(**_kw):
+    """prefork 자식은 부모의 DB 연결 풀을 복제해 받는다. 같은 소켓을 두 프로세스가 쓰지 않게 자식은 빈 풀로 시작한다
+    (close=False — 부모 쪽 연결은 닫지 않는다). 아래 공급자 설치보다 먼저 연결한다(자식에서 DB 를 쓰기 전에).
+    solo 워커에서는 불리지 않는다."""
+    from app import db
+
+    db.engine.dispose(close=False)
+
+
 @worker_init.connect
 @worker_process_init.connect
 def _install_check_providers(**_kw):
@@ -71,12 +85,15 @@ celery_app.conf.update(
     accept_content=["json"],
     timezone="UTC",
     task_track_started=True,
-    # 큐 3분할 + 태스크→큐 라우팅
+    # 큐 5분할 + 태스크→큐 라우팅. adopt = 원격 인계 검증·채택만(병렬화 B — cpu 큐 대기 뒤에 서지 않게).
+    # cutout = A+ 누끼 전용(모델 메모리가 커서 cpu 워커와 따로 · 동시 1 — README 7.9 ② 「A+ BE 실행 배치」)
     task_default_queue="cpu",
     task_queues=(
         Queue("ocr"),
         Queue("cpu"),
         Queue("gpu"),
+        Queue("adopt"),
+        Queue("cutout"),
     ),
     task_routes={
         "app.tasks.run_analyze": {"queue": "ocr"},
@@ -88,8 +105,14 @@ celery_app.conf.update(
         "app.tasks.run_translate": {"queue": "cpu"},
         "app.tasks.run_preview": {"queue": "cpu"},
         "app.tasks.run_text_check": {"queue": "cpu"},
+        "app.tasks.run_translation_review": {"queue": "cpu"},
         "app.tasks.run_render": {"queue": "cpu"},
-        "app.tasks.run_adopt": {"queue": "cpu"},
+        "app.tasks.run_aplus_stage": {"queue": "cpu"},  # A+ 생성 단계(README 7.9 ② 「A+ BE 실행 배치」) — 누끼는 스위치가 꺼졌을 때만
+        "app.tasks.run_aplus_cutout": {"queue": "cutout"},  # A+ 누끼+결과 판 — 누끼 워커(rembg 이미지 · 가중치 읽기 전용 · 동시 1)
+        # A+ 모듈 측정 — 원본 미리보기 · N6 렌더(run_preview · run_render)와 같은 큐: 서버 Chromium · 글꼴 고정본이 있는 worker-cpu(--pool=solo)
+        "app.tasks.run_aplus_render": {"queue": "cpu"},
+        "app.tasks.run_aplus_slot_check": {"queue": "cpu"},  # A+ 슬롯 규칙 검사 — 원본 규칙 검사(run_text_check)와 같은 큐 · 모델 호출 없음
+        "app.tasks.run_adopt": {"queue": "adopt"},
     },
     # 워커가 처리 도중 죽어도 작업이 사라지지 않게: 끝난 뒤에 ack, 워커 유실 시 재큐잉
     task_acks_late=True,

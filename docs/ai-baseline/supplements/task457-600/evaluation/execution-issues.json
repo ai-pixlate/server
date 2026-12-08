@@ -1,0 +1,37 @@
+[
+  {
+    "root_defect_id": "GS03-016-manual-exclusion",
+    "source_key": "GS-03-IMG-016",
+    "severity": "critical",
+    "defect_type": "translation_missing",
+    "origin_stage": "번역·현지화",
+    "origin_evidence": "중간 단계의 최초 발생 원인은 미확정; 실제 두 체크포인트 영상에서 관찰",
+    "observation": "HOW\\nTOSF 번역 실패 후 사용자 승인으로 섹션27을 실험상 수동 제외함. 정상 정책 제외가 아니며 두 체크포인트 no_output. 생성된 17장의 A/B/C에는 넣지 않음.",
+    "source_y_ranges": [
+      [
+        0,
+        403
+      ]
+    ],
+    "block_ids": [],
+    "h04_reference_ids": [],
+    "manifestations": [
+      {
+        "checkpoint": "machine_snapshot",
+        "artifact_ids": [],
+        "evidence": [
+          "visual/016-00000.jpg"
+        ]
+      },
+      {
+        "checkpoint": "service_final",
+        "artifact_ids": [],
+        "evidence": [
+          "visual/016-00000.jpg"
+        ]
+      }
+    ],
+    "status": "unresolved",
+    "review_status": "PM_pending"
+  }
+]

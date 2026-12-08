@@ -48,9 +48,9 @@
         "long_side_px": 1024,
         "bias": "label"
       },
-      "prompt_sha256": "a31ffec48006fcaa8b99f731e04b83b0d41ba2be7220bc46f46aa55b1ae39227"
+      "prompt_sha256": "4e8c2c6a4ca76e19ed0a6863fa4032fa5263315350e2bf57464987b3add6b731"
     },
-    "input_manifest_sha256": "d7b396304cdb970a9dca80cf589f21dbf3ffdd161fef8b2d45eb44d4a8850b85",
+    "input_manifest_sha256": "117b22f563e7553930ff9e448dc55698eab1d15263fde7b2f40eb7d63102492b",
     "outcome": "skipped",
     "target_count": 0,
     "skip_reason": "no_blocks",

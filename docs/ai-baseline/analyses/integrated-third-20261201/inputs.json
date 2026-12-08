@@ -1,0 +1,131 @@
+{
+  "description": "기존 근거의 바이트 동일 사본. 로컬 source는 출처 식별자이며 GitHub 열람은 file 또는 github_source 사용. 원본 변경 없음. 오래된 상태는 해당 시점 기록이며 최신 해석은 README 적용.",
+  "inputs": [
+    {
+      "file": "evidence/pm/summary.json",
+      "source": ".cache\\third-pm-publication-20261201\\worktree\\docs\\ai-baseline\\analyses\\third-evaluation-pm-review-20261201\\pm-reviewed-20261201\\summary.json",
+      "sha256": "c3e7f15f3b375e9fb21c1b57bbd14928f1d3b952f58293cf9863d07b1b4263bb",
+      "github_source": "https://github.com/ai-pixlate/server/blob/08d9a61c57fa5864d2677df4a06c94603fbed54f/docs/ai-baseline/analyses/third-evaluation-pm-review-20261201/pm-reviewed-20261201/summary.json"
+    },
+    {
+      "file": "evidence/pm/pm-comment.json",
+      "source": ".cache\\third-pm-publication-20261201\\worktree\\docs\\ai-baseline\\analyses\\third-evaluation-pm-review-20261201\\pm-reviewed-20261201\\pm-comment.json",
+      "sha256": "666f101bfd51c972db8e953027850be7b7f2891fdb4b641fb534ba5d481cde0a",
+      "github_source": "https://github.com/ai-pixlate/server/blob/08d9a61c57fa5864d2677df4a06c94603fbed54f/docs/ai-baseline/analyses/third-evaluation-pm-review-20261201/pm-reviewed-20261201/pm-comment.json"
+    },
+    {
+      "file": "evidence/pm/image-review.json",
+      "source": ".cache\\third-pm-publication-20261201\\worktree\\docs\\ai-baseline\\analyses\\third-evaluation-pm-review-20261201\\pm-reviewed-20261201\\image-review.json",
+      "sha256": "1df618a134f3d18b347a55724942d54cf4526c327af2240b9007385a83acd876",
+      "github_source": "https://github.com/ai-pixlate/server/blob/08d9a61c57fa5864d2677df4a06c94603fbed54f/docs/ai-baseline/analyses/third-evaluation-pm-review-20261201/pm-reviewed-20261201/image-review.json"
+    },
+    {
+      "file": "evidence/pm/H04-facts.json",
+      "source": ".cache\\third-pm-publication-20261201\\worktree\\docs\\ai-baseline\\analyses\\third-evaluation-pm-review-20261201\\pm-reviewed-20261201\\H04-facts.json",
+      "sha256": "3ffade3607ce5bf0024716d37616748fe0162b14fef35898ff5fb1cb239a9c8e",
+      "github_source": "https://github.com/ai-pixlate/server/blob/08d9a61c57fa5864d2677df4a06c94603fbed54f/docs/ai-baseline/analyses/third-evaluation-pm-review-20261201/pm-reviewed-20261201/H04-facts.json"
+    },
+    {
+      "file": "evidence/pm/defects.json",
+      "source": ".cache\\third-pm-publication-20261201\\worktree\\docs\\ai-baseline\\analyses\\third-evaluation-pm-review-20261201\\pm-reviewed-20261201\\defects.json",
+      "sha256": "63268b94931cf1543000a4e5170a4980b1eba6e234ef9b7e7616b11817a3a125",
+      "github_source": "https://github.com/ai-pixlate/server/blob/08d9a61c57fa5864d2677df4a06c94603fbed54f/docs/ai-baseline/analyses/third-evaluation-pm-review-20261201/pm-reviewed-20261201/defects.json"
+    },
+    {
+      "file": "evidence/supplement/TQ01-summary.json",
+      "source": ".cache\\third-metric-completion-20261201\\TQ01-summary.json",
+      "sha256": "c1e07470c28da877eb911cd4c4c7d47f8b256529f597fc05133abc54af6458b0",
+      "github_source": null
+    },
+    {
+      "file": "evidence/supplement/TQ01-missing-seven.json",
+      "source": ".cache\\third-metric-completion-20261201\\TQ01-missing-seven.json",
+      "sha256": "bcf70b7ffa7c204f8ede273c6158771ba788e9ffafe6f1001358519d80d2ab38",
+      "github_source": null
+    },
+    {
+      "file": "evidence/supplement/TQ01-sections.jsonl",
+      "source": ".cache\\third-metric-completion-20261201\\TQ01-sections.jsonl",
+      "sha256": "3d0ad0d12e29b608abf10a6c7ed9ab27501382eaae5353aad5016f286c7ab413",
+      "github_source": null
+    },
+    {
+      "file": "evidence/supplement/OP03-summary.json",
+      "source": ".cache\\third-metric-completion-20261201\\OP03-summary.json",
+      "sha256": "7526ebd17113ac60a6b1e4bd7c6474679f60d9c0e7578f0a983d8da5c314814d",
+      "github_source": null
+    },
+    {
+      "file": "evidence/supplement/OP03-evidence.json",
+      "source": ".cache\\third-metric-completion-20261201\\OP03-evidence.json",
+      "sha256": "7c6bbade0731fd5641a38f88d92d8611f2207483a869229c58941b8274d29d2b",
+      "github_source": null
+    },
+    {
+      "file": "evidence/supplement/verification.json",
+      "source": ".cache\\third-metric-completion-20261201\\verification.json",
+      "sha256": "b83c5e71ffb74d33e6f6f7302b9cd0cf9345d60a41971141baa6688ce1b6df5c",
+      "github_source": null
+    },
+    {
+      "file": "evidence/step4/operation-derived.json",
+      "source": ".cache\\third-eval-20261201\\step4\\operation-derived.json",
+      "sha256": "1367bc984352d1973f506450a9edb0ec5dcbc1eedf5afcfe17a687d5200cd652",
+      "github_source": "https://github.com/ai-pixlate/server/blob/08d9a61c57fa5864d2677df4a06c94603fbed54f/docs/ai-baseline/analyses/third-evaluation-pm-review-20261201/evidence/step4/operation-derived.json"
+    },
+    {
+      "file": "evidence/step4/operation-metrics.json",
+      "source": ".cache\\third-eval-20261201\\step4\\operation-metrics.json",
+      "sha256": "57e3072650d6c201e3653018cc14eb2753a30821f77e9ce810aeaaab839a12d0",
+      "github_source": "https://github.com/ai-pixlate/server/blob/08d9a61c57fa5864d2677df4a06c94603fbed54f/docs/ai-baseline/analyses/third-evaluation-pm-review-20261201/evidence/step4/operation-metrics.json"
+    },
+    {
+      "file": "evidence/step4/usage-derived.json",
+      "source": ".cache\\third-eval-20261201\\step4\\usage-derived.json",
+      "sha256": "3750d6ff5913e2adfac144109e6ab2c94ca771ffab53846c6441c0a83850232c",
+      "github_source": "https://github.com/ai-pixlate/server/blob/08d9a61c57fa5864d2677df4a06c94603fbed54f/docs/ai-baseline/analyses/third-evaluation-pm-review-20261201/evidence/step4/usage-derived.json"
+    },
+    {
+      "file": "evidence/step4/failure-evidence.json",
+      "source": ".cache\\third-eval-20261201\\step4\\failure-evidence.json",
+      "sha256": "0fc1406224d099050b7d7a4296631ae3726d9f23f9d3a65ec6da41d02b27f82c",
+      "github_source": "https://github.com/ai-pixlate/server/blob/08d9a61c57fa5864d2677df4a06c94603fbed54f/docs/ai-baseline/analyses/third-evaluation-pm-review-20261201/evidence/step4/failure-evidence.json"
+    },
+    {
+      "file": "evidence/step4/translation-warnings.json",
+      "source": ".cache\\third-eval-20261201\\step4\\translation-warnings.json",
+      "sha256": "4e5eb5fb68e7648cf1d0a569008bcea3af09e7145050a2454409bdb863be73bb",
+      "github_source": "https://github.com/ai-pixlate/server/blob/08d9a61c57fa5864d2677df4a06c94603fbed54f/docs/ai-baseline/analyses/third-evaluation-pm-review-20261201/evidence/step4/translation-warnings.json"
+    },
+    {
+      "file": "evidence/usage.jsonl",
+      "source": ".cache\\third-eval-20261201\\gs03-rerun-01\\session\\usage.jsonl",
+      "sha256": "6f1d8e70c8b994f9dade897696ef591c743b953ab02020ea93c191bf13aba2de",
+      "github_source": "https://github.com/ai-pixlate/server/blob/08d9a61c57fa5864d2677df4a06c94603fbed54f/docs/ai-baseline/analyses/third-evaluation-pm-review-20261201/evidence/session/usage.jsonl"
+    },
+    {
+      "file": "evidence/environment/step3-preflight.json",
+      "source": ".cache\\third-eval-20261201\\evidence\\step3-preflight.json",
+      "sha256": "95fec5ffc0024f1e5712ce072f2b521c6fbf03b0877b2fc849088cf95ad5cb44",
+      "github_source": null
+    },
+    {
+      "file": "evidence/environment/config-and-prompt-lock.json",
+      "source": ".cache\\third-eval-20261201\\evidence\\config-and-prompt-lock.json",
+      "sha256": "daf569b83e379a868971f6751a5c0e61e52ff21053c081f5dc7a0c773a448b5f",
+      "github_source": null
+    },
+    {
+      "file": "evidence/environment/step2-result.json",
+      "source": ".cache\\third-eval-20261201\\evidence\\step2-result.json",
+      "sha256": "4f2a912ab66978eff56b530e434d2ba57bbd56795e71d0e0853b47beb1f5e40a",
+      "github_source": null
+    },
+    {
+      "file": "evidence/environment/render-ready.json",
+      "source": ".cache\\third-eval-20261201\\render-ready.json",
+      "sha256": "26bd65564a423fedd26563a06733c7a75be033a83f7f38810cca070d48fe6dac",
+      "github_source": null
+    }
+  ]
+}

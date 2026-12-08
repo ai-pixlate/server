@@ -1,0 +1,16 @@
+{
+  "calls": 471,
+  "token_estimate_usd": 2.39695425,
+  "unknown_requests": 36,
+  "reservation_usd": 37.44,
+  "occupied_usd": 39.83695425,
+  "actual_billed_usd": null,
+  "budget_limit_usd": 50,
+  "call_limit": 1367,
+  "known_tokens": {
+    "prompt_token_count": 969796,
+    "candidates_token_count": 106620,
+    "thoughts_token_count": 366702
+  },
+  "extra_paid_calls_during_assessment": 0
+}

@@ -14,6 +14,7 @@ from app import edit_idempotency as idem
 from app import s3
 from app.db import get_db
 from app.flows.common import VISIBLE
+from app.sales_site import channel_check
 from app.schemas import SectionBucket
 from app.security import get_current_seller
 
@@ -21,10 +22,9 @@ router = APIRouter(tags=["Sections"])
 
 
 def _require_job_owned(db: Session, job_id: int, seller_id: int) -> None:
-    if not db.execute(
-        text("SELECT 1 FROM job WHERE id = :j AND seller_id = :s"),
-        {"j": job_id, "s": seller_id},
-    ).first():
+    from app.job_access import job_visible  # 소유 · 카드 삭제 아님(LIB-02 — 삭제한 작업은 없는 작업)
+
+    if not job_visible(db, job_id, seller_id):
         raise HTTPException(status_code=404, detail="job not found")
 
 
@@ -33,7 +33,7 @@ def _require_job_owned(db: Session, job_id: int, seller_id: int) -> None:
 _VERDICT_ORDER = {"regulated": 0, "policy": 1, "irrelevant": 2, "needs_fix": 3, "conditional": 4}
 _SECTION_COLUMNS = (
     "s.id, s.section_order, s.source_image_id, s.top_offset, s.height, s.bbox, s.category, s.bucket, "
-    "s.exclusion_reason, s.excluded_stage, s.inpaint_status, s.warning_badge, s.content_findings, s.revision"
+    "s.exclusion_reason, s.excluded_stage, s.inpaint_status, s.warning_badge, s.content_findings, s.revision, s.original_verdict"
 )
 
 
@@ -83,6 +83,8 @@ def _sections(db: Session, job_id: int) -> list[dict]:
             "category": r["category"],
             "bucket": r["bucket"],
             "exclusionReason": r["exclusion_reason"],
+            # 채널 검사 결과(대표 제외 사유와 독립 · 섹션 수정으로 바뀌지 않음) — 채택 때 기록한 original_verdict.channel_status 로만(없으면 null)
+            "channelCheck": channel_check(r["original_verdict"]),
             "excludedStage": r["excluded_stage"],
             "inpaintStatus": r["inpaint_status"],
             "warningBadge": r["warning_badge"],
@@ -141,7 +143,7 @@ def get_section(job_id: int, section_id: int, db: Session = Depends(get_db), sel
 
 
 _OP_SECTION_PATCH = "section_patch"
-_AUTO_REASONS = ("auto_regulatory", "auto_channel", "auto_local", "auto_local_failed")
+_AUTO_REASONS = ("auto_regulatory", "auto_channel", "auto_channel_failed", "auto_local", "auto_local_failed")  # auto_channel_failed: 채널 공급 켜기 전에는 생기지 않음
 
 
 def _section(db: Session, job_id: int, section_id: int) -> dict:
@@ -229,21 +231,23 @@ def update_section(
                  "WHERE id = :id"),
             {"b": target[0], "r": target[1], "st": target[2], "id": section_id},
         )
-    render_task = check_task = None
+    render_task = check_task = llm_task = None
     if target is not None and target[0] == "include" and job["current_step"] == "N5":
         # N5 복원: 현재 입력의 유효한 미리보기 시도를 재사용하고 없을 때만 확보한다(같은 입력의 최종 실패·재시도 횟수 보존).
-        # 검사 시도도 같은 기준 — 현재 입력의 유효한 시도가 있으면 그대로, 없을 때만 등록(등록 보장 ④)
+        # 검사 시도도 같은 기준 — 현재 입력의 유효한 시도가 있으면 그대로, 없을 때만 등록(등록 보장 ④). LLM 판정도 같다(활성일 때만)
+        from app import llm_review
         from app.flows.downstream import ensure_preview_for_restore
         from app.flows.text_check import ensure_for_job
 
         render_task = ensure_preview_for_restore(db, job_id, section_id)
         check_task = ensure_for_job(db, job_id, section_id, origin="restore")
+        llm_task = llm_review.ensure_for_job(db, job_id, section_id, origin="restore")
     resp = _section(db, job_id, section_id)
     if idempotency_key is not None:
         idem.record(db, seller_id=seller_id, job_id=job_id, operation=_OP_SECTION_PATCH, key=idempotency_key, sha=sha,
                     status_code=200, response=resp)
     db.commit()
-    execution.dispatch([t for t in (render_task, check_task) if t])
+    execution.dispatch([t for t in (render_task, check_task, llm_task) if t])
     return resp
 
 

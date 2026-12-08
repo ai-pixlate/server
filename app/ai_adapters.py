@@ -81,13 +81,15 @@ class PipelineAnalyzer:
     def analyze(self, sources: list[Any], out_dir: Path, *, progress: Any | None = None) -> Any:
         return self.analyze_with_fallbacks(sources, out_dir, progress=progress)[0]
 
-    def analyze_with_fallbacks(self, sources: list[Any], out_dir: Path, *,
-                               progress: Any | None = None) -> tuple[Any, list[dict[str, Any]]]:
-        """① 분해 실패 시 원본 전체 한 섹션 대체(D9-1)의 기록(원본·사유)을 함께 돌려준다. AnalyzeResult v1 은 바꾸지 않는다(BE 확인 1)."""
+    def analyze_with_fallbacks(self, sources: list[Any], out_dir: Path, *, progress: Any | None = None,
+                               merge_fallbacks: list[dict[str, Any]] | None = None) -> tuple[Any, list[dict[str, Any]]]:
+        """① 분해 실패 시 원본 전체 한 섹션 대체(D9-1)의 기록(원본·사유)을 함께 돌려준다. AnalyzeResult v1 은 바꾸지 않는다(BE 확인 1).
+        merge_fallbacks 에 list 를 주면 ③ 최종 504 → heuristic_v2 대체 기록(섹션별)을 덧붙인다(반환 형식은 그대로)."""
         from pipeline.analyze import analyze
 
         fallbacks: list[dict[str, Any]] = []
-        return analyze(sources, self.cfg, out_dir, use_llm=self.use_llm, fallbacks=fallbacks, progress=progress), fallbacks
+        return analyze(sources, self.cfg, out_dir, use_llm=self.use_llm, fallbacks=fallbacks, progress=progress,
+                       merge_fallbacks=merge_fallbacks), fallbacks
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -185,6 +187,17 @@ class JudgeOutcome(_Strict):
     inspection: dict[str, Any]  # 계획한 검사 · 실제 완료 범위 · 미검사 범위와 이유
     policy: PolicyInfo | None = None  # regulatory ok 이면 필수
     impl: dict[str, Any] = Field(default_factory=dict)  # 모델·프롬프트·설정 식별
+    # 판매 사이트 채널 판정(contract.md 4.7 · AI-20/22). 채널 부분이 실린 묶음의 결과에만 있다 — 없으면 None 이고
+    # 직렬화(judge_payload)에서 키를 빼 채널 없는 결과의 모양 · 바이트가 이전과 같다.
+    # ok = 검사 완료(위반은 verdicts 의 policy 행) · failed = 채널 호출 · 응답 실패(제외 권고 · 판정 행 없음) ·
+    # not_inspected = 채널 사전 조회 실패(검사 불가 · 그것만으로 제외 안 함)
+    channel: ScopeStatus | None = None
+
+
+def judge_payload(out: "JudgeOutcome") -> dict[str, Any]:
+    """판정 결과 인계 payload. 채널 결과가 없으면 `channel` 키를 싣지 않는다 — 채널 필드를 모르는 이전 소비 코드(extra=forbid)가
+    채널 없는 결과를 그대로 받도록(소비 코드 먼저 · 채널 공급 나중)."""
+    return out.model_dump(mode="json", exclude={"channel"} if out.channel is None else None)
 
 
 class Judge(Protocol):
@@ -312,6 +325,10 @@ def judge_outcome_from_report(report: Any, section_key: str, rules: dict[str, An
     local_map = {"completed": "ok", "failed": "failed", "not_checked": "not_inspected"}
     lf = r.get("local_failure") or {}
     local = ScopeStatus(status=local_map[r["local_status"]], error=lf.get("message") if r["local_status"] != "completed" else None)
+    channel = None
+    if "channel_status" in r:  # 채널 판정 대상 작업만(AI 가 키를 낸다 — judgment.py:341). 모양은 현지와 같게 옮긴다
+        cf = r.get("channel_failure") or {}
+        channel = ScopeStatus(status=local_map[r["channel_status"]], error=cf.get("message") if r["channel_status"] != "completed" else None)
     impl = dict(report.implementation)
     return JudgeOutcome(
         section_key=section_key, regulatory=ScopeStatus(status="ok"), local=local, findings=findings, matches=matches,
@@ -320,7 +337,7 @@ def judge_outcome_from_report(report: Any, section_key: str, rules: dict[str, An
                     "recommendation_basis": r["recommendation_basis"],
                     "ai_report": {"contract_version": report.contract_version, "input_manifest_sha256": report.input_manifest_sha256}},
         policy=PolicyInfo(rules_version=rules["rules_version"], rules_sha256=fingerprint(rules), impl_version=str(impl.get("policy"))),
-        impl=impl,
+        impl=impl, channel=channel,
     )
 
 

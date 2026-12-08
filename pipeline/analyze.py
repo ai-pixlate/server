@@ -11,6 +11,8 @@ out_dir/ocr_debug/<section_key>.json에 타일 진단을 남긴다 — 실패(OC
 호출별 중복 제거 기록이 있을 때만 남긴다.
 ③ 후처리 스위치(merge.xycut · merge.fullwidth · merge.num_o) 중 하나라도 켜져 있으면 LLM 사용 여부와 관계없이 out_dir/merge_post_debug/에
 섹션별 후처리 진단과 같은 형식의 block_keys.json을 남긴다(pipeline.md 7.1절, open-questions #86). 둘 다 꺼져 있으면 쓰지 않는다.
+③ llm_assist가 최종 504로 실패한 섹션은 그 섹션의 heuristic_v2 결과로 진행하고 `merge_fallbacks`에 남긴다(pipeline.md 7.2절,
+사용자 결정 2026-11-30). 다른 섹션의 결과는 그대로이며, 그 밖의 ③ 실패는 지금처럼 VlmError로 전파한다.
 """
 from __future__ import annotations
 
@@ -90,9 +92,12 @@ def analyze(
     sources: list[SourceImage], cfg: dict[str, Any], out_dir: Path, *, use_llm: bool = True,
     llm: MergeAssistant | None = None, vlm: BoundaryPicker | None = None, fallbacks: list[dict[str, Any]] | None = None,
     ocr_engine: Any | None = None, progress: ProgressCallback | None = None,
+    merge_fallbacks: list[dict[str, Any]] | None = None,
 ) -> AnalyzeResult:
     """use_llm은 ③ merge.run에 그대로 전달한다(CLI analyze --no-llm → False). llm · vlm · ocr_engine은 테스트·실험용 호출자 주입.
     fallbacks에 list를 주면 ① 대체(원본 전체 섹션) 기록을 받는다. AnalyzeResult 버전 1 형식은 바꾸지 않는다(D3).
+    merge_fallbacks에 list를 주면 ③ 최종 504 → heuristic_v2 대체 기록을 받는다(섹션마다 1건, `merge.MERGE_FALLBACK_KIND`).
+    주지 않아도 대체는 같게 일어나며 경고 로그와 merge_debug 기록에는 남는다.
     progress를 주면 원본 · 영역 단계마다 AnalyzeProgress를 넘긴다(콜백 예외는 경고로 남기고 무시한다)."""
     merge.validate_config(cfg)
     ocr.validate_config(cfg)
@@ -132,7 +137,7 @@ def analyze(
             text_found = text_found or bool(ocr_res.regions)
             emit("merge_start", region_index, n)
             merged = merge.run(sec, ocr_res, cfg, use_llm=use_llm, llm=llm, recorder=recorder,
-                               post_recorder=merge.json_recorder(post_dir))
+                               post_recorder=merge.json_recorder(post_dir), fallbacks=merge_fallbacks)
             sections.append(sec)
             blocks.extend(merged.blocks)
             regions_done += 1

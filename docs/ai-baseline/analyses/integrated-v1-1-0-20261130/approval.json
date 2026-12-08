@@ -1,0 +1,16 @@
+{
+  "review": {
+    "body": "PM 승인 — 검수 반영본 `3c7334d` 확인. H02 A1·B3·C7, H04 69/81(85.19%, no_output 2 · 평가 가능률 97.59%), 결함 26개(critical 11 · major 13 · minor 2)를 직접 재집계해 일치 확인했습니다. 006 진단 기록 분리, 008 d02 위치 정정, pm_note 출처 정정도 확인했습니다. Codex 최초 기록은 바뀌지 않았습니다.\n\n렌더 원인 수정(FE #52)과 실제 실패 입력으로 하는 검증은 PR 밖 후속이며 승인 조건이 아닙니다. 녹화는 점검 조건을 통과한 상품만 사용해 주세요.",
+    "commit_id": "3c7334d38cc28fe9ea2ab268ffc5ea65c017e23d",
+    "html_url": "https://github.com/ai-pixlate/server/pull/176#pullrequestreview-6113453349",
+    "id": 6113453349,
+    "state": "APPROVED",
+    "submitted_at": "2026-11-30T13:57:10Z",
+    "user": "i-dAb-i"
+  },
+  "approved_head": "3c7334d38cc28fe9ea2ab268ffc5ea65c017e23d",
+  "merge_commit": "f487a8003f3a6ef589e1262f744146a89fd73e31",
+  "base_branch": "develop",
+  "ancestry_verified": true,
+  "scope": "PM 확정 H02/H04·결함 및 마감 범위. 전체 TQ·OP 개별 승인으로 확대하지 않음."
+}

@@ -1,0 +1,13 @@
+{
+  "taskId": 494,
+  "taskType": "translate",
+  "unitType": "section",
+  "unitId": 5,
+  "status": "pending",
+  "uiStatus": "retrying",
+  "retryCount": 2,
+  "maxRetry": 2,
+  "retryable": false,
+  "errorCode": null,
+  "revision": null
+}

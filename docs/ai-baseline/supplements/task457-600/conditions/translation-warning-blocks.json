@@ -1,0 +1,242 @@
+[
+  {
+    "block_id": 57,
+    "source_key": "GS-03-IMG-002",
+    "section_id": 5,
+    "source_text": "V기9",
+    "translation": null,
+    "code": "translation_failed",
+    "bbox_in_section": {
+      "h": 7,
+      "w": 37,
+      "x": 861,
+      "y": 1893
+    },
+    "section_top_y": 5311,
+    "note": "N5 경고 신호. 실제 이미지 결함·심각도 판정과 동일시하지 않음."
+  },
+  {
+    "block_id": 108,
+    "source_key": "GS-03-IMG-004",
+    "section_id": 10,
+    "source_text": "(7)굴Ⅱ",
+    "translation": null,
+    "code": "translation_failed",
+    "bbox_in_section": {
+      "h": 72,
+      "w": 29,
+      "x": 87,
+      "y": 871
+    },
+    "section_top_y": 0,
+    "note": "N5 경고 신호. 실제 이미지 결함·심각도 판정과 동일시하지 않음."
+  },
+  {
+    "block_id": 130,
+    "source_key": "GS-03-IMG-009",
+    "section_id": 16,
+    "source_text": "(7)굴Ⅱ",
+    "translation": null,
+    "code": "translation_failed",
+    "bbox_in_section": {
+      "h": 73,
+      "w": 29,
+      "x": 73,
+      "y": 317
+    },
+    "section_top_y": 0,
+    "note": "N5 경고 신호. 실제 이미지 결함·심각도 판정과 동일시하지 않음."
+  },
+  {
+    "block_id": 195,
+    "source_key": "GS-03-IMG-014",
+    "section_id": 23,
+    "source_text": "시절지는읽시를제품 교졸표, 를 시지플의입칭피부에이로 일차자크기",
+    "translation": null,
+    "code": "translation_failed",
+    "bbox_in_section": {
+      "h": 10,
+      "w": 241,
+      "x": 569,
+      "y": 760
+    },
+    "section_top_y": 0,
+    "note": "N5 경고 신호. 실제 이미지 결함·심각도 판정과 동일시하지 않음."
+  },
+  {
+    "block_id": 197,
+    "source_key": "GS-03-IMG-014",
+    "section_id": 23,
+    "source_text": "시밀므",
+    "translation": null,
+    "code": "translation_failed",
+    "bbox_in_section": {
+      "h": 11,
+      "w": 28,
+      "x": 569,
+      "y": 780
+    },
+    "section_top_y": 0,
+    "note": "N5 경고 신호. 실제 이미지 결함·심각도 판정과 동일시하지 않음."
+  },
+  {
+    "block_id": 198,
+    "source_key": "GS-03-IMG-014",
+    "section_id": 23,
+    "source_text": "교표,표를 시지플의 입치피부 자근트의 끄부인전에 이스업기",
+    "translation": null,
+    "code": "translation_failed",
+    "bbox_in_section": {
+      "h": 10,
+      "w": 200,
+      "x": 640,
+      "y": 780
+    },
+    "section_top_y": 0,
+    "note": "N5 경고 신호. 실제 이미지 결함·심각도 판정과 동일시하지 않음."
+  },
+  {
+    "block_id": 200,
+    "source_key": "GS-03-IMG-014",
+    "section_id": 23,
+    "source_text": "3리1일: 2028년 42 8일",
+    "translation": null,
+    "code": "translation_failed",
+    "bbox_in_section": {
+      "h": 7,
+      "w": 71,
+      "x": 641,
+      "y": 797
+    },
+    "section_top_y": 0,
+    "note": "N5 경고 신호. 실제 이미지 결함·심각도 판정과 동일시하지 않음."
+  },
+  {
+    "block_id": 201,
+    "source_key": "GS-03-IMG-014",
+    "section_id": 23,
+    "source_text": "S교기()입지질\n사주소: 서출트벌시프구일교 이\n연구소주소: 서물트털시 칼서구 마플프일10교70 입지사이입스파류 티0티\n의교기연구들을자  입지촌리립 만집없연구 기질\n기린업:  어코얼\n기원절:대프이사길\n시밀부서: 비크업피부입업가연구소\n연구기들주소:직날미고발를 피부고,프주에시부0,5이-757\n시일일들지:연부오디\n소:읽크얼",
+    "translation": null,
+    "code": "translation_failed",
+    "bbox_in_section": {
+      "h": 145,
+      "w": 223,
+      "x": 639,
+      "y": 810
+    },
+    "section_top_y": 0,
+    "note": "N5 경고 신호. 실제 이미지 결함·심각도 판정과 동일시하지 않음."
+  },
+  {
+    "block_id": 202,
+    "source_key": "GS-03-IMG-014",
+    "section_id": 23,
+    "source_text": "시밀의월기원",
+    "translation": null,
+    "code": "translation_failed",
+    "bbox_in_section": {
+      "h": 10,
+      "w": 41,
+      "x": 569,
+      "y": 826
+    },
+    "section_top_y": 0,
+    "note": "N5 경고 신호. 실제 이미지 결함·심각도 판정과 동일시하지 않음."
+  },
+  {
+    "block_id": 206,
+    "source_key": "GS-03-IMG-014",
+    "section_id": 23,
+    "source_text": "엄구기란",
+    "translation": null,
+    "code": "translation_failed",
+    "bbox_in_section": {
+      "h": 11,
+      "w": 28,
+      "x": 569,
+      "y": 900
+    },
+    "section_top_y": 0,
+    "note": "N5 경고 신호. 실제 이미지 결함·심각도 판정과 동일시하지 않음."
+  },
+  {
+    "block_id": 207,
+    "source_key": "GS-03-IMG-014",
+    "section_id": 23,
+    "source_text": "시밀문질급리천일자",
+    "translation": null,
+    "code": "translation_failed",
+    "bbox_in_section": {
+      "h": 10,
+      "w": 59,
+      "x": 569,
+      "y": 953
+    },
+    "section_top_y": 0,
+    "note": "N5 경고 신호. 실제 이미지 결함·심각도 판정과 동일시하지 않음."
+  },
+  {
+    "block_id": 208,
+    "source_key": "GS-03-IMG-014",
+    "section_id": 23,
+    "source_text": "소:에크업기부일산가의구소정뉴대고의과대 피부과교실\n연구일자:피부과전문의 교수 일\n등등역국제 프부관정동의 과",
+    "translation": null,
+    "code": "translation_failed",
+    "bbox_in_section": {
+      "h": 35,
+      "w": 216,
+      "x": 639,
+      "y": 975
+    },
+    "section_top_y": 0,
+    "note": "N5 경고 신호. 실제 이미지 결함·심각도 판정과 동일시하지 않음."
+  },
+  {
+    "block_id": 209,
+    "source_key": "GS-03-IMG-014",
+    "section_id": 23,
+    "source_text": "연구립의 구성",
+    "translation": null,
+    "code": "translation_failed",
+    "bbox_in_section": {
+      "h": 10,
+      "w": 44,
+      "x": 569,
+      "y": 995
+    },
+    "section_top_y": 0,
+    "note": "N5 경고 신호. 실제 이미지 결함·심각도 판정과 동일시하지 않음."
+  },
+  {
+    "block_id": 212,
+    "source_key": "GS-03-IMG-014",
+    "section_id": 23,
+    "source_text": "브고서 지출립: 2028널 5월 11일\n절살 없인 30(날 2, 이 , 의철 소2.2±4)를 있살으교,\"비리닉스\n브다이트널 시절  요진질 바디교성\"를 프일한 2조의 시지플를 시라 미\n최프시밀으교 전료하에 피부 만전검를 필가리 접고 유의리 수포의 끄부자급지수를\n브의시교는 없어안즈하게총른을윗으교사교다",
+    "translation": null,
+    "code": "translation_failed",
+    "bbox_in_section": {
+      "h": 44,
+      "w": 244,
+      "x": 640,
+      "y": 1126
+    },
+    "section_top_y": 0,
+    "note": "N5 경고 신호. 실제 이미지 결함·심각도 판정과 동일시하지 않음."
+  },
+  {
+    "block_id": 232,
+    "source_key": "GS-03-IMG-017",
+    "section_id": 28,
+    "source_text": "..-",
+    "translation": null,
+    "code": "translation_failed",
+    "bbox_in_section": {
+      "h": 41,
+      "w": 416,
+      "x": 486,
+      "y": 0
+    },
+    "section_top_y": 0,
+    "note": "N5 경고 신호. 실제 이미지 결함·심각도 판정과 동일시하지 않음."
+  }
+]

@@ -1,0 +1,177 @@
+[
+  {
+    "source": "session/execution.jsonl",
+    "published": "evidence/R1/execution.jsonl",
+    "sha256": "2523af4818eedf025641c6fff5f3fa24cc6389acdd684b2ac4f474df0630db28",
+    "bytes": 1974827,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "session/usage.jsonl",
+    "published": "evidence/R1/usage.jsonl",
+    "sha256": "7cfe01ea81943c3152fbe16ab1395e160f369c7b3871b1213880c0e36bc2553d",
+    "bytes": 435885,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "session/reference_units.jsonl",
+    "published": "evidence/R1/reference_units.jsonl",
+    "sha256": "2dac6e16f29d969af1d48d759590cbedc23f5b95075604144636418b6f40c593",
+    "bytes": 597141,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "session/assessment/cost-reconciliation.json",
+    "published": "evidence/R1/assessment/cost-reconciliation.json",
+    "sha256": "f49c9ff2fe0962ef583222af483114ee9085508c2cb87d7999a86ca404318847",
+    "bytes": 543,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "session/assessment/TQ-status.json",
+    "published": "evidence/R1/assessment/TQ-status.json",
+    "sha256": "bac5da02b9d7f15cdf52c9eb52f9719c9ce25b27b902b71f3e21e72634129ee8",
+    "bytes": 1297,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "session/assessment/RESULTS.txt",
+    "published": "evidence/R1/assessment/RESULTS.txt",
+    "sha256": "ef92bb4c115eb204553b1b0043a10dc6473493bfbaaedd2d9ecb1ed5c15857a6",
+    "bytes": 7645,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "session/assessment/OP-stage-detail.json",
+    "published": "evidence/R1/assessment/OP-stage-detail.json",
+    "sha256": "8a963690c0c8b509de6d5de20189a8a608ea8d22ac9f1a461fd53cf8c1edb77f",
+    "bytes": 22742,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "session/assessment/TQ01-input-coverage.json",
+    "published": "evidence/R1/assessment/TQ01-input-coverage.json",
+    "sha256": "83d46e2aba66acaeb54ce040f6569c1e42825d6f24886584760f8770e6775c57",
+    "bytes": 13769,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "session/assessment/pm-scope-review/findings.json",
+    "published": "evidence/R1/assessment/pm-scope-review/findings.json",
+    "sha256": "f6b009c28fc96efd796d5771fd4544763edbea1f63dbe1faf112b161d30c1cad",
+    "bytes": 5585,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "session/review/GS-03-N4-blocked.json",
+    "published": "evidence/R1/review/GS-03-N4-blocked.json",
+    "sha256": "a4f153b55bbe18f7f556cc9d406f3a631e0dc032916d3bc65cccd3196ae920d8",
+    "bytes": 16930,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "session/review/GS-02-N3-response.json",
+    "published": "evidence/R1/review/GS-02-N3-response.json",
+    "sha256": "662d61a4692fb81a21255cc2465fa19be2262ef40465fecb549b6359e9a0ffed",
+    "bytes": 245,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "session/review/GS-02-N5-response.json",
+    "published": "evidence/R1/review/GS-02-N5-response.json",
+    "sha256": "eeea0b8114731aaa362059abd6d02ecb6d81b5fd5cc3373caeea60a777bb7eb1",
+    "bytes": 779,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "session/review/GS-03-N3-response.json",
+    "published": "evidence/R1/review/GS-03-N3-response.json",
+    "sha256": "db551756a967a434bfec21c00bb4f7fe5fc5a8602508826ce1ab64f6829231e2",
+    "bytes": 235,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "repeat-20261130-02/session/execution.jsonl",
+    "published": "evidence/R2/execution.jsonl",
+    "sha256": "47eb4b09786f48d6e41bc4de848b22f36d2ae3913f15f74c40b57cc9b8538e8e",
+    "bytes": 2005577,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "repeat-20261130-02/session/usage.jsonl",
+    "published": "evidence/R2/usage.jsonl",
+    "sha256": "8481f3426e5fd2096ceceadc3e883d3809e8c62cff2b0cdb15fc2b4127ec7bdc",
+    "bytes": 502376,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "repeat-20261130-02/session/reference_units.jsonl",
+    "published": "evidence/R2/reference_units.jsonl",
+    "sha256": "0f00306995899a722a8d7be491014c86240e9c6ba926222ef8106db6aa72ac1e",
+    "bytes": 597480,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "repeat-20261130-02/session/assessment/cost-reconciliation.json",
+    "published": "evidence/R2/assessment/cost-reconciliation.json",
+    "sha256": "b5e1db581f64f1d22038e08f0c470075b3e1705a7bc505cb5ca38ab47f3486e9",
+    "bytes": 406,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "repeat-20261130-02/session/assessment/TQ-status.json",
+    "published": "evidence/R2/assessment/TQ-status.json",
+    "sha256": "acaacc5cd1b8036526881080e594678dd05442beac18c74c1c47c1f9294a6909",
+    "bytes": 2948,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "repeat-20261130-02/session/assessment/RESULTS.txt",
+    "published": "evidence/R2/assessment/RESULTS.txt",
+    "sha256": "36cd5f6ff48592e1b3d82d3688d864797b1033bc2ae9610dd9e0c3e703dc42c8",
+    "bytes": 2366,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "repeat-20261130-02/session/assessment/case-results.json",
+    "published": "evidence/R2/assessment/case-results.json",
+    "sha256": "0d53043d3b6177afcc5849ea580be9cb6bc46d40a026fb8c2f06de894327616a",
+    "bytes": 9725,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "repeat-20261130-02/session/assessment/quality-scope.json",
+    "published": "evidence/R2/assessment/quality-scope.json",
+    "sha256": "c095fe09bb12080cb2dbf4220e2a48c9be61ae29eb4a9f5ff559c0c45014b61f",
+    "bytes": 950,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "repeat-20261130-02/session/assessment/repeat-comparison.json",
+    "published": "evidence/R2/assessment/repeat-comparison.json",
+    "sha256": "e220a254eaa4960f9c705caa814245628b71f4bc829939a4bb1a8a8a32349108",
+    "bytes": 1643,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "repeat-20261130-02/session/assessment/GS03-016-failure-chain.json",
+    "published": "evidence/R2/assessment/GS03-016-failure-chain.json",
+    "sha256": "08ab0a8c8ec117554aff0f149bfb1fcc7f510b40dbdd629a27d9c9a741310339",
+    "bytes": 12097,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "repeat-20261130-02/session/review/GS-02-N3-response.json",
+    "published": "evidence/R2/review/GS-02-N3-response.json",
+    "sha256": "c1090e93ca1d813d9e529936a3d42d7813fab4026e9509748abe82605142c462",
+    "bytes": 245,
+    "mode": "byte-identical"
+  },
+  {
+    "source": "repeat-20261130-02/session/review/GS-03-N3-response.json",
+    "published": "evidence/R2/review/GS-03-N3-response.json",
+    "sha256": "20c0db316ac174744f257332f7593da754c5c422d5f5659526c7413819d66e14",
+    "bytes": 245,
+    "mode": "byte-identical"
+  }
+]

@@ -400,3 +400,30 @@ def test_split_fallback_record_kept_in_adoption(env):
             "WHERE a.job_id = :j AND a.stage = 'analyze' AND h.state = 'adopted'", j=ids["job"])[0]["verify_result"]
     src = _q("SELECT id FROM source_image WHERE job_id = :j", j=ids["job"])[0]["id"]
     assert [(f["kind"], f["source_image_id"]) for f in vr["split_fallbacks"]] == [("section_split_whole_image", src)]
+
+
+def test_merge_fallback_record_kept_in_adoption(env):
+    # ③ 최종 504 → 섹션 heuristic_v2 대체 기록은 인계 payload merge_fallbacks 로 오고 채택 기록에 남는다(사용자 결정 2026-11-30)
+    ai_adapters.set_adapters(analyzer=FakeAnalyzer(merge_fallback="ok"))
+    ids = _job(env)
+    c = _client(ids)
+    assert c.post(f"/v1/jobs/{ids['job']}/analyze").status_code == 202
+    env["q"].drain()
+    assert c.get(f"/v1/jobs/{ids['job']}").json()["currentStep"] == "N3"
+    vr = _q("SELECT h.verify_result FROM task_handoff h JOIN job_async_task a ON a.id = h.task_id "
+            "WHERE a.job_id = :j AND a.stage = 'analyze' AND h.state = 'adopted'", j=ids["job"])[0]["verify_result"]
+    src = _q("SELECT id FROM source_image WHERE job_id = :j", j=ids["job"])[0]["id"]
+    assert vr["split_fallbacks"] == []
+    assert [(f["kind"], f["source_image_id"], f["section_key"], f["attempts"]) for f in vr["merge_fallbacks"]] == [
+        ("merge_llm_heuristic_v2", src, f"sec_{src}_01", 2)]
+
+
+def test_merge_fallback_for_unknown_section_is_rejected(env):
+    ai_adapters.set_adapters(analyzer=FakeAnalyzer(merge_fallback="bad"))
+    ids = _job(env)
+    c = _client(ids)
+    c.post(f"/v1/jobs/{ids['job']}/analyze")
+    env["q"].drain()
+    h = _q("SELECT reject_reason FROM task_handoff h JOIN job_async_task a ON a.id = h.task_id WHERE a.job_id = :j", j=ids["job"])
+    assert h and all("merge_fallbacks" in x["reject_reason"] for x in h)
+    assert _q("SELECT count(*) AS n FROM section WHERE job_id = :j", j=ids["job"])[0]["n"] == 0  # 부분 저장 없음

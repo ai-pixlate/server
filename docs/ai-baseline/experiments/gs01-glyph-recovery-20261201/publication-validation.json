@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "source_copies": 22,
+  "source_hash_changes": 0,
+  "protected_official_PM_files_checked": 5019,
+  "protected_changes": [],
+  "image_files": 7,
+  "image_bytes": 21050029,
+  "largest_image_bytes": 18700118,
+  "local_links_checked": 55,
+  "broken_links": [],
+  "secret_pattern_hits": [],
+  "final_dimensions": [
+    1000,
+    37665
+  ],
+  "section_count": 24,
+  "duplicate_section_ids": 0,
+  "section_order_passed": true,
+  "section_pixel_matches": 24,
+  "experimental_changed_blocks": 1,
+  "new_model_calls": 0,
+  "experiment_rerun_for_publication": false,
+  "official_N6_success": false
+}

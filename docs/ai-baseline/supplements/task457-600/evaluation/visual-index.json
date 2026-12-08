@@ -1,0 +1,1862 @@
+[
+  {
+    "source_key": "GS-03-IMG-001",
+    "original": {
+      "artifact_id": "GS-03_001",
+      "case_id": "GS-03",
+      "source_keys": [
+        "GS-03-IMG-001"
+      ],
+      "kind": "original",
+      "stage": "N1",
+      "checkpoint": null,
+      "path": "artifacts/d2c0bad4477a37946cc85bfcd5ad9e7ec5f1363802024486090e54ff34ce795c.jpg",
+      "sha256": "d2c0bad4477a37946cc85bfcd5ad9e7ec5f1363802024486090e54ff34ce795c",
+      "media_type": "image/jpeg",
+      "width": 1000,
+      "height": 455,
+      "parent_artifact_id": null,
+      "crop_bbox": null,
+      "created_at": "2026-10-30T00:25:26.251139+00:00",
+      "unavailable_reason": null
+    },
+    "previews": [
+      {
+        "artifact_id": "155a0d6b35824eb4810ce22094b34464",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-001"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 455,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:29.737429+00:00",
+        "unavailable_reason": null,
+        "target_id": 1,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/e4403eb334580a0340ca73f1237ec25f888907528c75ab992992838717dfbe80",
+        "sha256": "e4403eb334580a0340ca73f1237ec25f888907528c75ab992992838717dfbe80"
+      }
+    ],
+    "finals": [
+      {
+        "artifact_id": "c5dada34322f45bf9597fbd9a7417d45",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-001"
+        ],
+        "kind": "final_image",
+        "stage": "N6",
+        "checkpoint": "service_final",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 455,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:32:01.335982+00:00",
+        "unavailable_reason": null,
+        "target_id": 1,
+        "state_ref": {
+          "path": "artifacts/47fa56f507244ecdbb20836ef60ecde9.json",
+          "sha256": "0ba0afe4ca288eb5748c91ebb5aa3a4cad5a263562c8ccd71700898fca92ba23"
+        },
+        "path": "artifacts/e4403eb334580a0340ca73f1237ec25f888907528c75ab992992838717dfbe80",
+        "sha256": "e4403eb334580a0340ca73f1237ec25f888907528c75ab992992838717dfbe80"
+      }
+    ],
+    "pixels_equal": true,
+    "tiles": [
+      "visual/001-00000.jpg"
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-002",
+    "original": {
+      "artifact_id": "GS-03_002",
+      "case_id": "GS-03",
+      "source_keys": [
+        "GS-03-IMG-002"
+      ],
+      "kind": "original",
+      "stage": "N1",
+      "checkpoint": null,
+      "path": "artifacts/dc5cf0ef8e6ffa958d12301513bb170fe9581b46974edefa85b04f53b8735e20.jpg",
+      "sha256": "dc5cf0ef8e6ffa958d12301513bb170fe9581b46974edefa85b04f53b8735e20",
+      "media_type": "image/jpeg",
+      "width": 1000,
+      "height": 13425,
+      "parent_artifact_id": null,
+      "crop_bbox": null,
+      "created_at": "2026-10-30T00:25:26.253146+00:00",
+      "unavailable_reason": null
+    },
+    "previews": [
+      {
+        "artifact_id": "8697f6de718b458b9b8e1ad9e92f4b36",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-002"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 2671,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:29.747401+00:00",
+        "unavailable_reason": null,
+        "target_id": 2,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/7104b02f2b822c29c3168acd6a1f3483fbaccf26566785a16e927b3997c2af1e",
+        "sha256": "7104b02f2b822c29c3168acd6a1f3483fbaccf26566785a16e927b3997c2af1e"
+      },
+      {
+        "artifact_id": "78087d856c8146f5a983ea0e1e069e22",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-002"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 1241,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.044009+00:00",
+        "unavailable_reason": null,
+        "target_id": 3,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/158141953a84e118129be69c1aeac00fa17cfc93ef5d21e3aabf0e9273ec58e7",
+        "sha256": "158141953a84e118129be69c1aeac00fa17cfc93ef5d21e3aabf0e9273ec58e7"
+      },
+      {
+        "artifact_id": "a78c02f87a83438eb8717f9bb2055d69",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-002"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 1399,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.135046+00:00",
+        "unavailable_reason": null,
+        "target_id": 4,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/1c4bc849685703f0e58ac2973543ea9d91f8e97ea4f31e0b27fa0939ca15e689",
+        "sha256": "1c4bc849685703f0e58ac2973543ea9d91f8e97ea4f31e0b27fa0939ca15e689"
+      },
+      {
+        "artifact_id": "232b3e67e46c4a58be237426673b6a40",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-002"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 2856,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.209191+00:00",
+        "unavailable_reason": null,
+        "target_id": 5,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/bc2fa85324081e3621b2d82280ab100d0a76b67c09bb326554edf329d361fda6",
+        "sha256": "bc2fa85324081e3621b2d82280ab100d0a76b67c09bb326554edf329d361fda6"
+      },
+      {
+        "artifact_id": "10920667aa434790a5d0f74da1198614",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-002"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 2062,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.244100+00:00",
+        "unavailable_reason": null,
+        "target_id": 6,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/709b91661338579a47e63fa3285f25c5bb0ecaef46467b31ef54f3706aa2c724",
+        "sha256": "709b91661338579a47e63fa3285f25c5bb0ecaef46467b31ef54f3706aa2c724"
+      },
+      {
+        "artifact_id": "faf5d4ad8969473182ffcd4e15a02111",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-002"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 2775,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.283130+00:00",
+        "unavailable_reason": null,
+        "target_id": 7,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/06b6a1ea4d5f27edc7faf3f68eaee1aca20f87fa92aefe54bdb8f149fa0681bb",
+        "sha256": "06b6a1ea4d5f27edc7faf3f68eaee1aca20f87fa92aefe54bdb8f149fa0681bb"
+      },
+      {
+        "artifact_id": "6cec83c99a204165a362b78abedef867",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-002"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 421,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.324759+00:00",
+        "unavailable_reason": null,
+        "target_id": 8,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/3b627370f50257c305eaaadef06f88a764ae4557d4c86f5be326c63303ed8f63",
+        "sha256": "3b627370f50257c305eaaadef06f88a764ae4557d4c86f5be326c63303ed8f63"
+      }
+    ],
+    "finals": [
+      {
+        "artifact_id": "1f10aea8bd654337b4da22ac985eca69",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-002"
+        ],
+        "kind": "final_image",
+        "stage": "N6",
+        "checkpoint": "service_final",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 13425,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:32:01.344487+00:00",
+        "unavailable_reason": null,
+        "target_id": 2,
+        "state_ref": {
+          "path": "artifacts/47fa56f507244ecdbb20836ef60ecde9.json",
+          "sha256": "0ba0afe4ca288eb5748c91ebb5aa3a4cad5a263562c8ccd71700898fca92ba23"
+        },
+        "path": "artifacts/65a441fffc2daf82b5043a38e087e675cbfb7e5d6d978c7a997ce12e878d07d8",
+        "sha256": "65a441fffc2daf82b5043a38e087e675cbfb7e5d6d978c7a997ce12e878d07d8"
+      }
+    ],
+    "pixels_equal": true,
+    "tiles": [
+      "visual/002-00000.jpg",
+      "visual/002-01400.jpg",
+      "visual/002-02800.jpg",
+      "visual/002-04200.jpg",
+      "visual/002-05600.jpg",
+      "visual/002-07000.jpg",
+      "visual/002-08400.jpg",
+      "visual/002-09800.jpg",
+      "visual/002-11200.jpg",
+      "visual/002-12600.jpg"
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-003",
+    "original": {
+      "artifact_id": "GS-03_003",
+      "case_id": "GS-03",
+      "source_keys": [
+        "GS-03-IMG-003"
+      ],
+      "kind": "original",
+      "stage": "N1",
+      "checkpoint": null,
+      "path": "artifacts/632923c8a59c305536b33e1e4b4a4c6ab44858497537bf262fd9d2a3284c84ec.jpg",
+      "sha256": "632923c8a59c305536b33e1e4b4a4c6ab44858497537bf262fd9d2a3284c84ec",
+      "media_type": "image/jpeg",
+      "width": 1000,
+      "height": 540,
+      "parent_artifact_id": null,
+      "crop_bbox": null,
+      "created_at": "2026-10-30T00:25:26.254144+00:00",
+      "unavailable_reason": null
+    },
+    "previews": [
+      {
+        "artifact_id": "aa41406926854537bed0163dcef79e3c",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-003"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 540,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:29.766189+00:00",
+        "unavailable_reason": null,
+        "target_id": 9,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/61b782edc765b9b9a50c654c8c331de78f2280425cb815806050d24f4e2b8b30",
+        "sha256": "61b782edc765b9b9a50c654c8c331de78f2280425cb815806050d24f4e2b8b30"
+      }
+    ],
+    "finals": [
+      {
+        "artifact_id": "a8955ead3f034c948a1fb95fd8ed023c",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-003"
+        ],
+        "kind": "final_image",
+        "stage": "N6",
+        "checkpoint": "service_final",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 540,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:32:01.374328+00:00",
+        "unavailable_reason": null,
+        "target_id": 3,
+        "state_ref": {
+          "path": "artifacts/47fa56f507244ecdbb20836ef60ecde9.json",
+          "sha256": "0ba0afe4ca288eb5748c91ebb5aa3a4cad5a263562c8ccd71700898fca92ba23"
+        },
+        "path": "artifacts/61b782edc765b9b9a50c654c8c331de78f2280425cb815806050d24f4e2b8b30",
+        "sha256": "61b782edc765b9b9a50c654c8c331de78f2280425cb815806050d24f4e2b8b30"
+      }
+    ],
+    "pixels_equal": true,
+    "tiles": [
+      "visual/003-00000.jpg"
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-004",
+    "original": {
+      "artifact_id": "GS-03_004",
+      "case_id": "GS-03",
+      "source_keys": [
+        "GS-03-IMG-004"
+      ],
+      "kind": "original",
+      "stage": "N1",
+      "checkpoint": null,
+      "path": "artifacts/084e5d6d909291d0316a8d2f25b0209a52641ea142433c7fa3f7330272c7a87b.jpg",
+      "sha256": "084e5d6d909291d0316a8d2f25b0209a52641ea142433c7fa3f7330272c7a87b",
+      "media_type": "image/jpeg",
+      "width": 1000,
+      "height": 1760,
+      "parent_artifact_id": null,
+      "crop_bbox": null,
+      "created_at": "2026-10-30T00:25:26.255655+00:00",
+      "unavailable_reason": null
+    },
+    "previews": [
+      {
+        "artifact_id": "db3b61e5d7a741d395026d8c44a1394d",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-004"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 1760,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:29.788922+00:00",
+        "unavailable_reason": null,
+        "target_id": 10,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/d92626d9fc1cb83e51106a6a1cf4a1203feb0d361ee7e85c6ca270969384867f",
+        "sha256": "d92626d9fc1cb83e51106a6a1cf4a1203feb0d361ee7e85c6ca270969384867f"
+      }
+    ],
+    "finals": [
+      {
+        "artifact_id": "6f7508faaaff454798bf0ea7e20301a8",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-004"
+        ],
+        "kind": "final_image",
+        "stage": "N6",
+        "checkpoint": "service_final",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 1760,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:32:01.391903+00:00",
+        "unavailable_reason": null,
+        "target_id": 4,
+        "state_ref": {
+          "path": "artifacts/47fa56f507244ecdbb20836ef60ecde9.json",
+          "sha256": "0ba0afe4ca288eb5748c91ebb5aa3a4cad5a263562c8ccd71700898fca92ba23"
+        },
+        "path": "artifacts/d92626d9fc1cb83e51106a6a1cf4a1203feb0d361ee7e85c6ca270969384867f",
+        "sha256": "d92626d9fc1cb83e51106a6a1cf4a1203feb0d361ee7e85c6ca270969384867f"
+      }
+    ],
+    "pixels_equal": true,
+    "tiles": [
+      "visual/004-00000.jpg",
+      "visual/004-01400.jpg"
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-005",
+    "original": {
+      "artifact_id": "GS-03_005",
+      "case_id": "GS-03",
+      "source_keys": [
+        "GS-03-IMG-005"
+      ],
+      "kind": "original",
+      "stage": "N1",
+      "checkpoint": null,
+      "path": "artifacts/c3ff29efa99f0d62d454b524fa50783a865efef114feae58cca2b7c5b4d9e410.jpg",
+      "sha256": "c3ff29efa99f0d62d454b524fa50783a865efef114feae58cca2b7c5b4d9e410",
+      "media_type": "image/jpeg",
+      "width": 1000,
+      "height": 2040,
+      "parent_artifact_id": null,
+      "crop_bbox": null,
+      "created_at": "2026-10-30T00:25:26.256660+00:00",
+      "unavailable_reason": null
+    },
+    "previews": [
+      {
+        "artifact_id": "695bdcab9d1b4271978348975cd33fde",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-005"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 2040,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:29.806753+00:00",
+        "unavailable_reason": null,
+        "target_id": 11,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/b3635adafc276c50b5f5a47d41974630ce297f8ec786a5910b163d78c91fe481",
+        "sha256": "b3635adafc276c50b5f5a47d41974630ce297f8ec786a5910b163d78c91fe481"
+      }
+    ],
+    "finals": [
+      {
+        "artifact_id": "10eec6baf19f42b8895e59bdf39c267d",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-005"
+        ],
+        "kind": "final_image",
+        "stage": "N6",
+        "checkpoint": "service_final",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 2040,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:32:01.409287+00:00",
+        "unavailable_reason": null,
+        "target_id": 5,
+        "state_ref": {
+          "path": "artifacts/47fa56f507244ecdbb20836ef60ecde9.json",
+          "sha256": "0ba0afe4ca288eb5748c91ebb5aa3a4cad5a263562c8ccd71700898fca92ba23"
+        },
+        "path": "artifacts/b3635adafc276c50b5f5a47d41974630ce297f8ec786a5910b163d78c91fe481",
+        "sha256": "b3635adafc276c50b5f5a47d41974630ce297f8ec786a5910b163d78c91fe481"
+      }
+    ],
+    "pixels_equal": true,
+    "tiles": [
+      "visual/005-00000.jpg",
+      "visual/005-01400.jpg"
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-006",
+    "original": {
+      "artifact_id": "GS-03_006",
+      "case_id": "GS-03",
+      "source_keys": [
+        "GS-03-IMG-006"
+      ],
+      "kind": "original",
+      "stage": "N1",
+      "checkpoint": null,
+      "path": "artifacts/878981d535b0a4d364cba2b18c26b1cc95b47a41cfe48c2600d934a9107ca688.jpg",
+      "sha256": "878981d535b0a4d364cba2b18c26b1cc95b47a41cfe48c2600d934a9107ca688",
+      "media_type": "image/jpeg",
+      "width": 1000,
+      "height": 679,
+      "parent_artifact_id": null,
+      "crop_bbox": null,
+      "created_at": "2026-10-30T00:25:26.256660+00:00",
+      "unavailable_reason": null
+    },
+    "previews": [
+      {
+        "artifact_id": "8c00c2e2c2044bc8b3118bd7695cf54b",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-006"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 679,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:29.825177+00:00",
+        "unavailable_reason": null,
+        "target_id": 12,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/d45b75008add50da773aa6cb9f6d8bacf742eb5718ee36ec780fb71e2b0a9a17",
+        "sha256": "d45b75008add50da773aa6cb9f6d8bacf742eb5718ee36ec780fb71e2b0a9a17"
+      }
+    ],
+    "finals": [
+      {
+        "artifact_id": "d772c95781db475c91fbcbf1c03e0f91",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-006"
+        ],
+        "kind": "final_image",
+        "stage": "N6",
+        "checkpoint": "service_final",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 679,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:32:01.428115+00:00",
+        "unavailable_reason": null,
+        "target_id": 6,
+        "state_ref": {
+          "path": "artifacts/47fa56f507244ecdbb20836ef60ecde9.json",
+          "sha256": "0ba0afe4ca288eb5748c91ebb5aa3a4cad5a263562c8ccd71700898fca92ba23"
+        },
+        "path": "artifacts/d45b75008add50da773aa6cb9f6d8bacf742eb5718ee36ec780fb71e2b0a9a17",
+        "sha256": "d45b75008add50da773aa6cb9f6d8bacf742eb5718ee36ec780fb71e2b0a9a17"
+      }
+    ],
+    "pixels_equal": true,
+    "tiles": [
+      "visual/006-00000.jpg"
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-007",
+    "original": {
+      "artifact_id": "GS-03_007",
+      "case_id": "GS-03",
+      "source_keys": [
+        "GS-03-IMG-007"
+      ],
+      "kind": "original",
+      "stage": "N1",
+      "checkpoint": null,
+      "path": "artifacts/853787635a81786d449ed4751b9413c01bcf6080b9d0aadbd75a183000d955e1.jpg",
+      "sha256": "853787635a81786d449ed4751b9413c01bcf6080b9d0aadbd75a183000d955e1",
+      "media_type": "image/jpeg",
+      "width": 1000,
+      "height": 710,
+      "parent_artifact_id": null,
+      "crop_bbox": null,
+      "created_at": "2026-10-30T00:25:26.258167+00:00",
+      "unavailable_reason": null
+    },
+    "previews": [
+      {
+        "artifact_id": "72a9afdfebc34ca6923e7bef226f498c",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-007"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 710,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:29.844062+00:00",
+        "unavailable_reason": null,
+        "target_id": 13,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/ba0f8c8a83afa1780c86d08f2eb96c31a13ab6a183b770f822fbc21c5173c238",
+        "sha256": "ba0f8c8a83afa1780c86d08f2eb96c31a13ab6a183b770f822fbc21c5173c238"
+      }
+    ],
+    "finals": [
+      {
+        "artifact_id": "7a1f8d52748a4c43b75a82428a5bbaf1",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-007"
+        ],
+        "kind": "final_image",
+        "stage": "N6",
+        "checkpoint": "service_final",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 710,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:32:01.445481+00:00",
+        "unavailable_reason": null,
+        "target_id": 7,
+        "state_ref": {
+          "path": "artifacts/47fa56f507244ecdbb20836ef60ecde9.json",
+          "sha256": "0ba0afe4ca288eb5748c91ebb5aa3a4cad5a263562c8ccd71700898fca92ba23"
+        },
+        "path": "artifacts/ba0f8c8a83afa1780c86d08f2eb96c31a13ab6a183b770f822fbc21c5173c238",
+        "sha256": "ba0f8c8a83afa1780c86d08f2eb96c31a13ab6a183b770f822fbc21c5173c238"
+      }
+    ],
+    "pixels_equal": true,
+    "tiles": [
+      "visual/007-00000.jpg"
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-008",
+    "original": {
+      "artifact_id": "GS-03_008",
+      "case_id": "GS-03",
+      "source_keys": [
+        "GS-03-IMG-008"
+      ],
+      "kind": "original",
+      "stage": "N1",
+      "checkpoint": null,
+      "path": "artifacts/5cf2e07f61f0adfe8689ffdffb8e45fac94100e5d17f2f059a0763bf2b003e2c.jpg",
+      "sha256": "5cf2e07f61f0adfe8689ffdffb8e45fac94100e5d17f2f059a0763bf2b003e2c",
+      "media_type": "image/jpeg",
+      "width": 1000,
+      "height": 1576,
+      "parent_artifact_id": null,
+      "crop_bbox": null,
+      "created_at": "2026-10-30T00:25:26.259174+00:00",
+      "unavailable_reason": null
+    },
+    "previews": [
+      {
+        "artifact_id": "21d41e21d1204f7380037dcc8908b804",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-008"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 959,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:29.861815+00:00",
+        "unavailable_reason": null,
+        "target_id": 14,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/9816503b23ec762d10733a1421e5b866822027cff7f84d5451482dd79e9dda14",
+        "sha256": "9816503b23ec762d10733a1421e5b866822027cff7f84d5451482dd79e9dda14"
+      },
+      {
+        "artifact_id": "557275843a7140f499141ad199f32a75",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-008"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 617,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.062976+00:00",
+        "unavailable_reason": null,
+        "target_id": 15,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/0cb97a22cf5339d55bd7062e3bc504b136190eee2a78901bcbe69b79fe8f0d19",
+        "sha256": "0cb97a22cf5339d55bd7062e3bc504b136190eee2a78901bcbe69b79fe8f0d19"
+      }
+    ],
+    "finals": [
+      {
+        "artifact_id": "46606bd065c54877b04c7ffbd581f526",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-008"
+        ],
+        "kind": "final_image",
+        "stage": "N6",
+        "checkpoint": "service_final",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 1576,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:32:01.464578+00:00",
+        "unavailable_reason": null,
+        "target_id": 8,
+        "state_ref": {
+          "path": "artifacts/47fa56f507244ecdbb20836ef60ecde9.json",
+          "sha256": "0ba0afe4ca288eb5748c91ebb5aa3a4cad5a263562c8ccd71700898fca92ba23"
+        },
+        "path": "artifacts/dfd1011bb433c22ac23934687bc84f99cd6b56733cb173e71de3a4386f5d0f45",
+        "sha256": "dfd1011bb433c22ac23934687bc84f99cd6b56733cb173e71de3a4386f5d0f45"
+      }
+    ],
+    "pixels_equal": true,
+    "tiles": [
+      "visual/008-00000.jpg",
+      "visual/008-01400.jpg"
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-009",
+    "original": {
+      "artifact_id": "GS-03_009",
+      "case_id": "GS-03",
+      "source_keys": [
+        "GS-03-IMG-009"
+      ],
+      "kind": "original",
+      "stage": "N1",
+      "checkpoint": null,
+      "path": "artifacts/b43eb392346e81b08d957c5d4731ec54e939d5f40ef6ab4b5fe98d96f22725e9.jpg",
+      "sha256": "b43eb392346e81b08d957c5d4731ec54e939d5f40ef6ab4b5fe98d96f22725e9",
+      "media_type": "image/jpeg",
+      "width": 1000,
+      "height": 710,
+      "parent_artifact_id": null,
+      "crop_bbox": null,
+      "created_at": "2026-10-30T00:25:26.260174+00:00",
+      "unavailable_reason": null
+    },
+    "previews": [
+      {
+        "artifact_id": "ea3f454bdc7d41e7887d9c97cbbf1082",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-009"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 710,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:29.879159+00:00",
+        "unavailable_reason": null,
+        "target_id": 16,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/a56bdf100f8327dd349c3e98111da3aba29e03d4e62aec05ce61b51e4b48ae38",
+        "sha256": "a56bdf100f8327dd349c3e98111da3aba29e03d4e62aec05ce61b51e4b48ae38"
+      }
+    ],
+    "finals": [
+      {
+        "artifact_id": "946fe3d521114e959681436c335766e3",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-009"
+        ],
+        "kind": "final_image",
+        "stage": "N6",
+        "checkpoint": "service_final",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 710,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:32:01.483402+00:00",
+        "unavailable_reason": null,
+        "target_id": 9,
+        "state_ref": {
+          "path": "artifacts/47fa56f507244ecdbb20836ef60ecde9.json",
+          "sha256": "0ba0afe4ca288eb5748c91ebb5aa3a4cad5a263562c8ccd71700898fca92ba23"
+        },
+        "path": "artifacts/a56bdf100f8327dd349c3e98111da3aba29e03d4e62aec05ce61b51e4b48ae38",
+        "sha256": "a56bdf100f8327dd349c3e98111da3aba29e03d4e62aec05ce61b51e4b48ae38"
+      }
+    ],
+    "pixels_equal": true,
+    "tiles": [
+      "visual/009-00000.jpg"
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-010",
+    "original": {
+      "artifact_id": "GS-03_010",
+      "case_id": "GS-03",
+      "source_keys": [
+        "GS-03-IMG-010"
+      ],
+      "kind": "original",
+      "stage": "N1",
+      "checkpoint": null,
+      "path": "artifacts/ed95189b58e38f11e22eae4f03ce9379e371f2b5aa7db3cbfff3f43cf35a11ea.jpg",
+      "sha256": "ed95189b58e38f11e22eae4f03ce9379e371f2b5aa7db3cbfff3f43cf35a11ea",
+      "media_type": "image/jpeg",
+      "width": 1000,
+      "height": 4700,
+      "parent_artifact_id": null,
+      "crop_bbox": null,
+      "created_at": "2026-10-30T00:25:26.261679+00:00",
+      "unavailable_reason": null
+    },
+    "previews": [
+      {
+        "artifact_id": "bf443359d2394555b0e54477d0cae138",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-010"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 343,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:29.896491+00:00",
+        "unavailable_reason": null,
+        "target_id": 17,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/07fbda0e4060115367ddf13c8f33d5d39d97ba2f15f9bf8bf6f16e19c1db23d2",
+        "sha256": "07fbda0e4060115367ddf13c8f33d5d39d97ba2f15f9bf8bf6f16e19c1db23d2"
+      },
+      {
+        "artifact_id": "fdb879015eb64ec2a30961a12cb78a0e",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-010"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 1576,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.080538+00:00",
+        "unavailable_reason": null,
+        "target_id": 18,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/9bdff976da87436719e987c42f163514a00cc84c7e564c0a3aad5a2378acd802",
+        "sha256": "9bdff976da87436719e987c42f163514a00cc84c7e564c0a3aad5a2378acd802"
+      },
+      {
+        "artifact_id": "cac7e9647f674ceb9921c63dbf4bcfff",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-010"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 2781,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.152261+00:00",
+        "unavailable_reason": null,
+        "target_id": 19,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/fa773d9398a93c86d4e6e634d1d2d9c1e698c12000ecb4deb951b7f1681c44e6",
+        "sha256": "fa773d9398a93c86d4e6e634d1d2d9c1e698c12000ecb4deb951b7f1681c44e6"
+      }
+    ],
+    "finals": [
+      {
+        "artifact_id": "0b1841a4f6a74e0f897448430434f307",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-010"
+        ],
+        "kind": "final_image",
+        "stage": "N6",
+        "checkpoint": "service_final",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 4700,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:32:01.498394+00:00",
+        "unavailable_reason": null,
+        "target_id": 10,
+        "state_ref": {
+          "path": "artifacts/47fa56f507244ecdbb20836ef60ecde9.json",
+          "sha256": "0ba0afe4ca288eb5748c91ebb5aa3a4cad5a263562c8ccd71700898fca92ba23"
+        },
+        "path": "artifacts/1aa5bdbc28277eb31b56d2e64afde67eefcc3e396514ecac32aee7403995d4a2",
+        "sha256": "1aa5bdbc28277eb31b56d2e64afde67eefcc3e396514ecac32aee7403995d4a2"
+      }
+    ],
+    "pixels_equal": true,
+    "tiles": [
+      "visual/010-00000.jpg",
+      "visual/010-01400.jpg",
+      "visual/010-02800.jpg",
+      "visual/010-04200.jpg"
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-011",
+    "original": {
+      "artifact_id": "GS-03_011",
+      "case_id": "GS-03",
+      "source_keys": [
+        "GS-03-IMG-011"
+      ],
+      "kind": "original",
+      "stage": "N1",
+      "checkpoint": null,
+      "path": "artifacts/38cad424c13d356eae6e482bb4cfc8e7998ddded6df04e073d4859b9f4ec546d.jpg",
+      "sha256": "38cad424c13d356eae6e482bb4cfc8e7998ddded6df04e073d4859b9f4ec546d",
+      "media_type": "image/jpeg",
+      "width": 1000,
+      "height": 1720,
+      "parent_artifact_id": null,
+      "crop_bbox": null,
+      "created_at": "2026-10-30T00:25:26.262685+00:00",
+      "unavailable_reason": null
+    },
+    "previews": [
+      {
+        "artifact_id": "f2ded80583fd45d59a84c1d3cce4211a",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-011"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 1720,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:29.913767+00:00",
+        "unavailable_reason": null,
+        "target_id": 20,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/76b3404a90e3c889f650b4484864f9adf100b5c95bc4c3490753b6ca520b2ac6",
+        "sha256": "76b3404a90e3c889f650b4484864f9adf100b5c95bc4c3490753b6ca520b2ac6"
+      }
+    ],
+    "finals": [
+      {
+        "artifact_id": "c95e29f9af7b436e80787f936cb37271",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-011"
+        ],
+        "kind": "final_image",
+        "stage": "N6",
+        "checkpoint": "service_final",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 1720,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:32:01.521288+00:00",
+        "unavailable_reason": null,
+        "target_id": 11,
+        "state_ref": {
+          "path": "artifacts/47fa56f507244ecdbb20836ef60ecde9.json",
+          "sha256": "0ba0afe4ca288eb5748c91ebb5aa3a4cad5a263562c8ccd71700898fca92ba23"
+        },
+        "path": "artifacts/76b3404a90e3c889f650b4484864f9adf100b5c95bc4c3490753b6ca520b2ac6",
+        "sha256": "76b3404a90e3c889f650b4484864f9adf100b5c95bc4c3490753b6ca520b2ac6"
+      }
+    ],
+    "pixels_equal": true,
+    "tiles": [
+      "visual/011-00000.jpg",
+      "visual/011-01400.jpg"
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-012",
+    "original": {
+      "artifact_id": "GS-03_012",
+      "case_id": "GS-03",
+      "source_keys": [
+        "GS-03-IMG-012"
+      ],
+      "kind": "original",
+      "stage": "N1",
+      "checkpoint": null,
+      "path": "artifacts/20e1aac327245c05cf5c5f0f919f7822e974b700a11c07979545710f7138c39f.jpg",
+      "sha256": "20e1aac327245c05cf5c5f0f919f7822e974b700a11c07979545710f7138c39f",
+      "media_type": "image/jpeg",
+      "width": 1000,
+      "height": 830,
+      "parent_artifact_id": null,
+      "crop_bbox": null,
+      "created_at": "2026-10-30T00:25:26.262685+00:00",
+      "unavailable_reason": null
+    },
+    "previews": [
+      {
+        "artifact_id": "aa4179cedf5b44bf98db187ee6bda6f7",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-012"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 830,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:29.928853+00:00",
+        "unavailable_reason": null,
+        "target_id": 21,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/bba33711880d4e4fb76d08ac23da34b08fe1d7580fa8a7f54456aa5b0e33a08d",
+        "sha256": "bba33711880d4e4fb76d08ac23da34b08fe1d7580fa8a7f54456aa5b0e33a08d"
+      }
+    ],
+    "finals": [
+      {
+        "artifact_id": "f9904df485434bafb82627c5d44eca36",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-012"
+        ],
+        "kind": "final_image",
+        "stage": "N6",
+        "checkpoint": "service_final",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 830,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:32:01.544090+00:00",
+        "unavailable_reason": null,
+        "target_id": 12,
+        "state_ref": {
+          "path": "artifacts/47fa56f507244ecdbb20836ef60ecde9.json",
+          "sha256": "0ba0afe4ca288eb5748c91ebb5aa3a4cad5a263562c8ccd71700898fca92ba23"
+        },
+        "path": "artifacts/bba33711880d4e4fb76d08ac23da34b08fe1d7580fa8a7f54456aa5b0e33a08d",
+        "sha256": "bba33711880d4e4fb76d08ac23da34b08fe1d7580fa8a7f54456aa5b0e33a08d"
+      }
+    ],
+    "pixels_equal": true,
+    "tiles": [
+      "visual/012-00000.jpg"
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-013",
+    "original": {
+      "artifact_id": "GS-03_013",
+      "case_id": "GS-03",
+      "source_keys": [
+        "GS-03-IMG-013"
+      ],
+      "kind": "original",
+      "stage": "N1",
+      "checkpoint": null,
+      "path": "artifacts/4585ffd307e9ec9e5c042644c00d951f02d06679593569f091338c2fb2f33be0.jpg",
+      "sha256": "4585ffd307e9ec9e5c042644c00d951f02d06679593569f091338c2fb2f33be0",
+      "media_type": "image/jpeg",
+      "width": 1000,
+      "height": 2350,
+      "parent_artifact_id": null,
+      "crop_bbox": null,
+      "created_at": "2026-10-30T00:25:26.265203+00:00",
+      "unavailable_reason": null
+    },
+    "previews": [
+      {
+        "artifact_id": "adcba1f5e7274d33ae35e54f91e6c65c",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-013"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 2350,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:29.947349+00:00",
+        "unavailable_reason": null,
+        "target_id": 22,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/918ca9ced780aa03380fd58d8294b7c12e5647de1aaa29c5075caa77fc047381",
+        "sha256": "918ca9ced780aa03380fd58d8294b7c12e5647de1aaa29c5075caa77fc047381"
+      }
+    ],
+    "finals": [
+      {
+        "artifact_id": "bd4128b23faf4d90b48b4ac8a245d9a8",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-013"
+        ],
+        "kind": "final_image",
+        "stage": "N6",
+        "checkpoint": "service_final",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 2350,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:32:01.562865+00:00",
+        "unavailable_reason": null,
+        "target_id": 13,
+        "state_ref": {
+          "path": "artifacts/47fa56f507244ecdbb20836ef60ecde9.json",
+          "sha256": "0ba0afe4ca288eb5748c91ebb5aa3a4cad5a263562c8ccd71700898fca92ba23"
+        },
+        "path": "artifacts/918ca9ced780aa03380fd58d8294b7c12e5647de1aaa29c5075caa77fc047381",
+        "sha256": "918ca9ced780aa03380fd58d8294b7c12e5647de1aaa29c5075caa77fc047381"
+      }
+    ],
+    "pixels_equal": true,
+    "tiles": [
+      "visual/013-00000.jpg",
+      "visual/013-01400.jpg"
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-014",
+    "original": {
+      "artifact_id": "GS-03_014",
+      "case_id": "GS-03",
+      "source_keys": [
+        "GS-03-IMG-014"
+      ],
+      "kind": "original",
+      "stage": "N1",
+      "checkpoint": null,
+      "path": "artifacts/3e658d865927409bbddb98f7ccabf47feeab615a13796d40a0b9545e96ad5a2f.jpg",
+      "sha256": "3e658d865927409bbddb98f7ccabf47feeab615a13796d40a0b9545e96ad5a2f",
+      "media_type": "image/jpeg",
+      "width": 1000,
+      "height": 3352,
+      "parent_artifact_id": null,
+      "crop_bbox": null,
+      "created_at": "2026-10-30T00:25:26.266865+00:00",
+      "unavailable_reason": null
+    },
+    "previews": [
+      {
+        "artifact_id": "055c81c04a83499ca03db339893d18ef",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-014"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 1239,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:29.967199+00:00",
+        "unavailable_reason": null,
+        "target_id": 23,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/bd311dc82074ab63f3ad851e27666f68527677fc253bed080c273269a932d6c7",
+        "sha256": "bd311dc82074ab63f3ad851e27666f68527677fc253bed080c273269a932d6c7"
+      },
+      {
+        "artifact_id": "e03685b3712b473189cd04f264780075",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-014"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 436,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.098629+00:00",
+        "unavailable_reason": null,
+        "target_id": 24,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/3ad32432d482713843191fe0ed0afcc4b7cef6a7ff015869d87164d19b827ba6",
+        "sha256": "3ad32432d482713843191fe0ed0afcc4b7cef6a7ff015869d87164d19b827ba6"
+      },
+      {
+        "artifact_id": "38e975b987e0486b9f8aa23de72075e9",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-014"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 1677,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.171104+00:00",
+        "unavailable_reason": null,
+        "target_id": 25,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/f6f52c0b7e7149530f367443795505c15584dc98ece7c60320d25daa97c4347a",
+        "sha256": "f6f52c0b7e7149530f367443795505c15584dc98ece7c60320d25daa97c4347a"
+      }
+    ],
+    "finals": [
+      {
+        "artifact_id": "0ff4907429a44796bddb87d2193af166",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-014"
+        ],
+        "kind": "final_image",
+        "stage": "N6",
+        "checkpoint": "service_final",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 3352,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:32:01.580859+00:00",
+        "unavailable_reason": null,
+        "target_id": 14,
+        "state_ref": {
+          "path": "artifacts/47fa56f507244ecdbb20836ef60ecde9.json",
+          "sha256": "0ba0afe4ca288eb5748c91ebb5aa3a4cad5a263562c8ccd71700898fca92ba23"
+        },
+        "path": "artifacts/e1c921743b78369679b5f932ca419e20c47694f619740e27645e123fd3d9a0db",
+        "sha256": "e1c921743b78369679b5f932ca419e20c47694f619740e27645e123fd3d9a0db"
+      }
+    ],
+    "pixels_equal": true,
+    "tiles": [
+      "visual/014-00000.jpg",
+      "visual/014-01400.jpg",
+      "visual/014-02800.jpg"
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-015",
+    "original": {
+      "artifact_id": "GS-03_015",
+      "case_id": "GS-03",
+      "source_keys": [
+        "GS-03-IMG-015"
+      ],
+      "kind": "original",
+      "stage": "N1",
+      "checkpoint": null,
+      "path": "artifacts/4251c02b6e935006f5d5848ebb846e1530b0d6fb31546999dea5a7224fd60e2a.jpg",
+      "sha256": "4251c02b6e935006f5d5848ebb846e1530b0d6fb31546999dea5a7224fd60e2a",
+      "media_type": "image/jpeg",
+      "width": 1000,
+      "height": 800,
+      "parent_artifact_id": null,
+      "crop_bbox": null,
+      "created_at": "2026-10-30T00:25:26.267871+00:00",
+      "unavailable_reason": null
+    },
+    "previews": [
+      {
+        "artifact_id": "e60c889f5aac4b1996cbfae3992aab31",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-015"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 800,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:29.988991+00:00",
+        "unavailable_reason": null,
+        "target_id": 26,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/e947263cae10dc42bafa05561f435bf433579a824c370bbc3952ad3b8f58f852",
+        "sha256": "e947263cae10dc42bafa05561f435bf433579a824c370bbc3952ad3b8f58f852"
+      }
+    ],
+    "finals": [
+      {
+        "artifact_id": "4133f18e19554bba86cb4eb3dda7c739",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-015"
+        ],
+        "kind": "final_image",
+        "stage": "N6",
+        "checkpoint": "service_final",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 800,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:32:01.600490+00:00",
+        "unavailable_reason": null,
+        "target_id": 15,
+        "state_ref": {
+          "path": "artifacts/47fa56f507244ecdbb20836ef60ecde9.json",
+          "sha256": "0ba0afe4ca288eb5748c91ebb5aa3a4cad5a263562c8ccd71700898fca92ba23"
+        },
+        "path": "artifacts/e947263cae10dc42bafa05561f435bf433579a824c370bbc3952ad3b8f58f852",
+        "sha256": "e947263cae10dc42bafa05561f435bf433579a824c370bbc3952ad3b8f58f852"
+      }
+    ],
+    "pixels_equal": true,
+    "tiles": [
+      "visual/015-00000.jpg"
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-016",
+    "original": {
+      "artifact_id": "GS-03_016",
+      "case_id": "GS-03",
+      "source_keys": [
+        "GS-03-IMG-016"
+      ],
+      "kind": "original",
+      "stage": "N1",
+      "checkpoint": null,
+      "path": "artifacts/d2493815f7b7cc96cbed23b5b64b10c25b1aa7493abc7ff5c19d028bd4152b58.jpg",
+      "sha256": "d2493815f7b7cc96cbed23b5b64b10c25b1aa7493abc7ff5c19d028bd4152b58",
+      "media_type": "image/jpeg",
+      "width": 1000,
+      "height": 403,
+      "parent_artifact_id": null,
+      "crop_bbox": null,
+      "created_at": "2026-10-30T00:25:26.268388+00:00",
+      "unavailable_reason": null
+    },
+    "previews": [],
+    "finals": [],
+    "pixels_equal": false,
+    "tiles": [
+      "visual/016-00000.jpg"
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-017",
+    "original": {
+      "artifact_id": "GS-03_017",
+      "case_id": "GS-03",
+      "source_keys": [
+        "GS-03-IMG-017"
+      ],
+      "kind": "original",
+      "stage": "N1",
+      "checkpoint": null,
+      "path": "artifacts/3cec5ca60131774810cca56040d4775d9376a0ebc53073b218814dd6b5b51231.jpg",
+      "sha256": "3cec5ca60131774810cca56040d4775d9376a0ebc53073b218814dd6b5b51231",
+      "media_type": "image/jpeg",
+      "width": 1000,
+      "height": 960,
+      "parent_artifact_id": null,
+      "crop_bbox": null,
+      "created_at": "2026-10-30T00:25:26.269394+00:00",
+      "unavailable_reason": null
+    },
+    "previews": [
+      {
+        "artifact_id": "bfe8f58485cd4f36b17f075d0f32d4f1",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-017"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 960,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.006948+00:00",
+        "unavailable_reason": null,
+        "target_id": 28,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/0d62aefb7c2e23aff78a6591ea8289e69ff454f1a0d381b3c02f8d9948422a6e",
+        "sha256": "0d62aefb7c2e23aff78a6591ea8289e69ff454f1a0d381b3c02f8d9948422a6e"
+      }
+    ],
+    "finals": [
+      {
+        "artifact_id": "ea6eb66099404f9fa9aa50d416edc3e8",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-017"
+        ],
+        "kind": "final_image",
+        "stage": "N6",
+        "checkpoint": "service_final",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 960,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:32:01.619211+00:00",
+        "unavailable_reason": null,
+        "target_id": 16,
+        "state_ref": {
+          "path": "artifacts/47fa56f507244ecdbb20836ef60ecde9.json",
+          "sha256": "0ba0afe4ca288eb5748c91ebb5aa3a4cad5a263562c8ccd71700898fca92ba23"
+        },
+        "path": "artifacts/0d62aefb7c2e23aff78a6591ea8289e69ff454f1a0d381b3c02f8d9948422a6e",
+        "sha256": "0d62aefb7c2e23aff78a6591ea8289e69ff454f1a0d381b3c02f8d9948422a6e"
+      }
+    ],
+    "pixels_equal": true,
+    "tiles": [
+      "visual/017-00000.jpg"
+    ]
+  },
+  {
+    "source_key": "GS-03-IMG-018",
+    "original": {
+      "artifact_id": "GS-03_018",
+      "case_id": "GS-03",
+      "source_keys": [
+        "GS-03-IMG-018"
+      ],
+      "kind": "original",
+      "stage": "N1",
+      "checkpoint": null,
+      "path": "artifacts/d541ca2aee1d54dbd85b8ef5c434044cd8e05fe93cb58f667a189f72dc00c3be.jpg",
+      "sha256": "d541ca2aee1d54dbd85b8ef5c434044cd8e05fe93cb58f667a189f72dc00c3be",
+      "media_type": "image/jpeg",
+      "width": 1000,
+      "height": 10785,
+      "parent_artifact_id": null,
+      "crop_bbox": null,
+      "created_at": "2026-10-30T00:25:26.271394+00:00",
+      "unavailable_reason": null
+    },
+    "previews": [
+      {
+        "artifact_id": "6488287df8f344ac893ed31cff69f980",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-018"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 369,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.024806+00:00",
+        "unavailable_reason": null,
+        "target_id": 29,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/e10e32b72ac81008ab403fffd09a6a1e04950f32f3952b11dee009ed4c7a08fd",
+        "sha256": "e10e32b72ac81008ab403fffd09a6a1e04950f32f3952b11dee009ed4c7a08fd"
+      },
+      {
+        "artifact_id": "d2748c0b988f4faaa6194c00f83dd91d",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-018"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 428,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.117774+00:00",
+        "unavailable_reason": null,
+        "target_id": 30,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/4719b4cea2c34276e80ef62521f7cd0521ef1fa81cdf8fc222bc060cf7df9a19",
+        "sha256": "4719b4cea2c34276e80ef62521f7cd0521ef1fa81cdf8fc222bc060cf7df9a19"
+      },
+      {
+        "artifact_id": "4879d260c97b46319e0944ca3b90148e",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-018"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 850,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.192659+00:00",
+        "unavailable_reason": null,
+        "target_id": 31,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/6b6592fe634b16840ba2ef531e0154fd98c0f1cac1f9c485f7a3806d18597d14",
+        "sha256": "6b6592fe634b16840ba2ef531e0154fd98c0f1cac1f9c485f7a3806d18597d14"
+      },
+      {
+        "artifact_id": "9a16e286f7d64449ae6bf4ed72fa14ff",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-018"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 694,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.227585+00:00",
+        "unavailable_reason": null,
+        "target_id": 32,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/6721c5bdd0b3e6c0e28af9ee6b47854b5b30cceb33cfed929a1e9ac83a45e9c5",
+        "sha256": "6721c5bdd0b3e6c0e28af9ee6b47854b5b30cceb33cfed929a1e9ac83a45e9c5"
+      },
+      {
+        "artifact_id": "f18f35aa50e8470abb4ca580c444376b",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-018"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 400,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.262872+00:00",
+        "unavailable_reason": null,
+        "target_id": 33,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/cc26e16da5cd3f28900faf34f75822d9d2767b894b7a9b712fb4c79026e6bd46",
+        "sha256": "cc26e16da5cd3f28900faf34f75822d9d2767b894b7a9b712fb4c79026e6bd46"
+      },
+      {
+        "artifact_id": "18c7d9cc82a84081bf7cfdbd6cc3cc3f",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-018"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 1304,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.305520+00:00",
+        "unavailable_reason": null,
+        "target_id": 34,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/ef626a4713c839c940d1eb8d4a8096800c974e53568153840a4d6a1f1b289a5f",
+        "sha256": "ef626a4713c839c940d1eb8d4a8096800c974e53568153840a4d6a1f1b289a5f"
+      },
+      {
+        "artifact_id": "a8677e5a52944136a006fcb0ed6203d9",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-018"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 454,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.343700+00:00",
+        "unavailable_reason": null,
+        "target_id": 35,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/01cab968c0c508af5b1f8bf64f4e777b652e22fdfb44f0cdba76c54ac585d567",
+        "sha256": "01cab968c0c508af5b1f8bf64f4e777b652e22fdfb44f0cdba76c54ac585d567"
+      },
+      {
+        "artifact_id": "930602d9fa3d4b44bf9cc4ac29c279bc",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-018"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 2994,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.362398+00:00",
+        "unavailable_reason": null,
+        "target_id": 36,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/c7c234d2453268342e8910e70a71c8c15130763f08faec60eb7c5eb51f5181c8",
+        "sha256": "c7c234d2453268342e8910e70a71c8c15130763f08faec60eb7c5eb51f5181c8"
+      },
+      {
+        "artifact_id": "dd74337a0dad454db979b49dbb1a8ba1",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-018"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 243,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.382534+00:00",
+        "unavailable_reason": null,
+        "target_id": 37,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/acc2d6f9d37da9add4d1ca621be50e17cb3e7d2916b2c46bd7cbb368ea4f8748",
+        "sha256": "acc2d6f9d37da9add4d1ca621be50e17cb3e7d2916b2c46bd7cbb368ea4f8748"
+      },
+      {
+        "artifact_id": "1213ce8c404344a9b13c029c6afe8088",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-018"
+        ],
+        "kind": "preview_section",
+        "stage": "N5",
+        "checkpoint": "machine_snapshot",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 1419,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:29:30.404782+00:00",
+        "unavailable_reason": null,
+        "target_id": 38,
+        "state_ref": {
+          "path": "artifacts/be169e1c1f024e4f926773ed809d8d7a.json",
+          "sha256": "43a25f21316904383a3553bfa81a9b34eabb884277cc80c689729f91d9524966"
+        },
+        "path": "artifacts/8d48cfe7e89984e3562f3c6ba10f8b27e167b6a8b79a9da5d054ecd6fe224f1e",
+        "sha256": "8d48cfe7e89984e3562f3c6ba10f8b27e167b6a8b79a9da5d054ecd6fe224f1e"
+      }
+    ],
+    "finals": [
+      {
+        "artifact_id": "32d75f75e82e4ed4b068732059326cd5",
+        "case_id": "GS-03",
+        "source_keys": [
+          "GS-03-IMG-018"
+        ],
+        "kind": "final_image",
+        "stage": "N6",
+        "checkpoint": "service_final",
+        "media_type": "image/png",
+        "width": 1000,
+        "height": 9155,
+        "parent_artifact_id": null,
+        "crop_bbox": null,
+        "created_at": "2026-11-27T07:32:01.636030+00:00",
+        "unavailable_reason": null,
+        "target_id": 17,
+        "state_ref": {
+          "path": "artifacts/47fa56f507244ecdbb20836ef60ecde9.json",
+          "sha256": "0ba0afe4ca288eb5748c91ebb5aa3a4cad5a263562c8ccd71700898fca92ba23"
+        },
+        "path": "artifacts/0847a3815f62564501d74d1293bd0f44d28fb184738b7fed0d8f35e2d84d2514",
+        "sha256": "0847a3815f62564501d74d1293bd0f44d28fb184738b7fed0d8f35e2d84d2514"
+      }
+    ],
+    "pixels_equal": true,
+    "tiles": [
+      "visual/018-00000.jpg",
+      "visual/018-01400.jpg",
+      "visual/018-02800.jpg",
+      "visual/018-04200.jpg",
+      "visual/018-05600.jpg",
+      "visual/018-07000.jpg",
+      "visual/018-08400.jpg",
+      "visual/018-09800.jpg"
+    ]
+  }
+]

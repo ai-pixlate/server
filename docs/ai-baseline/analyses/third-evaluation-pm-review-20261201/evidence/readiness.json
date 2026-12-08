@@ -1,0 +1,75 @@
+{
+  "checked_at": "2026-12-01T00:15:41.138255+00:00",
+  "model_calls": 0,
+  "execution_resumed": false,
+  "sha": {
+    "product": "a356811e9a34cf2b8171055f213089fab3866937",
+    "client": "6728468a45ec798a7a51d73f935521e332b92792"
+  },
+  "tracked_changes": {
+    "product": "",
+    "client": ""
+  },
+  "config_prompt_mismatches": [],
+  "model_asset_mismatches": [],
+  "network": [
+    {
+      "host": "generativelanguage.googleapis.com",
+      "addresses": [
+        "172.217.112.4",
+        "172.217.113.4",
+        "172.217.114.4",
+        "172.217.115.4",
+        "172.217.116.4",
+        "172.217.117.4",
+        "172.217.118.4",
+        "172.217.119.4"
+      ],
+      "tls": "TLSv1.3"
+    },
+    {
+      "host": "www.google.com",
+      "addresses": [
+        "142.251.150.119",
+        "142.251.151.119",
+        "142.251.152.119",
+        "142.251.153.119",
+        "142.251.154.119",
+        "142.251.155.119",
+        "142.251.156.119",
+        "142.251.157.119"
+      ],
+      "tls": "TLSv1.3"
+    }
+  ],
+  "migration": "0018",
+  "jobs": [
+    {
+      "id": 1,
+      "status": "failed",
+      "current_step": "N6"
+    },
+    {
+      "id": 2,
+      "status": "done",
+      "current_step": "N6"
+    },
+    {
+      "id": 3,
+      "status": "failed",
+      "current_step": "N2"
+    }
+  ],
+  "GS03_sources": 18,
+  "GS03_adopted_sections": 0,
+  "GS03_source_hashes_match": true,
+  "renderer": {
+    "readiness_result": null,
+    "rendererId": "html-typeset/1+chromium-159.0.8154.6",
+    "bundleId": "fe-6728468a45ec798a7a51d73f935521e332b92792",
+    "chromium": "159.0.8154.6"
+  },
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU, 8188 MiB, 619 MiB, 9 %",
+  "api_key_present": true,
+  "usage_ledger_sha256": "356ca7cde0a752699098a37caf8c388735de005c98c6a66898f2943713677db7"
+}

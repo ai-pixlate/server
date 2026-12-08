@@ -1,0 +1,15 @@
+{
+  "status": "Codex 최초 집계·PM 검수 전",
+  "H01": {
+    "GS-01": "0/1",
+    "GS-02": "0/12",
+    "GS-03": "0/18",
+    "total": "0/31 (0%)",
+    "basis": "동결 기준 기반 공식 도구 분모; 원본 34장 중 기준상 생성 대상31장. 실행 제외 성공을 의미하지 않음."
+  },
+  "H02": "GS01 산출물 없음. GS02/03 N4 부분 미리보기 공식 machine_snapshot 채택은 PM 판정 보류; 등급 미부여.",
+  "H03": "service_final 부재로 등급 산출 불가; C로 임의 치환하지 않음.",
+  "H04": "service_final 부재로 보존율 산출 불가. machine_snapshot는 N4 부분본 범위 판정 보류.",
+  "H05": "범위 제외",
+  "official_export_caveat": "summary.md 승인 보류 문구는 평가세션 미확정/정적 도구 문구. 실제 유료실행 사용자 승인은 execution-approval.json, N3 응답은 review/에 별도 보존. 새 예산 승인 필요를 뜻하지 않음."
+}

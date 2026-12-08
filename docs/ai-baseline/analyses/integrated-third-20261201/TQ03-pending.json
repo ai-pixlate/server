@@ -1,0 +1,28 @@
+{
+  "status": "Colab 평가 진행 중 · 결과 대기",
+  "score": null,
+  "target_count": 686,
+  "by_product": {
+    "GS-01": 182,
+    "GS-02": 299,
+    "GS-03": 205
+  },
+  "model": "M-Prometheus 7B",
+  "model_revision": "030fb74806e4228c466a98706a297d43b31ce5df",
+  "protocol": "../../protocols/v1/tq03.md",
+  "successful": null,
+  "failed": null,
+  "unscored": null,
+  "mean": null,
+  "distribution": null,
+  "strict_format_rate": null,
+  "raw_response_artifacts": null,
+  "validation_status": "사용자 결과 수신 전; Codex 모델 실행 없음",
+  "future_required": [
+    "686개 ID·중복·누락 및 입력 해시 검증",
+    "Drive checkpoint와 모델 원문·파싱 결과·reported_score 대조",
+    "성공/실패/미채점·형식 준수·상품별/전체 평균과 분포",
+    "1차 대상 491건과의 범위 차이 및 형식 불일치 한계 병기",
+    "실패를 0점으로 치환하지 않고 별도 평가 자원·비용 기록"
+  ]
+}

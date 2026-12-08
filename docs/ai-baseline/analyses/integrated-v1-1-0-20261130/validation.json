@@ -1,0 +1,210 @@
+{
+  "PM_scope": "H02/H04·결함·마감 범위만 PM 승인; OP/TQ 통합은 승인 확대 아님",
+  "runs": {
+    "R1": {
+      "run_id": "baseline-v1-1-0-gs-v1-20261128-01",
+      "H01": {
+        "generated": 0,
+        "expected": 31,
+        "excluded": 3
+      },
+      "OP01": {
+        "completed": 0,
+        "jobs": 3
+      },
+      "OP02": {
+        "logical_tasks": 565,
+        "attempts": 569,
+        "statuses": {
+          "blocked": 15,
+          "success": 549,
+          "recovered": 1
+        }
+      },
+      "OP03": {
+        "retried_logical_tasks": 3,
+        "auto_attempts": 3,
+        "percent": 0.53
+      },
+      "OP04": {
+        "completed_stages": [
+          {
+            "case": "GS-02",
+            "stage": "N2",
+            "seconds": 2625.359,
+            "record_id": "1d0e28de002e4cf192870951d43fed8d"
+          },
+          {
+            "case": "GS-02",
+            "stage": "N4",
+            "seconds": 1000.156,
+            "record_id": "bed10760480348ddb67550eb9534ee98"
+          },
+          {
+            "case": "GS-03",
+            "stage": "N2",
+            "seconds": 2434.813,
+            "record_id": "e9cc8d24272540268b1908ff3e9b3752"
+          }
+        ],
+        "human_wait_seconds": 1567.141
+      },
+      "OP05": {
+        "calls": 408,
+        "known_tokens": {
+          "prompt_token_count": 858960,
+          "candidates_token_count": 99144,
+          "thoughts_token_count": 324028
+        },
+        "known_estimate_usd": "2.17563975",
+        "unknown_requests": 22,
+        "reservation_usd": "22.88",
+        "occupied_usd": "25.05563975",
+        "actual_billed_usd": null
+      },
+      "OP07": {
+        "no_findings": 72,
+        "sections": 88,
+        "auto_excluded": 8,
+        "locale_unchecked": 2,
+        "final_spec_result": null
+      }
+    },
+    "R2": {
+      "run_id": "baseline-v1-1-0-gs-v1-20261130-02",
+      "H01": {
+        "generated": 0,
+        "expected": 31,
+        "excluded": 3
+      },
+      "OP01": {
+        "completed": 0,
+        "jobs": 3
+      },
+      "OP02": {
+        "logical_tasks": 579,
+        "attempts": 584,
+        "statuses": {
+          "blocked": 15,
+          "success": 563,
+          "recovered": 1
+        }
+      },
+      "OP03": {
+        "retried_logical_tasks": 4,
+        "auto_attempts": 5,
+        "percent": 0.69
+      },
+      "OP04": {
+        "completed_stages": [
+          {
+            "case": "GS-02",
+            "stage": "N2",
+            "seconds": 3150.015,
+            "record_id": "531b864bd50440f9875f9caa69a5c03b"
+          },
+          {
+            "case": "GS-03",
+            "stage": "N2",
+            "seconds": 1904.375,
+            "record_id": "3fad2b140f534020925184c07619b8b0"
+          }
+        ],
+        "human_wait_seconds": 759.453
+      },
+      "OP05": {
+        "calls": 471,
+        "known_tokens": {
+          "prompt_token_count": 969796,
+          "candidates_token_count": 106620,
+          "thoughts_token_count": 366702
+        },
+        "known_estimate_usd": "2.39695425",
+        "unknown_requests": 36,
+        "reservation_usd": "37.44",
+        "occupied_usd": "39.83695425",
+        "actual_billed_usd": null
+      },
+      "OP07": {
+        "no_findings": 72,
+        "sections": 88,
+        "auto_excluded": 6,
+        "locale_unchecked": 0,
+        "final_spec_result": null
+      }
+    }
+  },
+  "PM_H": {
+    "status": "PM 검수 지적 반영·재집계 재승인 대기",
+    "basis": "https://github.com/ai-pixlate/server/pull/176#issuecomment-7278187844",
+    "H02": {
+      "grades": {
+        "GS-02-IMG-003": "C",
+        "GS-02-IMG-004": "B",
+        "GS-02-IMG-005": "C",
+        "GS-02-IMG-007": "C",
+        "GS-02-IMG-008": "C",
+        "GS-02-IMG-009": "C",
+        "GS-02-IMG-010": "B",
+        "GS-02-IMG-011": "C",
+        "GS-02-IMG-012": "A",
+        "GS-02-IMG-013": "B",
+        "GS-02-IMG-014": "C"
+      },
+      "counts": {
+        "C": 7,
+        "B": 3,
+        "A": 1
+      },
+      "measured": 11,
+      "no_output": 1,
+      "not_applicable": 2
+    },
+    "H04": {
+      "preserved": 69,
+      "measured": 81,
+      "failed": 12,
+      "rate": 85.19,
+      "no_output": [
+        "GS-02_006-REF-002",
+        "GS-02_008-REF-005"
+      ],
+      "coverage": 97.59,
+      "applicable": 83
+    },
+    "defects": {
+      "measured_sources": {
+        "critical": 11,
+        "major": 13,
+        "minor": 2
+      },
+      "total": 26,
+      "GS02_006_diagnostics": {
+        "major": 2,
+        "critical": 1
+      }
+    },
+    "scope": {
+      "R1": "기준 회차",
+      "R2": "반복 회차",
+      "reference_only": [
+        "R1 GS-03",
+        "R2 GS-02",
+        "R2 GS-03"
+      ],
+      "rerun": false,
+      "third_run": false
+    }
+  },
+  "checks": [
+    "339 references equal apart from run ID",
+    "34 inputs each",
+    "no final deliverables",
+    "original published hashes",
+    "PM approved commit",
+    "PM H02/H04 ledgers",
+    "OP logical units/retries",
+    "usage and archived pricing",
+    "no actual-bill inference"
+  ]
+}

@@ -18,10 +18,20 @@
   `merge.fullwidth`: `Line.text` · `source_ko`에서 전각 영문 · 숫자 · 기호(U+FF01~FF5E)와 전각 공백(U+3000)만 반각으로 바꾼다.
   `merge.num_o`: `Line.text` · `source_ko`에서 숫자 덩어리 안의 영문 o/O를 0으로 바꾼다(전각 변환 뒤, 2026-10-26 채택).
   원시 영역(`regions[].text` 등)은 어느 경우에도 바꾸지 않는다.
+
+- 저신뢰 영역(사용자 결정 2026-12-03, pipeline.md 7.1절): 텍스트가 있어도 인식 신뢰도 `score`가 `inpaint.score_min`(⑥과
+  같은 키) 미만인 영역은 빈 텍스트 영역과 똑같이 다룬다 — 병합에 참여하지 않고 단독 블록이 되며, 높이 통계 · LLM 입력에서
+  빠지고 gutter 계산에는 참여한다. 그 줄 · 블록의 `Line.text` · `source_ko`는 빈 문자열이다(원시 영역의 text · score는 보존).
+  하류는 기존 빈 블록 규칙(④ 생략 · ⑥ 보호 · ⑧ · ⑨ 제외)을 따른다. `inpaint.score_min = 0`이면 저신뢰 영역이 없다.
+
+- llm_assist 최종 504 대체(사용자 결정 2026-11-30, open-questions #37 · pipeline.md 7.2절): Gemini 응답 HTTP 504가 재요청
+  한도(#170, 최초 포함 2회)까지 모두 실패하면 그 섹션은 이미 만든 heuristic_v2 결과를 그대로 쓰고 `fallbacks`에 기록한다.
+  응답 검증 실패 · 설정 · API 키 · 입력 · 인증 · 다른 HTTP 오류 · 연결 시간 초과는 대체하지 않고 지금처럼 전파한다.
 """
 from __future__ import annotations
 
 import json
+import logging
 import math
 import os
 import re
@@ -49,7 +59,17 @@ from pipeline.types import (
     line_key,
     ocr_confidence_of,
 )
-from pipeline.vlm import API_KEY_ENV, GeminiMergeAssistant, LlmReply, MergeAssistant, VlmError, sha256_text
+from pipeline.vlm import (
+    API_KEY_ENV,
+    GEMINI_MAX_ATTEMPTS,
+    GeminiMergeAssistant,
+    LlmReply,
+    MergeAssistant,
+    VlmError,
+    sha256_text,
+)
+
+_log = logging.getLogger(__name__)
 
 # 역할 탐지 패턴 — pipeline.md 7.1절 "역할 판정" 표의 "현재" 열. 주의문구의 의미 범위는 open-questions #9.
 PRICE_RE = re.compile(r"₩|\d[\d,]*\s*원")
@@ -130,18 +150,30 @@ def validate_config(cfg: dict[str, Any]) -> None:
     errors = [msg for ok, msg in rules if not ok]
     if errors:
         raise ValueError("잘못된 [merge] 설정: " + "; ".join(errors))
+    ip = cfg.get("inpaint")
+    sm = ip.get("score_min") if isinstance(ip, dict) else None
+    if isinstance(sm, bool) or not isinstance(sm, (int, float)) or not math.isfinite(sm) or not 0 <= sm <= 1:
+        raise ValueError(f"잘못된 ③ 저신뢰 기준: inpaint.score_min={sm!r} — 0~1 실수여야 한다(③이 같은 키를 쓴다)")
 
 
 # ---------------------------------------------------------------------------
 # 입력 분류 · 정렬
 # ---------------------------------------------------------------------------
-def region_kind(r: OcrRegion) -> str:
-    """'zero'(폭 또는 높이 0) · 'empty'(text.strip() == "") · 'text'. 둘 다면 크기 0이 우선."""
+def region_kind(r: OcrRegion, score_min: float = 0.0) -> str:
+    """'zero'(폭 또는 높이 0) · 'empty'(text.strip() == "") · 'low'(텍스트가 있고 score < score_min) · 'text'.
+    겹치면 이 순서로 앞의 것이 우선이다. score_min은 `inpaint.score_min`(⑥ 삭제 기준과 같은 값, 사용자 결정 2026-12-03)."""
     if r.bbox.w == 0 or r.bbox.h == 0:
         return "zero"
     if r.text.strip() == "":
         return "empty"
+    if r.score < score_min:
+        return "low"
     return "text"
+
+
+def text_score_min(cfg: dict[str, Any]) -> float:
+    """저신뢰 영역 기준 = ⑥ `inpaint.score_min`(같은 키를 쓴다, 사용자 결정 2026-12-03). 값 검사는 validate_config."""
+    return cfg["inpaint"]["score_min"]
 
 
 def _region_order(r: OcrRegion) -> tuple[int, int, str]:
@@ -536,9 +568,9 @@ def _heuristic(
     if len(keys) != len(set(keys)):
         raise ValueError(f"{section.section_key}: 섹션 안에서 region_key가 중복된다")
 
-    kinds = {r.region_key: region_kind(r) for r in ocr.regions}
+    kinds = {r.region_key: region_kind(r, text_score_min(cfg)) for r in ocr.regions}
     text_regions = [r for r in ocr.regions if kinds[r.region_key] == "text"]
-    gutter_regions = [r for r in ocr.regions if kinds[r.region_key] in ("text", "empty")]
+    gutter_regions = [r for r in ocr.regions if kinds[r.region_key] in ("text", "empty", "low")]
     gutters = find_gutters(gutter_regions, section.width, m) if m["gutter"] else []
 
     layout: _Layout | None = None
@@ -549,7 +581,7 @@ def _heuristic(
         layout = _Layout(n_regions=len(bases), cuts=_cut_list(tree), row_bases=bases, leaf_group=column_groups(tree))
     else:
         groups = group_blocks(group_lines(text_regions, m, gutters), m)
-        groups += [[_Line([r])] for r in ocr.regions if kinds[r.region_key] != "text"]  # 빈 텍스트 · 크기 0 단독 블록
+        groups += [[_Line([r])] for r in ocr.regions if kinds[r.region_key] != "text"]  # 빈 텍스트 · 저신뢰 · 크기 0 단독 블록
         groups.sort(key=_block_order)
 
     stats = height_stats([r.bbox.h for r in text_regions], m)
@@ -561,7 +593,8 @@ def _heuristic(
         lines: list[Line] = []
         for ln in g:
             n_line += 1
-            text = ln.text
+            # 저신뢰 영역은 단독 줄이다 — 원문에 넣지 않는다(원시 영역의 text는 보존)
+            text = "" if all(kinds[r.region_key] == "low" for r in ln.regions) else ln.text
             if m["fullwidth"]:
                 half = to_halfwidth(text)
                 if half != text:
@@ -670,6 +703,35 @@ class LlmResponseError(VlmError):
         super().__init__("LLM 응답 검증 실패: " + "; ".join(reasons))
 
 
+# ③ llm_assist 최종 504 → 해당 섹션 heuristic_v2 결과 사용. 인계 기록용 이름이며 API 코드가 아니다(① SPLIT_FALLBACK_KIND와 같은 성격)
+MERGE_FALLBACK_KIND = "merge_llm_heuristic_v2"
+FALLBACK_HTTP_CODES = frozenset({504})  # 사용자 결정 2026-11-30 — 확인된 GS-03 N2 504 경로만. 넓히려면 결정을 다시 받는다
+MERGE_FALLBACK_CAUSE_MAX = 500  # 대체 기록 cause(예외 문자열) 최대 글자 수 — 인계 payload · verify_result 크기 제한(BE 제안 PR #174)
+
+
+def heuristic_fallback_cause(e: VlmError) -> dict[str, Any] | None:
+    """대체 대상이면 원인 기록(dict), 아니면 None.
+
+    대상은 Gemini 응답 HTTP 504가 재요청 한도(GEMINI_MAX_ATTEMPTS)까지 모두 실패한 최종 오류뿐이다. 응답 검증 실패
+    (LlmResponseError), 원인 예외가 없는 VlmError(API 키 · SDK 없음 · 재생 실패), 다른 HTTP 코드, 연결 · 읽기 시간 초과,
+    전송 횟수 기록이 없는 호출자는 대상이 아니다."""
+    if isinstance(e, LlmResponseError) or e.cause is None:
+        return None
+    try:
+        from google.genai.errors import APIError  # noqa: PLC0415
+    except ImportError:
+        return None
+    cause = e.cause
+    if not isinstance(cause, APIError) or cause.code not in FALLBACK_HTTP_CODES:
+        return None
+    attempts = getattr(cause, "gemini_attempts", None)
+    if attempts != GEMINI_MAX_ATTEMPTS:
+        return None
+    return {"http_code": cause.code, "status": getattr(cause, "status", None), "attempts": attempts,
+            "request_id": getattr(cause, "gemini_request_id", None),
+            "cause": f"{type(cause).__name__}: {cause}"[:MERGE_FALLBACK_CAUSE_MAX]}
+
+
 def resolve_prompt_path(p: str) -> Path:
     """상대 경로는 레포 루트(pipeline 패키지의 상위 폴더) 기준, 절대 경로는 그대로(7.2절)."""
     path = Path(p)
@@ -739,8 +801,9 @@ def default_assistant(cfg: dict[str, Any]) -> GeminiMergeAssistant:
 
 
 def _sendable(b: TextBlock) -> bool:
-    """텍스트가 있고 크기 0이 아닌 휴리스틱 블록만 LLM에 보낸다(빈 텍스트 · 크기 0 단독 블록은 보존)."""
-    return all(region_kind(r) == "text" for ln in b.source_lines for r in ln.regions)
+    """텍스트가 있고 크기 0이 아닌 휴리스틱 블록만 LLM에 보낸다(빈 텍스트 · 저신뢰 · 크기 0 단독 블록은 보존).
+    저신뢰 단독 블록은 원문이 빈 문자열이라 원문으로 가른다 — 기준값 없이 휴리스틱 결과만으로 정해진다."""
+    return bool(b.source_ko.strip()) and all(region_kind(r) == "text" for ln in b.source_lines for r in ln.regions)
 
 
 def build_payload(
@@ -836,7 +899,8 @@ def assemble(
         out.sort(key=order)
     else:
         assert m is not None
-        stats = _section_stats([r for b in heur.blocks for ln in b.source_lines for r in ln.regions], m)
+        # 높이 통계는 _heuristic과 같은 대상 — 보낸 블록의 영역 = 텍스트 영역(저신뢰 · 빈 텍스트 · 크기 0 제외)
+        stats = _section_stats([r for b in heur.blocks if _sendable(b) for ln in b.source_lines for r in ln.regions], m)
         splits: list[dict[str, Any]] = []
         interleaved: list[list[str]] = []
         # (멤버, LLM 역할 또는 None, 분리 기록의 조각 항목). None = 칸 묶음을 넘은 묶음의 조각
@@ -917,8 +981,11 @@ def _emit(recorder: Recorder | None, rec: dict[str, Any], err: BaseException | N
 def assist(
     section: Section, heur: MergeResult, prompt: str, cfg: dict[str, Any], llm: MergeAssistant,
     recorder: Recorder | None = None, layout: _Layout | None = None, post: dict[str, Any] | None = None,
+    fallbacks: list[dict[str, Any]] | None = None,
 ) -> MergeResult:
     """llm_assist v1: 휴리스틱 결과에 LLM 추가 병합 · 역할 재판정을 적용한다. 실패는 VlmError로 전파(#37).
+    예외: 최종 504(heuristic_fallback_cause)는 heur를 그대로 돌려주고, 기록에 `fallback`을 싣고 경고 로그를 남기며
+    fallbacks에 list를 주면 대체 기록(원본 · 섹션 · 원인 · HTTP 코드 · 전송 횟수 · 요청 ID)을 덧붙인다.
     layout · post는 후처리를 켰을 때만(_heuristic이 만든 값). 둘 다 없으면 기록 형식도 기존과 같다."""
     payload, ids = build_payload(section, heur, layout)
     ptext = payload_text(payload)
@@ -957,8 +1024,20 @@ def assist(
     except VlmError as e:
         done("call_failed")
         rec["error"] = str(e)
-        _emit(recorder, rec, e)
-        raise
+        fb = heuristic_fallback_cause(e)
+        if fb is None:
+            _emit(recorder, rec, e)
+            raise
+        entry = {"kind": MERGE_FALLBACK_KIND, "source_image_id": section.source_image_id,
+                 "section_key": section.section_key, **fb}
+        rec["fallback"] = entry
+        rec["result"] = {"groups": [], "block_map": {b.block_key: b.block_key for b in heur.blocks}}
+        _emit(recorder, rec)  # 기록 없는 대체 결과를 남기지 않는다 — 저장 실패는 그대로 올린다
+        _log.warning("③ llm_assist 최종 %s → heuristic_v2 대체 section=%s source_image_id=%s attempts=%s request=%s",
+                     fb["http_code"], section.section_key, section.source_image_id, fb["attempts"], fb["request_id"])
+        if fallbacks is not None:
+            fallbacks.append(entry)
+        return heur
     rec["response_text"] = reply.text
     rec["usage"] = reply.usage
     try:
@@ -992,8 +1071,10 @@ def json_recorder(debug_dir: Path) -> Recorder:
 def run(
     section: Section, ocr: OcrResult, cfg: dict[str, Any], *, use_llm: bool = True,
     llm: MergeAssistant | None = None, recorder: Recorder | None = None, post_recorder: Recorder | None = None,
+    fallbacks: list[dict[str, Any]] | None = None,
 ) -> MergeResult:
     """③ 실행. use_llm=False면 heuristic_v2만(프롬프트 · API 키 불필요). llm을 주지 않으면 기본 Gemini 호출자(API 키 필요).
+    fallbacks: llm_assist 최종 504 대체 기록을 받을 list(assist 참고).
 
     post_recorder: 후처리 스위치(`merge.xycut` · `merge.fullwidth` · `merge.num_o`) 중 하나라도 켜져 있으면 LLM 사용 여부와 관계없이
     휴리스틱 직후 섹션마다 후처리 진단을 넘긴다(LLM 호출 전이라 LLM이 실패해도 남는다). 모두 꺼져 있으면 부르지 않는다."""
@@ -1006,4 +1087,4 @@ def run(
     if not use_llm:
         return heur
     return assist(section, heur, prompt, cfg, llm if llm is not None else default_assistant(cfg), recorder,
-                  layout=layout, post=post)
+                  layout=layout, post=post, fallbacks=fallbacks)

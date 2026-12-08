@@ -31,14 +31,29 @@ def alembic_config() -> Config:
     return cfg
 
 
+def prepare_vector(url: str) -> None:
+    """시험 DB 하나에 vector 확장을 준비한다(시험 환경 준비 — 0019 는 확장을 설치하지 않고 없으면 멈춘다).
+
+    시험 서버에 vector 가 없으면(설치 가능한 확장 목록에 없음) 여기서 바로 실패한다 — 0019 의 「확장 없음」 동작은
+    tests/test_glossary_embedding_load.py 가 template0 DB 로 따로 본다. 실행 계정은 superuser 여야 한다(vector 는 trusted 확장이 아님).
+    """
+    eng = create_engine(url, isolation_level="AUTOCOMMIT")
+    try:
+        with eng.connect() as c:
+            c.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+    finally:
+        eng.dispose()
+
+
 @contextmanager
 def fresh_database(revision: str = "head"):
-    """새 DB를 만들고 revision까지 올린 URL을 준다. 끝나면 지운다."""
+    """새 DB를 만들고(vector 확장 준비 포함) revision까지 올린 URL을 준다. 끝나면 지운다."""
     name = f"px_exec_{uuid.uuid4().hex[:10]}"
     admin = create_engine(ADMIN_URL, isolation_level="AUTOCOMMIT")
     with admin.connect() as c:
         c.execute(text(f'CREATE DATABASE "{name}"'))
     url = make_url(ADMIN_URL).set(database=name).render_as_string(hide_password=False)
+    prepare_vector(url)
     old = os.environ.get("DATABASE_URL")
     os.environ["DATABASE_URL"] = url  # migrations/env.py 가 읽는다
     try:
